@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fernwood 英語小鎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="platform.js"></script>
+<style>
+:root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--f:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow:hidden}
+[hidden]{display:none!important}
+#app{height:100dvh;display:flex;flex-direction:column}
+claude-header,#hud{display:flex;align-items:center;gap:8px 14px;padding:8px 12px;border-bottom:3px solid var(--ink);flex-wrap:wrap;background:var(--bg);--claude-color:var(--ink);--claude-background:var(--lite);--claude-radius:0px;--claude-font-family:var(--f)}
+.money{font-size:24px;font-weight:600;line-height:1}
+.age{display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.1}
+.age b{font-size:15px}
+.bar{width:110px;height:9px;border:2px solid var(--ink);background:var(--lite)}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.age.full .bar i{background:var(--acc)}
+.day{font-size:15px;font-weight:600}
+.sp{flex:1}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--lite);border:2px solid var(--ink);padding:6px 12px;min-height:44px;cursor:pointer;box-shadow:3px 3px 0 var(--ink);border-radius:0}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--lite)}
+button:disabled{opacity:.5;cursor:default}
+#stage{position:relative;flex:1;overflow:hidden}
+#cv{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:pointer}
+#place{position:absolute;left:12px;top:10px;font-size:14px;background:var(--lite);border:2px solid var(--ink);padding:2px 8px;pointer-events:none}
+#prompt{position:absolute;transform:translate(-50%,-100%);background:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:15px;text-align:center;max-width:min(320px,92vw)}
+#prompt::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
+#prompt .yn{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#prompt .yn button{min-width:64px}
+#prompt small{display:block;font-size:13px;margin-top:2px}
+#prompt button.go{box-shadow:none;border:0;background:none;min-height:36px;padding:2px 4px}
+#pad{display:none;position:absolute;left:0;right:0;bottom:14px;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none}
+#pad button{pointer-events:auto;width:68px;height:68px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad #pa{width:auto;font-size:17px;padding:0 18px}
+@media (pointer:coarse){#pad{display:flex}}
+#dlg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(780px,calc(100% - 20px));height:min(66%,560px);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;background:var(--lite);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);z-index:2}
+.dh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:10px 12px;border-bottom:2px solid var(--ink);align-items:start}
+#pt{width:56px;height:72px;image-rendering:pixelated;border:2px solid var(--ink);background:var(--bg)}
+#dn{font-size:20px;font-weight:600;line-height:1.1;display:block}
+#dr{font-size:13px}
+#dchk{font-size:13px;margin-top:4px}
+#dchk .tt{font-weight:600}
+#dchk ul{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:2px 12px}
+#dchk li::before{content:"□ "}
+#dchk li.ok{text-decoration:line-through;opacity:.75}
+#dchk li.ok::before{content:"■ "}
+#log{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ln{max-width:86%;display:flex;flex-direction:column;gap:2px}
+.ln.npc{align-self:flex-start}
+.ln.me{align-self:flex-end;align-items:flex-end}
+.ln.sys{align-self:center;font-size:13px;text-align:center;max-width:100%;opacity:.85}
+.ln p{margin:0;padding:8px 12px;border:2px solid var(--ink);background:var(--bg);font-size:18px;line-height:1.4}
+.ln.me p{background:var(--ink);color:var(--lite)}
+.ln.me.zh p{background:var(--lite);color:var(--ink);border-style:dashed}
+.ln.soft p{opacity:.8;font-style:italic}
+.ln.past p{opacity:.72}
+.ln.mem{font-size:12px;color:var(--acc);font-weight:600;opacity:1}
+#past{display:flex;flex-direction:column;gap:10px}
+#past .more{align-self:center;min-height:32px;padding:2px 12px;font-size:13px;box-shadow:none}
+.ln.sep{align-self:stretch;text-align:center;font-size:12px;border-bottom:1px dashed var(--ink);opacity:.7;max-width:100%}
+.who{font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
+.rp{min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}
+.tag{font-size:12px;color:var(--acc);font-weight:600}
+.typing p{letter-spacing:.3em}
+.hint,.recast{align-self:flex-start;border:2px dashed var(--acc);padding:8px 12px;background:var(--lite);max-width:90%}
+.recast{border:2px solid var(--ink);background:var(--bg)}
+.hint.private{border-style:dotted;border-color:var(--ink)}
+.hint span,.recast span{font-size:12px;font-weight:600;color:var(--acc)}
+.recast span{color:var(--ink)}
+.hint b,.recast b{display:block;font-size:20px;line-height:1.3;margin:2px 0}
+.hint small,.recast small{font-size:13px;display:block}
+.hint button{min-height:32px;padding:2px 10px;font-size:13px;box-shadow:none;margin-top:4px}
+.done{align-self:stretch;border:3px solid var(--ink);background:var(--ink);color:var(--lite);padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.done b{font-size:18px}
+#tools{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px 0;align-items:center;border-top:2px solid var(--ink)}
+#tools button{min-height:34px;padding:2px 10px;font-size:14px;box-shadow:2px 2px 0 var(--ink)}
+#tools.glow button{animation:glow 1.1s ease-in-out 3}
+@keyframes glow{50%{background:var(--acc);color:#fff}}
+#tools small{font-size:12px;opacity:.85;margin-left:auto}
+#df{display:flex;gap:8px;padding:8px 10px 10px}
+#din{flex:1;font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--ink);background:#eef2ea;color:var(--ink);min-height:44px;border-radius:0}
+#mic.on{background:var(--acc);color:#fff}
+#drawer{position:absolute;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--lite);border-left:3px solid var(--ink);overflow-y:auto;padding:16px;z-index:3}
+#drawer h2,#dict h2,.mbox h2{font-size:26px;line-height:1.1;margin:0 0 4px}
+.mbox h3{font-size:17px;margin:16px 0 6px}
+.note{font-size:13px;margin:0 0 12px}
+.card{border:2px solid var(--ink);background:var(--bg);padding:10px 12px;margin-bottom:12px;box-shadow:3px 3px 0 var(--ink)}
+.card h3{margin:0;font-size:18px}
+.card .wh{font-size:13px;font-weight:600}
+.card p{margin:4px 0;font-size:15px}
+.card ul{margin:6px 0;padding-left:0;list-style:none;font-size:14px}
+.card li::before{content:"□ "}
+.card li.ok::before{content:"■ "}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.card.isdone{opacity:.65}
+.stamp{font-weight:600;border:2px solid var(--ink);padding:0 6px}
+.dhd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+#dict{position:absolute;top:0;right:0;bottom:0;width:340px;background:var(--lite);border-left:3px solid var(--ink);z-index:4;display:flex;flex-direction:column}
+#dict .dhd{padding:12px 14px 0}
+#dq{display:flex;gap:6px;padding:6px 14px}
+#dq input{flex:1;font:inherit;font-size:16px;padding:6px 8px;border:2px solid var(--ink);background:#eef2ea;color:var(--ink);min-height:40px;border-radius:0}
+#dq button{min-height:40px;box-shadow:2px 2px 0 var(--ink)}
+#dres{padding:0 14px}
+#dres .card{margin:6px 0 8px}
+#dres .card b{font-size:18px;display:block}
+#dres .card small{display:block;font-size:13px}
+.tabs{display:flex;gap:6px;padding:4px 14px}
+.tabs button{min-height:32px;padding:2px 10px;font-size:14px;box-shadow:none}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--lite)}
+#dlist{overflow-y:auto;padding:0 14px 14px;flex:1}
+.de{border-bottom:1px solid rgba(63,51,46,.3);padding:7px 0}
+.de b{display:block;font-size:17px}
+.de small{display:block;font-size:13px}
+.de i{font-style:normal;font-size:14px;opacity:.85;display:block}
+.dg{font-size:13px;font-weight:600;margin:12px 0 2px;border-bottom:2px solid var(--ink)}
+@media (min-width:761px){body.dopen #dlg{left:calc((100% - 340px)/2);width:min(780px,calc(100% - 360px))}}
+@media (max-width:760px){#dict{width:100%}}
+#modal{position:absolute;inset:0;background:rgba(42,33,29,.5);display:grid;place-items:center;padding:12px;z-index:5}
+.mbox{background:var(--lite);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);width:min(620px,100%);max-height:100%;overflow:auto;padding:18px 20px;position:relative}
+.mbox p{margin:6px 0}
+.mb{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.fix,.good,.howto{padding-left:0;list-style:none;margin:0}
+.fix li,.good li{border-bottom:1px solid rgba(63,51,46,.3);padding:6px 0}
+.fix s{opacity:.7}
+.fix b{color:var(--acc)}
+.fix small{display:block;font-size:13px}
+.good li{font-size:17px}
+.howto li{padding:3px 0}
+.rw{display:flex;gap:12px;margin:8px 0;flex-wrap:wrap}
+.rw b{font-size:24px;border:2px solid var(--ink);padding:2px 10px;background:var(--bg)}
+.sk{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:4px 12px;align-items:center;border-bottom:1px solid rgba(63,51,46,.3);padding:7px 0}
+.sk b{font-size:16px}
+.sk small{display:block;font-size:13px}
+.sk .st{font-size:12px;font-weight:600;text-align:right}
+.sk .bar{width:100%}
+.sk em{grid-column:1/-1;font-size:14px;font-style:normal;opacity:.85}
+.sk.m b::after{content:" ★";color:var(--acc)}
+.sk.fade{opacity:.6}
+.sk.nw{opacity:.55}
+.chips,.steps{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips span,.steps span{border:2px solid var(--ink);padding:2px 8px;font-size:14px;background:var(--bg)}
+.steps span.on{background:var(--ink);color:var(--lite)}
+.steps span.ok{text-decoration:line-through;opacity:.7}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.shop .card{margin:0;display:flex;flex-direction:column;gap:4px}
+.shop .card button{margin-top:auto}
+.q{margin:14px 0}
+.q p{font-size:18px;margin:0 0 6px}
+.q small{display:block;font-size:13px;margin:4px 0}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts button{text-align:left;box-shadow:2px 2px 0 var(--ink);min-height:40px}
+.opts button.sel{background:var(--ink);color:var(--lite)}
+.res{border-left:4px solid var(--ink);padding:2px 10px;margin:8px 0}
+.res.bad{border-color:var(--acc)}
+.res small{display:block;font-size:13px}
+.mbox textarea{width:100%;font:inherit;font-size:17px;padding:8px;border:2px solid var(--ink);background:#eef2ea;color:var(--ink);border-radius:0;resize:vertical}
+.wc{font-size:13px;text-align:right}
+table.ages{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+table.ages td,table.ages th{border:1px solid var(--ink);padding:3px 6px;text-align:left}
+table.ages tr.me td{background:var(--ink);color:var(--lite)}
+table.ages tr.off td{opacity:.6}
+.score{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:8px 0}
+.score div{border:2px solid var(--ink);padding:4px 8px;background:var(--bg);font-size:13px}
+.score b{display:block;font-size:22px}
+#toasts{position:absolute;top:44px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:6}
+.toast{background:var(--ink);color:var(--lite);padding:6px 14px;font-size:15px;border:2px solid var(--deep);animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+#daycard{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);color:var(--lite);font-size:48px;font-weight:600;z-index:7;animation:dc 1.8s ease forwards;pointer-events:none;text-align:center}
+@keyframes dc{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast,#daycard,#tools.glow button{animation:none}#daycard{opacity:1}.bar i{transition:none}}
+@media (max-width:600px){
+ .money{font-size:20px}.bar{width:64px}.day{display:none}
+ claude-header,#hud{gap:6px 10px;padding:6px 8px}
+ #hud button{padding:4px 8px;font-size:14px}
+ #dlg{left:0;right:0;bottom:0;transform:none;width:100%;height:76%;border-left:0;border-right:0;box-shadow:none}
+ #pt{width:42px;height:54px}
+ .ln p{font-size:17px}
+ #log{padding:10px}
+ #tools small{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <claude-header id="hud">
+  <div class="money" id="hm">$0</div>
+  <div class="age" id="hage"><b id="ha">10 歲</b><div class="bar" title="考試準備度"><i id="hr" style="width:0"></i></div><span id="hrt">準備度 0%</span></div>
+  <div class="day" id="hd">Day 1</div>
+  <div class="sp"></div>
+  <button id="bt">任務 <b id="btc">0/3</b></button>
+  <button id="bd">詞典</button>
+  <button id="bs">道具</button>
+  <button id="bn">筆記本</button>
+  <button id="bset">設定</button>
+  <button id="bv" hidden>語音：開</button>
+  <button id="bm">音樂：開</button>
+  <button id="bi" hidden>安裝到桌面</button>
+ </claude-header>
+ <main id="stage">
+  <canvas id="cv" aria-label="Fernwood 小鎮遊戲畫面：用方向鍵或點擊地面移動"></canvas>
+  <div id="place">Maple Street 楓樹街</div>
+  <div id="prompt" hidden></div>
+  <div id="pad"><button id="pl" aria-label="向左走">←</button><button id="pa">動作</button><button id="pr" aria-label="向右走">→</button></div>
+  <section id="dlg" hidden aria-label="對話">
+   <div class="dh">
+    <canvas id="pt" width="28" height="36"></canvas>
+    <div><span id="dn"></span><span id="dr"></span><div id="dchk"></div></div>
+    <button id="dx">離開</button>
+   </div>
+   <div id="log" aria-live="polite"></div>
+   <div id="tools"><button type="button" id="tf">錦囊 ×<b id="tfc">0</b></button><button type="button" id="trh">預演 ×<b id="trc">0</b></button><button type="button" id="tdct">詞典</button><small>卡住了？可以直接打中文</small></div>
+   <form id="df" autocomplete="off">
+    <input id="din" placeholder="用英文說點什麼…（卡住可以打中文）" enterkeyhint="send" maxlength="240" aria-label="你要說的話">
+    <button type="button" id="mic" hidden>說話</button>
+    <button id="send" class="pri">送出</button>
+   </form>
+  </section>
+  <aside id="drawer" hidden aria-label="今天的任務"></aside>
+  <aside id="dict" hidden aria-label="文法詞典">
+   <div class="dhd"><h2>文法詞典</h2><button data-a="close">關閉</button></div>
+   <form id="dq" autocomplete="off"><input id="dqi" placeholder="查單字、片語，或打中文" maxlength="80" aria-label="要查的字"><button class="pri">查</button></form>
+   <div id="dres"></div>
+   <div class="tabs" id="dtabs"></div>
+   <div id="dlist"></div>
+  </aside>
+  <div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><div id="mc"></div><div id="mb" class="mb"></div></div></div>
+  <div id="toasts"></div>
+ </main>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hasZh=s=>/[㐀-鿿]/.test(s);
+const words=s=>(String(s).match(/[A-Za-z][A-Za-z'’-]*/g)||[]).length;
+const C={bg:'#b9c4b8',ink:'#3f332e',lite:'#d6ded2',dark:'#2a211d',acc:'#c9553a'};
+const H=180,GY=150;
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let g=ctx,W=320,scale=4,camX=0;
+
+/* ---------- data ---------- */
+const SK=[
+ ['req','禮貌請求','Could / Can you …?','polite requests (could/would/can you, can I)'],
+ ['want','表達需求',"I'd like … / I need …",'stating wants and needs'],
+ ['past','過去式','I went / I forgot …','simple past tense'],
+ ['perf','現在完成式',"I've already … / Have you …?",'present perfect'],
+ ['fut','未來表達',"I will … / I'm going to …",'future forms (will, going to, present continuous for plans)'],
+ ['q','是非疑問句','Do you … / Is it … / Can I …?','yes/no question word order'],
+ ['wh','Wh 疑問句','What / When / How much …?','wh-questions'],
+ ['prep','時間地點介系詞','on Monday / at 3 / in the …','prepositions of time and place'],
+ ['art','冠詞','a / an / the','articles'],
+ ['cnt','可數與不可數','some / any / much / many','countable and uncountable nouns, quantifiers'],
+ ['modal','情態動詞','can / should / might / have to','modal verbs'],
+ ['cond','條件句','If …, I will …','conditionals'],
+ ['why','說明原因','because / so','giving reasons and results'],
+ ['soft','委婉語氣',"I was wondering if … / Would you mind …",'softening and hedging'],
+ ['num','數字、金額與時間','$2.50 / at 3:30 / on the 5th','numbers, prices, dates and times'],
+ ['phr','片語動詞','pick up / give back / clean up','phrasal verbs'],
+ ['sva','主詞動詞一致',"he has / she doesn't",'subject-verb agreement'],
+ ['ger','動名詞與不定詞','enjoy doing / want to do','gerunds and infinitives'],
+ ['prn','代名詞','he / him / his / it','pronouns'],
+ ['thx','禮貌回應','Thanks so much / No problem','polite responses: thanking, apologizing, small talk replies']
+];
+const SKM=Object.fromEntries(SK.map(s=>[s[0],s]));
+const AGES={
+ 10:{zh:'10 歲 · 小學四年級',cefr:'A1+',toeic:'220–300',style:'Use very simple, high-frequency A1 words and short sentences (under 12 words), like you would with a 10-year-old.'},
+ 14:{zh:'14 歲 · 國中二年級',cefr:'A2',toeic:'300–450',style:'Use simple everyday A2 words and short sentences (under 15 words), like you would with a 14-year-old.'},
+ 18:{zh:'18 歲 · 高中畢業',cefr:'A2+',toeic:'450–550',style:'Use simple everyday A2 words and short sentences (under 15 words).'}
+};
+const LADDER=[[6,'A1','120–220','家裡、點東西、自我介紹',0],[10,'A1+','220–300','學校、朋友、零用錢',1],[14,'A2','300–450','社團、約朋友、跟老師溝通',1],[18,'A2+','450–550','打工、搭車、看醫生',0],[22,'B1','550–700','面試、租房子、銀行',0],[30,'B2','785+','工作會議、出差、協商',0]];
+let S;
+const stage=()=>S&&S.age>=14?14:10;
+const by=v=>v&&typeof v==='object'&&!Array.isArray(v)&&(10 in v||14 in v)?v[stage()]:v;
+const placeZh=s=>({street:'Maple Street 楓樹街',home:'你的家',cafe:'Little Fern 咖啡店',bank:'Fernwood 銀行',office:'Northwind & Co. 辦公室',school:stage()===10?'Fernwood 小學':'Fernwood 國中'})[s];
+const placeEn=s=>({street:'the sidewalk on Maple Street, right outside the player’s house',home:'the kitchen of the player’s family house at 12 Maple Street',cafe:'Little Fern Café, a small neighborhood coffee shop',school:stage()===10?'a 4th-grade classroom at Fernwood Elementary, after class':'an 8th-grade classroom at Fernwood Middle School, after class'})[s];
+
+const NPC={
+ mom:{name:'Mom',zh:'媽媽',scene:'home',x:300,ages:[10,14],voice:'rounded',look:{hair:'long',top:'cardigan'},
+  persona:'Grace Lin, 41, the player’s mom. A nurse who sometimes works late shifts. Warm and funny, but strict about homework and bedtime. Calls the player "sweetie" (when they are 10) or "kiddo" (when they are 14).',
+  hello:{10:'Good morning, sweetie! Did you sleep well?',14:'Hey, kiddo. How was your day?'}},
+ okafor:{name:'Mr. Okafor',zh:'隔壁鄰居',scene:'street',x:196,ages:[10,14],voice:'buttery',look:{hair:'side',top:'cardigan',acc:'glasses',prop:'can'},
+  persona:'Ben Okafor, 68, the retired science teacher next door, originally from Lagos. He has known the player since they were a baby. Warm and chatty; loves his tomato plants and his old dog Pepper.',
+  hello:{10:'Well, hello there, little neighbor! Off to school?',14:'Look who it is! You get taller every week.'}},
+ jamie:{name:'Jamie',zh:'咖啡師',scene:'cafe',x:226,ages:[10,14],voice:'airy',look:{hair:'curly',top:'apron'},
+  persona:'Jamie, 24, barista at Little Fern Café and an art student. Upbeat and casual ("awesome", "no worries"). Menu: hot chocolate small $2.50, large $3.50 (whipped cream free for kids), cookies $1, iced tea $2.75, lemonade $2.50.',
+  hello:{10:'Hey there, buddy! What can I get you today?',14:'Hey! Good to see you. What’ll it be?'}},
+ rivera:{name:'Ms. Rivera',zh:'四年級導師',scene:'school',x:246,ages:[10],voice:'airy',look:{hair:'bob',top:'dress'},
+  persona:'Elena Rivera, 30, the player’s 4th-grade teacher at Fernwood Elementary. Kind and patient; speaks slowly and clearly.',
+  hello:'Hi! How are you doing today?'},
+ grant:{name:'Mr. Grant',zh:'八年級導師',scene:'school',x:246,ages:[14],voice:'glassy',look:{hair:'short',top:'suit',acc:'glasses'},
+  persona:'David Grant, 45, the player’s 8th-grade homeroom and science teacher at Fernwood Middle School, and adviser of the photography club. Fair, a little dry humor, likes students to explain their thinking.',
+  hello:'Ah, good timing. What can I do for you?'},
+ milo:{name:'Milo',zh:'好朋友',scene:'school',x:322,ages:[10,14],voice:'airy',look:{10:{kid:true,hair:'cap',top:'shirt',prop:'bag'},14:{hair:'cap',top:'shirt'}},
+  persona:{10:'Milo Park, 10, the player’s best friend and classmate. Funny and full of energy; loves dinosaurs and soccer. Talks like a 10-year-old kid.',14:'Milo Park, 14, the player’s best friend since 4th grade. Into space movies, drawing and basketball. Casual teen talk ("cool", "for real", "no way").'},
+  hello:{10:'Hey! Wanna see my new dinosaur sticker?',14:'Yo! What’s up?'}}
+};
+const lookOf=id=>by(NPC[id].look);
+const playerLook=()=>by({10:{kid:true,hair:'short',top:'hoodie',prop:'bag'},14:{hair:'short',top:'hoodie'}});
+
+/* checks: [id, 中文, what the AI checks, 錦囊句型] */
+const TASKS=[
+ {id:'breakfast',npc:'mom',age:10,title:'跟媽媽說早餐想吃什麼',brief:'告訴媽媽你早餐想吃什麼、想喝什麼，再問她今天誰來接你放學。',
+  goal:'Tell Mom what they want to eat and drink for breakfast, then ask who will pick them up after school today.',
+  checks:[['c0','說想吃什麼','said what they want to eat','Can I have ___, please?'],['c1','說想喝什麼','said what they want to drink','I want some ___.'],['c2','問今天誰來接你','asked who will pick them up today and heard the answer','Who will ___ me ___ today?']],
+  secret:'Breakfast choices: pancakes, eggs or toast. Drinks: milk or orange juice. Today Grandpa Joe picks the player up at 3:30, because you work late tonight.',money:15},
+ {id:'playdate',npc:'mom',age:10,title:'問媽媽週六能不能去 Milo 家',brief:'問媽媽週六可不可以去 Milo 家玩，說好幾點去、幾點回來。',
+  goal:'Ask Mom if they can go to Milo’s house on Saturday, and agree on when to go and come back.',
+  checks:[['c0','提出請求','asked if they can go to Milo’s house on Saturday','Can I ___ to Milo’s ___ on Saturday?'],['c1','說好幾點去、幾點回來','said what time they will go and come back','I will go at ___ and come ___ at ___.'],['c2','答應媽媽的條件','agreed to Mom’s condition','OK, I will ___ first.']],
+  secret:'You say yes if the player cleans their room first and is home before 5 p.m.',money:20},
+ {id:'homework',npc:'rivera',age:10,title:'跟老師說忘了帶作業',brief:'你把數學作業忘在家裡了。跟老師道歉，問什麼時候可以交。',open:'Okay, everyone, homework on my desk, please!',
+  goal:'Tell Ms. Rivera they forgot their math homework at home, and ask when they can hand it in.',
+  checks:[['c0','說忘了帶作業','said they forgot their homework at home','I’m sorry, I ___ my ___ at home.'],['c1','問什麼時候可以交','asked when they can bring it','Can I ___ it ___?'],['c2','道謝或保證下次記得','thanked the teacher or promised to remember','Thank you. I will ___ next time.']],
+  secret:'It is okay this time. Bring it tomorrow morning before 9. Tip: write a note on your hand to remember.',money:20},
+ {id:'nurse',npc:'rivera',age:10,title:'肚子痛，想去保健室',brief:'你從午餐後就肚子痛。告訴老師哪裡不舒服，問能不能去保健室。',
+  goal:'Tell Ms. Rivera their stomach hurts since lunch and ask to go to the nurse.',
+  checks:[['c0','說哪裡不舒服','said what hurts','My ___ ___.'],['c1','說從什麼時候開始','said when it started','It started ___ ___.'],['c2','問能不能去保健室','asked to go to the nurse','Can I go to the ___, please?']],
+  secret:'Of course. Milo can walk with the player to the nurse’s office, next to the library. You ask if they ate something new at lunch.',money:20},
+ {id:'weekend',npc:'milo',age:10,title:'跟 Milo 聊週末',brief:'問 Milo 週末做了什麼，也說說你自己週末做了什麼。',
+  goal:'Ask Milo what he did on the weekend, tell him what they did, and ask a follow-up question.',
+  checks:[['c0','問他週末做了什麼','asked Milo what he did on the weekend','What did you ___ on the ___?'],['c1','說你週末做了什麼','said what they did on the weekend (past tense)','I ___ to the ___ with my ___.'],['c2','追問一個問題','asked a follow-up question about his weekend','Was it ___? / Did you ___?']],
+  secret:'You went to the beach with your big sister and found a crab. You were a little scared of it. You want to go again next week.',money:15},
+ {id:'borrow',npc:'milo',age:10,title:'跟 Milo 借彩色筆',brief:'你的藍色彩色筆不見了。跟 Milo 借一支，說要用來做什麼、什麼時候還。',
+  goal:'Borrow a blue marker from Milo, say what it is for, and agree when to give it back.',
+  checks:[['c0','禮貌地借東西','asked to borrow a marker politely','Can I ___ your ___, please?'],['c1','說用來做什麼','said what it is for','I need it for ___.'],['c2','說好什麼時候還','agreed when to give it back','I will give it ___ after ___.']],
+  secret:'You lend your blue marker, but you need it back after lunch for art class.',money:15},
+ {id:'pepper',npc:'okafor',age:10,title:'問能不能帶 Pepper 散步',brief:'你很喜歡 Okafor 先生的老狗 Pepper。問他今天放學後可不可以帶 Pepper 去散步。',
+  goal:'Ask Mr. Okafor if they can walk his dog Pepper after school, find out what to be careful about, and agree on a time.',
+  checks:[['c0','禮貌地提出請求','asked politely to walk Pepper','Can I ___ Pepper for a ___?'],['c1','問要注意什麼','asked what to be careful about','What should I be ___ about?'],['c2','約好時間','agreed on a time','Is ___ o’clock okay?']],
+  secret:'Yes, at 4 p.m. after school, only around the block. Pepper is old and slow, so no running, and she must stay on the leash. You will give the player a cookie after.',money:20},
+ {id:'cocoa',npc:'jamie',age:10,title:'買一杯熱可可',brief:'用零用錢買熱可可。決定大杯還小杯、要不要加東西，問總共多少錢。',
+  goal:'Order a hot chocolate (choose a size), ask for an extra such as whipped cream or a cookie, and find out the price.',
+  checks:[['c0','點熱可可並選大小','ordered a hot chocolate and chose a size','Can I have a ___ hot ___, please?'],['c1','加點或客製','asked for an extra (whipped cream, cookie, etc.)','Can I have ___ on top?'],['c2','問到價錢','found out how much it costs','How ___ is it?']],
+  secret:'Small hot chocolate $2.50, large $3.50. Whipped cream is free for kids. Cookies are $1.',money:15},
+ {id:'fieldtrip',npc:'mom',age:14,title:'請媽媽簽校外教學同意書',brief:'下週五要去科學博物館校外教學，費用 $25，要家長簽名。跟媽媽說明並請她簽名。',
+  goal:'Tell Mom about next Friday’s field trip to the science museum, say it costs $25, and ask her to sign the permission form.',
+  checks:[['c0','說明要去哪裡、做什麼','explained where the field trip is and what they will do','We’re going to the ___ to learn about ___.'],['c1','說明費用和日期','said the cost and the date','It costs ___ and it’s on ___.'],['c2','請媽媽簽名','asked Mom to sign the form and got her answer','Could you ___ this ___ for me?']],
+  secret:'Money is a little tight this month. You agree if the player pays $10 from their own savings. Then you sign the form.',money:25},
+ {id:'club',npc:'grant',age:14,title:'問怎麼加入攝影社',brief:'你想加入 Mr. Grant 指導的攝影社。問社團的時間地點，以及要準備什麼。',
+  goal:'Tell Mr. Grant they want to join the photography club, and find out when and where it meets and what they need.',
+  checks:[['c0','表達想加入','said they want to join the photography club','I’m interested in ___ the ___ club.'],['c1','問到時間地點','found out when and where the club meets','When and ___ does the club ___?'],['c2','問到要準備什麼','found out what they need to bring or do','Do I need to ___ anything?']],
+  secret:'The club meets Tuesdays and Thursdays, 3:30 to 5, in Room 204. No camera needed, phones are fine. They need a signed form by Friday.',money:25},
+ {id:'grade',npc:'grant',age:14,title:'禮貌地問考卷扣分',brief:'科學小考第 3 題被扣了 2 分，你覺得自己的答案是對的。禮貌地問老師為什麼。',
+  goal:'Politely ask Mr. Grant why they lost 2 points on question 3 of the science quiz, explain their thinking, and ask how to improve.',
+  checks:[['c0','禮貌地提出疑問','politely brought up the question about the score','Excuse me, could I ask about ___ ___?'],['c1','說明自己的想法','explained why they think their answer is right','I think my answer is right because ___.'],['c2','接受說明並問怎麼改進','accepted the answer and asked how to improve','How can I ___ next time?']],
+  secret:'The number was right but the unit (cm) was missing. You give back 1 point and tell them to always write the units.',money:30},
+ {id:'project',npc:'milo',age:14,title:'跟 Milo 分工做報告',brief:'你們要一起做「回收」主題的科學報告，下週一要交。討論怎麼分工、什麼時候在哪裡見面。',
+  goal:'Plan the recycling science project with Milo: split the work, agree on when and where to meet, and confirm the deadline.',
+  checks:[['c0','提出分工','suggested how to split the work','How about I do the ___ and you do the ___?'],['c1','約好時間地點','agreed on a time and place to meet','Are you free on ___? We can meet at the ___.'],['c2','確認截止日','confirmed the deadline','It’s due next ___, right?']],
+  secret:'You are good at drawing, so you want to make the poster. You are free on Saturday afternoon; the public library is a good place. The project is due next Monday.',money:25},
+ {id:'movie',npc:'milo',age:14,title:'約 Milo 去看電影',brief:'週五晚上想跟 Milo 去看新上映的太空電影。約好場次和碰面的地方。',
+  goal:'Invite Milo to see the new space movie on Friday, and agree on the showtime and where to meet.',
+  checks:[['c0','邀請 Milo','invited Milo to the movie','Do you want to ___ the new ___ movie?'],['c1','決定場次','agreed on a showtime','How about the ___ o’clock ___?'],['c2','約好在哪碰面','agreed where to meet or how to get there','Let’s meet at ___ at ___.']],
+  secret:'You really want to see it. The 7:10 p.m. show is good. Your dad can drive you both if you meet at Milo’s house at 6:40.',money:20},
+ {id:'mowing',npc:'okafor',age:14,title:'幫鄰居除草賺零用錢',brief:'你想存錢買新球鞋。問 Okafor 先生需不需要人幫忙除草，談好價錢和時間。',
+  goal:'Offer to mow Mr. Okafor’s lawn for pocket money, and agree on a price and a time.',
+  checks:[['c0','提議幫忙','offered to mow the lawn','Would you like me to ___ your ___?'],['c1','談好價錢','agreed on a price','How much would you ___ for it?'],['c2','約好時間','agreed on a day and time','I can come on ___ ___.']],
+  secret:'Your back hurts lately, so you are happy about it. You offer $15; you agree to $20 if the player also waters the tomatoes. Saturday morning is best, before it gets hot.',money:35},
+ {id:'summerjob',npc:'jamie',age:14,title:'問咖啡店有沒有暑期打工',brief:'你想在暑假打工。問 Jamie 店裡有沒有缺人、需要什麼條件。',
+  goal:'Ask Jamie if the café needs summer help, describe when they are free or what they can do, and find out the requirements.',
+  checks:[['c0','問有沒有打工機會','asked if the café has a summer job','Are you ___ anyone for the ___?'],['c1','說明自己的時間或能力','described their free time or skills','I’m free on ___ and I can ___.'],['c2','問到條件','found out the requirements','What do I ___ to ___?']],
+  secret:'You need help washing cups and cleaning tables on weekends, but workers must be 15 or older. They can apply next summer, or volunteer at the café’s charity bake sale this Saturday.',money:30},
+ {id:'wrong',npc:'jamie',age:14,title:'飲料做錯了，委婉反映',brief:'你點的是冰紅茶，拿到的卻是熱紅茶。委婉地告訴 Jamie，請他重做。',open:'Here you go, one hot tea! Enjoy!',
+  goal:'Politely tell Jamie they got hot tea instead of the iced tea they ordered, and ask for a new one.',
+  checks:[['c0','委婉地指出問題','politely pointed out the problem','Sorry, I think ___ is ___.'],['c1','說明原本點的是什麼','said what they originally ordered','I ordered an ___ ___.'],['c2','接受重做或補償','accepted the remake or the offer','That’s ___, thank you!']],
+  secret:'A new barista mixed up the orders. You apologize, make a new iced tea right away and offer a free cookie.',money:25}
+];
+const TASK=Object.fromEntries(TASKS.map(t=>[t.id,t]));
+const ITEMS=[['plant','龜背芋盆栽','書桌旁添點綠意',20],['rug','編織地毯','鋪在窗戶下',35],['art','山景掛畫','掛在床的上方',45],['chair','扶手椅','窩著讀書剛好',70],['record','唱片機','放在書櫃頂上',90],['cat','貓咪 Mochi','會在地毯上搖尾巴',150]];
+const TOOLS=[['frame','錦囊','任務中卡住時，給你下一步的句型骨架。',10],['rehearse','預演卡','送出前先讓助理私下看你的句子，幫你改好。',15]];
+
+/* [程度, 分類, 句型, 中文, 例句] */
+const DICTN=[
+ ['初級','開口打招呼','Excuse me, …','引起注意、開始對話','Excuse me, can I ask you something?'],
+ ['初級','開口打招呼','Do you have a minute?','問對方現在方不方便','Hi! Do you have a minute?'],
+ ['初級','開口打招呼','How was your ___?','問候對方的一天或週末','How was your weekend?'],
+ ['初級','請求','Can I have ___, please?','點東西、要東西','Can I have a small hot chocolate, please?'],
+ ['初級','請求','Can I ___?','請求許可','Can I go to Milo’s house on Saturday?'],
+ ['初級','請求','Could you ___?','請別人幫忙（比 Can you 客氣）','Could you help me with this?'],
+ ['初級','想要與需要','I want to ___.','想做某事','I want to join the club.'],
+ ['初級','想要與需要','I’d like ___.','比 I want 更客氣','I’d like a large one, please.'],
+ ['初級','想要與需要','I need ___.','需要某物','I need a blue marker.'],
+ ['初級','問問題','What time ___?','問時間','What time does it start?'],
+ ['初級','問問題','How much is ___?','問價錢','How much is the cookie?'],
+ ['初級','問問題','Where is ___?','問地點','Where is the nurse’s office?'],
+ ['初級','問問題','When can I ___?','問什麼時候可以','When can I bring it?'],
+ ['初級','說過去的事','I went / I had / I forgot ___.','過去式（不規則動詞要記）','I forgot my homework at home.'],
+ ['初級','說過去的事','Did you ___?','問過去的事：Did + 原形動詞','Did you have fun?'],
+ ['初級','說未來的事','I’m going to ___.','已經決定的計畫','I’m going to visit my grandpa.'],
+ ['初級','說未來的事','I will ___.','當下決定、答應別人','I will give it back after lunch.'],
+ ['初級','說未來的事','Are you free on ___?','約時間','Are you free on Saturday?'],
+ ['初級','說原因','___ because ___.','說明原因','I’m late because I missed the bus.'],
+ ['初級','道謝與道歉','Thank you so much!','道謝','Thank you so much for your help!'],
+ ['初級','道謝與道歉','I’m sorry, I ___.','道歉並說明','I’m sorry, I forgot.'],
+ ['初級','聽不懂時','Sorry, could you say that again?','請對方再說一次','Sorry, could you say that again?'],
+ ['初級','聽不懂時','What does ___ mean?','問單字的意思','What does “leash” mean?'],
+ ['初級','聽不懂時','How do you say ___ in English?','問英文怎麼說','How do you say 保健室 in English?'],
+ ['中級','提議與約定','How about ___ing?','提議','How about meeting at the library?'],
+ ['中級','提議與約定','Would you like me to ___?','主動提議幫忙','Would you like me to mow your lawn?'],
+ ['中級','委婉表達','I was wondering if ___.','很客氣地請求','I was wondering if I could ask about my score.'],
+ ['中級','委婉表達','Would you mind ___ing?','麻煩對方（後面接 -ing）','Would you mind signing this form?'],
+ ['中級','委婉表達','I think there might be a mistake.','委婉指出錯誤','Sorry, I think there might be a mistake.'],
+ ['中級','經驗與完成','I’ve already ___.','現在完成式：已經做了','I’ve already finished my part.'],
+ ['中級','條件','If ___, I’ll ___.','如果…就會…','If it rains, I’ll take the bus.'],
+ ['中級','興趣與意見','I’m interested in ___.','對…有興趣（in + 名詞或 -ing）','I’m interested in photography.'],
+ ['中級','興趣與意見','It depends on ___.','看情況','It depends on the weather.']
+];
+
+/* exams: mc = [題目, 選項, 正解, 解析] */
+const EXAM={
+ 10:{title:'小學畢業考',event:'寫給未來的自己',next:14,mcPass:4,
+  mc:[['___ you help me, please?',['Can','Are','Does'],0,'請別人幫忙：Can you + 原形動詞。'],
+   ['Yesterday I ___ to the park.',['go','went','going'],1,'yesterday 是過去，用過去式 went。'],
+   ['My mom ___ a nurse.',['is','are','am'],0,'my mom 是第三人稱單數，用 is。'],
+   ['She ___ a dog named Pepper.',['have','has','having'],1,'第三人稱單數用 has。'],
+   ['I want ___ apple.',['a','an','two'],1,'apple 是母音開頭，用 an。'],
+   ['A: Thank you!  B: ___',['You’re welcome.','Yes, please.','I’m fine.'],0,'別人道謝時回 You’re welcome.']],
+  sa:[['What is your favorite food? Why?','最喜歡的食物和原因'],['What did you do last Sunday?','上週日做了什麼（用過去式）'],['Ask your teacher if you can go to the bathroom.','寫出你會怎麼問老師']],
+  write:{q:'Write a message to yourself in 5 years for the school yearbook: who you are now, what you like, and one dream for the future.',zh:'在畢業紀念冊寫一段給 5 年後的自己：現在的你、喜歡什麼、一個未來的夢想。',min:50}},
+ 14:{title:'國中畢業考',event:'畢業典禮致詞',next:18,mcPass:4,
+  mc:[['I’ve ___ finished my homework.',['already','yet','ago'],0,'現在完成式肯定句用 already；yet 用在否定句或疑問句。'],
+   ['If it rains tomorrow, we ___ stay home.',['will','would','are'],0,'第一類條件句：If + 現在式, will + 原形動詞。'],
+   ['Could you tell me where ___?',['the library is','is the library','does the library'],0,'間接問句用直述句的順序：where the library is。'],
+   ['I’m interested ___ photography.',['in','on','at'],0,'be interested in + 名詞。'],
+   ['She enjoys ___ pictures.',['take','to take','taking'],2,'enjoy 後面接動名詞 -ing。'],
+   ['“Sorry, I didn’t catch that.” means: ___',['I didn’t hear you clearly.','I didn’t take the ball.','I’m not sorry.'],0,'catch 在這裡是「聽清楚」。']],
+  sa:[['What do you usually do after school?','平常放學後做什麼'],['Tell a friend you can’t come to their party, and give a reason.','婉拒朋友的派對並說明原因'],['What will you do this summer?','這個暑假要做什麼（未來式）']],
+  write:{q:'Write a short graduation speech: thank someone, share one good memory from middle school, and say what you hope to do in high school.',zh:'寫一段畢業致詞：感謝某個人、分享一個國中的美好回憶、說說高中想做什麼。',min:80}}
+};
+const PLACE_MC=[
+ ['My sister ___ 12 years old.',['is','are','am'],0],
+ ['___ you like pizza?',['Do','Does','Are'],0],
+ ['There are three ___ on the table.',['apple','apples','an apple'],1],
+ ['I ___ TV last night.',['watch','watched','watching'],1],
+ ['How long have you ___ here?',['live','lived','living'],1],
+ ['This bag is ___ than that one.',['cheap','cheaper','cheapest'],1],
+ ['If I ___ time, I will call you.',['have','had','will have'],0],
+ ['I’m not used to ___ up so early.',['get','getting','got'],1]
+];
+const PLACE_SA=[['Hi! Nice to meet you. Can you tell me a little about yourself?','簡單介紹自己'],['What did you do last weekend?','上週末做了什麼']];
+
+/* ---------- state ---------- */
+const KEY='fernwood-v2';
+const fresh=()=>({v:2,rev:0,day:1,money:0,age:0,ready:0,passed:[],inv:{frame:3,rehearse:3},tasks:[],recent:{},skips:{},sk:{},mem:{},own:[],log:[],voice:1,scene:'street',x:60,done:0,duskAt:0,duskTalks:0});
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===2)return Object.assign(fresh(),j)}catch(e){}return fresh()}
+S=loadLocal();
+let dbRef=null,dbOk=false,saveT=0,saving=false,dirty=false;
+function save(){S.rev=(S.rev||0)+1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbOk){clearTimeout(saveT);saveT=setTimeout(flush,1200)}}
+async function flush(){if(!dbOk||!dbRef)return;if(saving){dirty=true;return}saving=true;try{await dbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){}saving=false;if(dirty){dirty=false;flush()}}
+const owns=id=>S.own.includes(id);
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const daysSince=s=>{if(!s)return 999;const [y,m,d]=s.split('-').map(Number);return Math.floor((new Date()-new Date(y,m-1,d))/864e5)};
+
+/* ---------- pixel helpers ---------- */
+function R(x,y,w,h,c=C.ink){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function box(x,y,w,h,f){if(f)R(x,y,w,h,f);R(x,y,w,1);R(x,y+h-1,w,1);R(x,y,1,h);R(x+w-1,y,1,h)}
+const pat=(ax,ay,d)=>d===2?((ax+ay)&1)===0:((ax&1)===0&&(ay&1)===0);
+function dith(x,y,w,h,d=2,c=C.ink){g.fillStyle=c;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(pat(x+i,y+j,d))g.fillRect(x+i,y+j,1,1)}
+function line(x0,y0,x1,y1,c=C.ink){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;g.fillStyle=c;for(let n=0;n<999;n++){g.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function blob(cx,cy,rx,ry,d=2,edge=true,c=C.ink){for(let y=-ry;y<=ry;y++)for(let x=-rx;x<=rx;x++){const v=(x*x)/(rx*rx)+(y*y)/(ry*ry);if(v>1)continue;const ax=cx+x,ay=cy+y;R(ax,ay,1,1,C.bg);const ex=((Math.abs(x)+1)**2)/(rx*rx)+(y*y)/(ry*ry)>1||(x*x)/(rx*rx)+((Math.abs(y)+1)**2)/(ry*ry)>1;if((edge&&ex)||(d&&pat(ax,ay,d)))R(ax,ay,1,1,c)}}
+const GL=`A .#./#.#/###/#.#/#.# B ##./#.#/##./#.#/##. C .##/#../#../#../.## D ##./#.#/#.#/#.#/##. E ###/#../##./#../### F ###/#../##./#../#.. G .##/#../#.#/#.#/.## H #.#/#.#/###/#.#/#.# I ###/.#./.#./.#./### J ..#/..#/..#/#.#/.#. K #.#/#.#/##./#.#/#.# L #../#../#../#../### M #.#/###/###/#.#/#.# N ##./#.#/#.#/#.#/#.# O .#./#.#/#.#/#.#/.#. P ##./#.#/##./#../#.. Q .#./#.#/#.#/##./.## R ##./#.#/##./#.#/#.# S .##/#../.#./..#/##. T ###/.#./.#./.#./.#. U #.#/#.#/#.#/#.#/### V #.#/#.#/#.#/#.#/.#. W #.#/#.#/###/###/#.# X #.#/#.#/.#./#.#/#.# Y #.#/#.#/.#./.#./.#. Z ###/..#/.#./#../### 0 ###/#.#/#.#/#.#/### 1 .#./##./.#./.#./### 2 ##./..#/.#./#../### 3 ##./..#/.#./..#/##. 4 #.#/#.#/###/..#/..# 5 ###/#../##./..#/##. 6 .##/#../###/#.#/### 7 ###/..#/.#./.#./.#. 8 ###/#.#/###/#.#/### 9 ###/#.#/###/..#/##. . .../.../.../.../.#. ! .#./.#./.#./.../.#. ? ##./..#/.#./.../.#. : .../.#./.../.#./... - .../.../###/.../... + .../.#./###/.#./... = .../###/.../###/... $ .##/##./.#./.##/##. & .#./#.#/.#./#.#/.## / ..#/..#/.#./#../#.. < ..#/.#./#../.#./..# > #../.#./..#/.#./#..`;
+const FONT={};{const t=GL.trim().split(/\s+/);for(let i=0;i<t.length;i+=2)FONT[t[i]]=t[i+1].split('/')}
+function txt(s,x,y,c=C.ink){g.fillStyle=c;for(const ch of String(s).toUpperCase()){const gl=FONT[ch];if(gl)for(let j=0;j<5;j++)for(let i=0;i<3;i++)if(gl[j][i]==='#')g.fillRect(x+i,y+j,1,1);x+=4}}
+const tw=s=>s.length*4-1;
+
+/* ---------- characters ---------- */
+function drawChar(L,x,y,f,fr,ex){
+ x=Math.round(x);
+ const k=!!L.kid,lh=k?4:6,bh=k?7:10,bw=k?6:8,hw=k?9:11,hh=k?9:10;
+ const P=(dx,dy,w,h,c=C.ink)=>{const X=f>0?x+dx:x-dx-w+1,Y=y+dy;if(c==='d2'||c==='d4'){const d=c==='d2'?2:4;g.fillStyle=C.ink;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(pat(X+i,Y+j,d))g.fillRect(X+i,Y+j,1,1)}else R(X,Y,w,h,c)};
+ const s=fr===1?1:fr===3?-1:0,bx=-(bw>>1),ty=-lh-bh;
+ P(bx+1-s,-lh,2,lh);P(bx+bw-3+s,-lh,2,lh);P(bx+1-s,-1,3,1);P(bx+bw-3+s,-1,3,1);
+ const dress=L.top==='dress',tb=dress?bh-3:bh;
+ if(dress){const sy=ty+tb-1,sh=-lh+2-sy;P(bx-1,sy,bw+2,sh,C.bg);P(bx-1,sy,bw+2,sh,'d4');P(bx-1,sy+sh-1,bw+2,1);P(bx-1,sy,1,sh);P(bx+bw,sy,1,sh)}
+ P(bx,ty,bw,tb,C.bg);
+ if(L.top==='suit'){P(bx+1,ty+1,bw-2,tb-2,C.dark);P(-1,ty+1,2,4,C.bg);P(-1,ty+2,1,3)}
+ else if(L.top==='apron'){P(bx+1,ty+4,bw-2,tb-5,'d4');P(bx+1,ty+1,1,3);P(bx+bw-2,ty+1,1,3)}
+ else if(L.top==='cardigan'||dress)P(bx+1,ty+1,bw-2,tb-2,'d4');
+ else if(L.top==='hoodie'){P(bx+1,ty+1,bw-2,tb-2,'d2');P(1,ty+1,1,3,C.bg)}
+ else if(L.top==='shirt'){for(let j=ty+2;j<ty+tb-1;j+=2)P(bx+1,j,bw-2,1)}
+ P(bx,ty,bw,1);P(bx,ty+tb-1,bw,1);P(bx,ty,1,tb);P(bx+bw-1,ty,1,tb);
+ P(bx-1,ty+1,1,bh-3);P(bx+bw,ty+1,1,bh-3);
+ if(L.prop==='can'){P(bx+bw+1,ty+5,4,3,C.bg);P(bx+bw+1,ty+5,4,1);P(bx+bw+1,ty+7,4,1);P(bx+bw+4,ty+5,1,3);P(bx+bw+5,ty+4,2,1)}
+ if(L.prop==='bag')P(bx-3,ty+1,3,5);
+ const hx=-(hw>>1),ht=ty-hh+1;
+ P(hx+1,ht+1,hw-2,hh-2,C.bg);P(hx+2,ht,hw-4,hh,C.bg);
+ P(hx+2,ht,hw-4,1);P(hx+2,ht+hh-1,hw-4,1);P(hx,ht+2,1,hh-4);P(hx+hw-1,ht+2,1,hh-4);
+ P(hx+1,ht+1,1,1);P(hx+hw-2,ht+1,1,1);P(hx+1,ht+hh-2,1,1);P(hx+hw-2,ht+hh-2,1,1);
+ const D=C.dark,hs=L.hair;
+ if(hs==='short'||hs==='bun'||hs==='long'){P(hx+2,ht,hw-4,2,D);P(hx+1,ht+1,hw-2,2,D);P(hx,ht+2,3,3,D);P(hx+hw-3,ht+3,2,1,D)}
+ if(hs==='bun')P(hx-1,ht-2,4,3,D);
+ if(hs==='long')P(hx-1,ht+2,3,hh+2,D);
+ if(hs==='curly'){P(hx-1,ht-1,hw+2,4,C.bg);P(hx-1,ht-1,hw+2,4,'d2');P(hx-1,ht+2,3,4,'d2');P(hx,ht-1,hw,1)}
+ if(hs==='bob'){P(hx+1,ht,hw-2,3,D);P(hx,ht+1,2,hh-3,D);P(hx+hw-2,ht+1,2,3,D)}
+ if(hs==='cap'){P(hx+1,ht-1,hw-2,4,D);P(hx+hw-2,ht+2,4,1,D)}
+ if(hs==='side'){P(hx,ht+3,2,4,D);P(hx+3,ht,4,1,D)}
+ const ey=ht+(k?4:5),fe=hx+hw-3,be=hx+hw-6,my=ey+3;
+ if(ex==='b'){P(be,ey+1,1,1);P(fe,ey+1,1,1)}
+ else if(ex==='h'){for(const e of[be,fe]){P(e,ey,1,1);P(e-1,ey+1,1,1);P(e+1,ey+1,1,1)}}
+ else{P(be,ey,1,2);P(fe,ey,1,2)}
+ if(ex==='c'){P(fe-1,ey-2,2,1);P(be-1,ey-1,2,1)}
+ if(ex==='h'){P(be,my-1,1,1);P(be+1,my,2,1);P(fe,my-1,1,1)}
+ else if(ex==='c'){P(be+1,my,1,1);P(be+2,my-1,1,1)}
+ else P(be+1,my,2,1);
+ if(L.acc==='glasses'){for(const e of[be,fe]){P(e-1,ey-1,3,1);P(e-1,ey+2,3,1)}}
+}
+function bubble(x,y,ch){box(x-3,y,7,9,C.lite);txt(ch,x-1,y+2);R(x,y+9,1,2)}
+
+/* ---------- scenery ---------- */
+function tree(x){R(x,112,3,38);blob(x+1,100,14,15,2)}
+function lamp(x){R(x,98,2,52);box(x-3,92,8,6,C.lite);R(x-2,148,6,2)}
+function chairSide(x,f){R(x,136,6,1);R(f>0?x:x+5,124,1,26);R(f>0?x+5:x,137,1,13)}
+function outTable(x){R(x,130,20,2);R(x+9,132,2,18);chairSide(x-8,1);chairSide(x+22,-1)}
+function house(x){
+ box(x+86,56,10,18,C.bg);
+ const cx=x+60;for(let y=52;y<=84;y++){const hw=Math.min(66,4+(y-52)*2);R(cx-hw,y,hw*2+1,1,C.bg);R(cx-hw,y,1,1);R(cx+hw,y,1,1);if(y===52||(y-52)%5===4)R(cx-hw,y,hw*2+1,1)}
+ box(x,84,120,66,C.bg);R(x-6,84,133,2);
+ box(x+42,112,20,38,C.bg);box(x+46,116,12,10);dith(x+47,117,10,8,4);R(x+57,132,2,2);txt('12',x+48,106);
+ box(x+74,100,30,24,C.lite);R(x+88,100,1,24);R(x+74,111,30,1);dith(x+75,101,4,22,2);dith(x+99,101,4,22,2);
+ R(x+12,128,1,22);box(x+7,120,11,8,C.bg);R(x+38,148,28,2);
+ blob(x+22,144,9,5,2);blob(x+110,145,8,4,2);
+ for(let i=0;i<6;i++){const fx=x+132+i*5;R(fx,144,1,6);R(fx-1,143,3,1);R(fx,142,1,1)}
+}
+function cafe(x){
+ box(x,68,120,82,C.bg);R(x-3,66,126,3);
+ box(x+28,72,64,11,C.lite);txt('LITTLE FERN',x+39,75);
+ for(let i=0;i<12;i++){if(i%2)dith(x+i*10,88,10,9,2);R(x+i*10,88,1,9);R(x+i*10+1,97,8,1);R(x+i*10,96,1,1)}
+ R(x-2,87,124,1);
+ box(x+8,104,62,38,C.lite);R(x+39,104,1,38);line(x+12,126,x+24,114,C.bg);line(x+44,130,x+56,118,C.bg);txt('COFFEE',x+13,132);txt('OPEN',x+47,110);
+ box(x+80,106,26,44,C.bg);box(x+84,110,18,20,C.lite);R(x+101,130,2,3);
+}
+function bank(x){
+ box(x-4,144,178,6,C.bg);R(x-8,148,186,1);
+ const cx=x+85;for(let y=56;y<=78;y++){const hw=Math.round((y-56)*89/22);R(cx-hw,y,hw*2+1,1,C.bg);R(cx-hw,y,1,1);R(cx+hw,y,1,1)}
+ txt('BANK',cx-7,66);
+ box(x,84,170,60,C.bg);box(x-4,77,178,8,C.bg);txt('FERNWOOD SAVINGS',cx-31,79);
+ for(const c of[x+10,x+34,x+127,x+151]){box(c,88,9,52,C.bg);R(c-2,86,13,2);R(c-2,140,13,3);R(c+4,92,1,44)}
+ R(x+64,94,42,2);box(x+70,98,30,46,C.bg);R(x+85,98,1,46);R(x+81,120,2,4);R(x+88,120,2,4);dith(x+73,101,10,14,4);dith(x+88,101,10,14,4);
+}
+function office(x){
+ box(x,22,160,128,C.bg);R(x-2,20,164,3);
+ for(let j=0;j<5;j++)for(let i=0;i<6;i++){const wx=x+8+i*25,wy=30+j*15;box(wx,wy,18,10,C.lite);if((i*7+j*3)%5===0)dith(wx+1,wy+1,16,8,2);else R(wx+1,wy+3,16,1,C.bg)}
+ R(x,106,160,1);txt('NORTHWIND & CO',x+53,110);
+ box(x+60,118,40,32,C.lite);R(x+80,118,1,32);R(x+76,132,2,4);R(x+82,132,2,4);
+ box(x+38,138,14,12,C.bg);blob(x+45,131,7,6,2);box(x+108,138,14,12,C.bg);blob(x+115,131,7,6,2);
+}
+function school(x){
+ R(x+192,28,2,122);box(x+194,28,18,11,C.bg);dith(x+195,29,16,9,2);
+ box(x+82,48,36,34,C.bg);
+ const cx=x+100;for(let y=30;y<=48;y++){const hw=Math.round((y-30)*1.25)+1;R(cx-hw,y,hw*2+1,1,C.bg);R(cx-hw,y,1,1);R(cx+hw,y,1,1)}R(cx-24,48,49,1);
+ blob(cx,63,7,7,0);R(cx,58,1,5);R(cx,63,4,1);
+ box(x,80,200,70,C.bg);R(x-3,78,206,3);
+ for(let y=86,r=0;y<146;y+=6,r++)for(let xx=x+3+(r%2)*8;xx<x+195;xx+=16)R(xx,y,5,1);
+ for(const wx of[x+12,x+46,x+130,x+164]){box(wx,92,24,20,C.lite);R(wx+12,92,1,20);R(wx,102,24,1)}
+ box(x+74,95,52,9,C.lite);txt('SCHOOL',x+89,97);
+ box(x+86,108,28,42,C.bg);R(x+100,108,1,42);box(x+89,112,8,10,C.lite);box(x+103,112,8,10,C.lite);R(x+82,148,36,2);
+}
+function busStop(x){
+ R(x,102,52,3);R(x+2,105,2,45);R(x+48,105,2,45);box(x+6,108,40,24,C.lite);txt('AIRPORT',x+12,112);txt('AGE 22',x+15,121);
+ R(x+10,138,32,2);R(x+12,140,1,10);R(x+39,140,1,10);
+ R(x+62,98,2,52);box(x+55,90,16,9,C.bg);txt('BUS',x+58,92);
+}
+function drawStreet(w){
+ R(0,GY,w,2);R(0,157,w,1);for(let x=4;x<w;x+=24)R(x,167,10,1);for(let x=10;x<w;x+=37)R(x,153,1,1);
+ house(30);tree(178);cafe(220);outTable(352);tree(400);bank(430);lamp(616);office(640);tree(830);school(860);lamp(1080);tree(1112);busStop(1160);
+ R(1236,118,2,32);box(1226,110,22,9,C.bg);txt('>>',1231,112);
+}
+function exitDoor(){box(8,96,26,54,C.bg);box(12,100,18,22,C.lite);R(30,126,2,3);box(9,86,24,8,C.bg);txt('EXIT',13,88)}
+function room(w){R(0,GY,w,2);R(0,146,w,1);exitDoor()}
+function plant(x){box(x,136,12,14,C.bg);R(x-1,136,14,2);blob(x+6,127,8,9,2);line(x+6,136,x+2,122);line(x+6,136,x+11,121)}
+function desk(x,mon){R(x,124,40,3);R(x+2,127,2,23);R(x+36,127,2,23);if(mon){box(x+12,106,16,12,C.lite);R(x+19,118,2,6)}R(x+6,132,10,2);R(x+14,116,2,34)}
+function drawHome(w){
+ room(w);
+ R(48,122,52,3);R(50,125,2,25);R(96,125,2,25);box(80,125,16,14,C.bg);R(86,131,4,1);
+ box(58,107,16,13,C.lite);R(56,120,22,2);
+ R(90,118,8,4);line(94,118,88,104);line(88,104,96,94);box(94,88,9,6,C.bg);R(96,94,5,1,C.lite);
+ R(66,132,12,2);R(76,114,2,36);R(67,134,1,16);
+ box(128,68,44,54,C.lite);dith(129,69,42,24,4);
+ for(const p of[[140,80],[160,86]])for(let r=0;r<18;r++)R(p[0]-(r>>1),p[1]+r,(r>>1)*2+1,1);
+ R(129,108,42,13);R(149,68,1,54);R(126,122,48,2);
+ box(184,108,4,42,C.bg);R(184,134,80,3);R(186,137,2,13);R(260,137,2,13);box(188,126,74,8,C.bg);box(190,120,16,7,C.bg);box(206,123,56,11,C.bg);dith(207,124,54,9,2);
+ box(330,66,62,84,C.bg);
+ for(let s=0;s<4;s++){const yb=86+s*20;R(330,yb,62,2);let bx=333;for(let i=0;bx<388;i++){const bw=2+((i*7+s*3)%3),bh=10+((i*5+s*2)%7);if((i+s)%4===0)dith(bx,yb-bh,bw,bh,2);else box(bx,yb-bh,bw,bh,C.bg);bx+=bw+1}}
+ if(owns('plant'))plant(106);
+ if(owns('rug')){box(130,146,48,4,C.bg);dith(131,147,46,2,2);for(let i=128;i<180;i+=3)R(i,149,1,1)}
+ if(owns('art')){box(204,72,42,30,C.bg);box(207,75,36,24,C.lite);line(208,96,220,82);line(220,82,228,90);line(228,90,234,84);line(234,84,242,96)}
+ if(owns('chair')){box(280,110,30,22,C.bg);box(274,118,8,28,C.bg);box(308,118,8,28,C.bg);R(280,130,30,3);dith(281,111,28,18,4);R(276,146,2,4);R(312,146,2,4)}
+ if(owns('record')){box(344,56,26,10,C.bg);R(346,54,18,2);R(366,50,1,6);R(360,49,6,1)}
+}
+const CAT=['....#.#....','....###....','....###....','...####....','..######...','..######...','..#######..','..######...'];
+function drawCat(x,y,t){for(let j=0;j<CAT.length;j++)for(let i=0;i<11;i++)if(CAT[j][i]==='#')R(x+i,y-8+j,1,1);const up=Math.floor(t/600)%2;R(x+8,y-3,1,1);R(x+9,y-4-up,1,2)}
+function drawCafe(w){
+ room(w);
+ for(const lx of[80,150,250,320]){R(lx,0,1,40);box(lx-5,40,11,5,C.bg);R(lx-3,45,7,1,C.lite)}
+ R(162,56,126,44,C.dark);box(162,56,126,44);txt('MENU',217,60,C.lite);
+ [['LATTE','4.50'],['MOCHA','5.00'],['DRIP','3.00']].forEach((r,i)=>{txt(r[0],168,70+i*8,C.lite);txt(r[1],202,70+i*8,C.lite)});
+ [['SCONE','3.25'],['COOKIE','2.50'],['OAT MILK','+.50']].forEach((r,i)=>{txt(r[0],228,70+i*8,C.lite);txt(r[1],268,70+i*8,C.lite)});
+ R(300,70,48,2);for(let i=0;i<5;i++)box(303+i*9,64,6,6,C.bg);
+ outTable(62);outTable(110);plant(330);
+}
+function cafeFg(){box(160,140,140,10,C.bg);R(157,138,146,3);for(let x=172;x<300;x+=14)R(x,142,1,8);box(254,122,24,16,C.bg);R(256,125,20,3,C.lite);R(259,132,3,6);R(270,132,3,6);box(172,128,16,10,C.bg);R(174,130,12,3,C.lite);box(196,132,7,6,C.lite)}
+function drawBank(w){
+ room(w);
+ blob(108,62,8,8,0);R(108,57,1,5);R(108,62,4,1);
+ box(48,64,38,40,C.lite);txt('OPEN',59,70);txt('AN',63,78);txt('ACCOUNT',53,86);txt('3.1%',59,94);
+ for(const px of[74,126]){R(px,128,2,22);R(px-2,148,6,2);R(px-1,126,4,2)}
+ for(let i=0;i<50;i++)R(76+i,130+Math.round(4*Math.sin(Math.PI*i/50)),1,1);
+ R(226,60,1,12);R(262,60,1,12);box(220,72,48,10,C.bg);txt('TELLER',233,75);
+ plant(336);
+}
+function bankFg(){box(160,140,170,10,C.bg);R(157,138,176,3);for(let x=170;x<330;x+=20)R(x,142,1,8);R(160,98,170,2);for(const x of[160,205,250,295,328])R(x,100,2,38);R(240,136,6,1);R(245,132,1,4)}
+function drawOffice(w){
+ room(w);
+ box(296,60,62,50,C.lite);for(let y=64;y<108;y+=4)R(297,y,60,1);
+ box(172,62,82,40,C.lite);line(180,92,198,84);line(198,84,216,88);line(216,88,244,70);R(178,96,70,1);R(178,68,1,28);txt('Q3',184,66);
+ desk(52,1);desk(110,1);
+ box(156,112,12,38,C.bg);box(157,96,10,16,C.lite);R(158,118,8,1);
+ R(282,124,50,3);R(284,127,2,23);R(328,127,2,23);box(300,106,18,12,C.lite);R(308,118,2,6);box(322,118,5,6,C.bg);
+ plant(352);
+}
+function drawSchool(w){
+ room(w);
+ txt('A B C D E F G H I J K',72,30);
+ R(110,54,160,44,C.dark);box(110,54,160,44);txt('ABC',122,62,C.lite);txt('2+2=4',122,72,C.lite);txt('MY FAMILY',190,62,C.lite);
+ for(const sx of[196,212,228]){R(sx,74,3,3,C.lite);R(sx+1,77,1,6,C.lite)}R(110,98,160,2);
+ blob(296,50,7,7,0);R(296,45,1,5);R(296,50,3,1);
+ box(298,112,74,38,C.bg);for(let i=1;i<4;i++)R(298+i*18,112,1,38);R(298,130,74,1);dith(301,115,14,13,2);dith(337,133,14,15,2);
+ for(const dx of[56,96,136,176]){R(dx,134,20,2);R(dx+2,136,1,14);R(dx+17,136,1,14);R(dx+24,140,7,1);R(dx+30,132,1,18)}
+ R(212,126,30,3);R(214,129,2,21);R(238,129,2,21);blob(228,123,2,2,2);
+ box(78,100,28,22,C.lite);txt('EXAM',84,104);R(81,111,22,1);R(81,114,16,1);R(81,117,19,1);R(91,122,2,28);
+}
+const SC={
+ street:{w:1260,bg:drawStreet,items:[{t:'door',x:82,to:'home',zh:'回家'},{t:'door',x:313,to:'cafe',zh:'進入咖啡店'},{t:'door',x:515,to:'bank',zh:'銀行',need:18,why:'開戶、存打工的薪水'},{t:'door',x:720,to:'office',zh:'公司',need:22,why:'上班、跟主管溝通'},{t:'door',x:960,to:'school',zh:'進入學校'},{t:'bus',x:1186,zh:'公車站：出差'}],npcs:['okafor']},
+ home:{w:400,bg:drawHome,items:[{t:'exit',x:21,zh:'回到街上'},{t:'shop',x:66,zh:'用電腦買道具和家具'},{t:'sleep',x:226,zh:'睡覺，結束今天'},{t:'book',x:360,zh:'打開文法筆記本'}],npcs:['mom']},
+ cafe:{w:360,bg:drawCafe,fg:cafeFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['jamie']},
+ bank:{w:360,bg:drawBank,fg:bankFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
+ office:{w:380,bg:drawOffice,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
+ school:{w:380,bg:drawSchool,items:[{t:'exit',x:21,zh:'回到街上'},{t:'exam',x:92,zh:'考試布告欄'}],npcs:['rivera','grant','milo']}
+};
+/* ---------- time of day: 0 白天, 1 傍晚 (tasks done), 2 晚上 ---------- */
+const allDone=()=>S.tasks.filter(t=>t.st!=='skip').every(t=>t.st==='done');
+function phase(){if(!S.age||!S.duskAt||!allDone())return 0;return Date.now()-S.duskAt>150000||S.duskTalks>=1?2:1}
+const PHZH=['','傍晚','晚上'];
+const isOpen=(sc,ph=phase())=>sc==='school'?ph<1:sc==='cafe'?ph<2:true;
+const npcHere=(id,ph=phase())=>isOpen(NPC[id].scene,ph)&&!(id==='okafor'&&ph>=2);
+const npcsIn=s=>s.npcs.filter(id=>NPC[id].ages.includes(stage())&&npcHere(id));
+let lastPh=null,shade=-1;
+function checkPhase(){
+ const ph=phase();if(ph===lastPh)return;const prev=lastPh;lastPh=ph;hud();nearKey='';
+ if(prev!==null&&ph>prev){
+  if(ph===1)toast('今天的任務都完成了！天色慢慢暗下來，學校放學了');
+  if(ph===2)toast('天黑了，咖啡店打烊。回家睡覺吧');
+ }
+ if(!convo&&!EX&&!isOpen(cur,ph)){const from=cur;toast(placeZh(from)+(from==='school'?'放學關門了':'打烊了')+'，你回到街上');go('street')}
+}
+const DOORS={home:82,cafe:313,bank:515,office:720,school:960};
+const LAY={};
+function layer(id,k){const key=id+'-'+k;if(LAY[key])return LAY[key];const s=SC[id],c=document.createElement('canvas');c.width=s.w;c.height=H;const prev=g;g=c.getContext('2d');(k==='bg'?s.bg:s.fg)(s.w);g=prev;return LAY[key]=c}
+let CLOUD=null;
+function cloudImg(){if(CLOUD)return CLOUD;const c=document.createElement('canvas');c.width=48;c.height=18;const prev=g;g=c.getContext('2d');blob(13,10,11,6,4,false);blob(25,7,10,6,4,false);blob(35,10,10,5,4,false);g=prev;return CLOUD=c}
+
+/* ---------- game state ---------- */
+let cur=SC[S.scene]?S.scene:'street';
+const P={x:clamp(S.x||60,10,SC[cur].w-10),f:1,walk:false,frame:0,ft:0,tx:null};
+const keys={l:0,r:0},hold={l:0,r:0};
+let near=null,nearKey='',dismissed=null,convo=null,drawerOpen=false,dictOpen=false,EX=null,QZ=null,modalSticky=false;
+const WALK=[1,0,3,0];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function resize(){const st=$('#stage');const cw=st.clientWidth,ch=st.clientHeight;if(!cw||!ch)return;const coarse=matchMedia('(pointer:coarse)').matches,room=ch-(coarse?100:0);scale=Math.min(room/H,cw/(cw<520?160:200));W=Math.ceil(cw/scale);cv.width=W;cv.height=H;cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.style.top=Math.max(0,Math.round((room-H*scale)/2))+'px';ctx.imageSmoothingEnabled=false}
+new ResizeObserver(resize).observe($('#stage'));
+
+const uiBlock=()=>!!convo||!$('#modal').hidden;
+function update(dt){
+ checkPhase();
+ const s=SC[cur];
+ if(uiBlock()){P.walk=false;return}
+ let dir=(keys.r||hold.r?1:0)-(keys.l||hold.l?1:0);
+ if(dir)P.tx=null;else if(P.tx!=null){const d=P.tx-P.x;if(Math.abs(d)>1.5)dir=Math.sign(d);else P.tx=null}
+ if(dir){P.x=clamp(P.x+dir*72*dt,8,s.w-8);P.f=dir;P.walk=true;P.ft+=dt;if(P.ft>0.12){P.ft=0;P.frame=(P.frame+1)%4}}else{P.walk=false;P.frame=0}
+ if(dismissed&&NPC[dismissed]&&Math.abs(NPC[dismissed].x-P.x)>34)dismissed=null;
+ let best=null,bd=99;
+ for(const it of s.items){const d=Math.abs(it.x-P.x);if(d<16&&d<bd){bd=d;best=it}}
+ for(const id of npcsIn(s)){const n=NPC[id];if(dismissed===id)continue;const d=Math.abs(n.x-P.x);if(d<20&&d<bd){bd=d;best={t:'npc',id,x:n.x}}}
+ near=best;
+}
+function draw(t){
+ const s=SC[cur];
+ camX=s.w<=W?Math.round((s.w-W)/2):Math.round(clamp(P.x-W/2,0,s.w-W));
+ g=ctx;g.setTransform(1,0,0,1,0,0);R(0,0,W,H,C.bg);g.translate(-camX,0);
+ if(cur==='street'){const ci=cloudImg();[[80,24],[480,40],[900,18],[1180,34]].forEach(([bx,by],i)=>{const dx=reduce?0:(t*0.003*(i%2?1:0.7));g.drawImage(ci,Math.round(((bx+dx)%(s.w+60))-30),by)})}
+ g.drawImage(layer(cur,'bg'),0,0);
+ for(const id of npcsIn(s)){
+  const n=NPC[id],L=lookOf(id);const talking=convo&&convo.id===id;
+  let ex=talking?convo.expr:'n';if(!talking&&!reduce&&((t/1000+n.x*0.013)%4)<0.13)ex='b';
+  drawChar(L,n.x,GY,P.x<n.x?-1:1,0,ex);
+  const top=GY-(L.kid?20:26)-14;
+  if(talking&&convo.expr==='c')bubble(n.x,top,'?');
+  else if(!talking&&openTaskFor(id))bubble(n.x,top+(reduce?0:Math.round(Math.sin(t/300))),'!');
+ }
+ if(s.fg)g.drawImage(layer(cur,'fg'),0,0);
+ if(cur==='home'&&owns('cat'))drawCat(146,146,t);
+ if(cur==='school'&&S.ready>=100&&EXAM[S.age]&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
+ drawChar(playerLook(),P.x,GY,P.f,P.walk?WALK[P.frame]:0,'n');
+ drawNight(t);
+ g.setTransform(1,0,0,1,0,0);
+ placePrompt();
+}
+function drawNight(t){
+ const ph=phase(),tgt=[0,cur==='street'?0.3:cur==='home'?0.1:0.2,cur==='street'?0.52:cur==='home'?0.2:0.35][ph];
+ if(shade<0||reduce)shade=tgt;else shade+=(tgt-shade)*Math.min(1,0.02);
+ if(shade<0.01)return;
+ g.fillStyle=`rgba(42,33,29,${shade.toFixed(3)})`;g.fillRect(camX-2,0,W+4,H);
+ if(cur==='street'&&ph>=1){
+  for(const lx of[616,1080]){box(lx-3,92,8,6,C.lite);for(let y=99;y<150;y++){const hw=Math.round((y-99)*0.45);for(let x=lx-hw;x<=lx+1+hw;x++)if(((x+y)&3)===0)R(x,y,1,1,C.lite)}}
+  if(ph>=2){for(const [sx,sy] of[[60,14],[150,30],[260,10],[420,22],[560,8],[700,6],[900,28],[1000,12],[1150,20],[1230,9]])if(reduce||((t/700+sx)%5)>0.6)R(sx,sy,1,1,C.lite)}
+  for(const [dx,sc] of[[301,'cafe'],[947,'school']])if(!isOpen(sc,ph)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
+  if(ph>=2){R(105,101,28,22,C.lite);R(118,101,1,22);R(105,111,28,1)}
+ }
+}
+let last=0;
+function loop(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;update(dt);draw(t);requestAnimationFrame(loop)}
+
+/* ---------- prompt ---------- */
+const pr=$('#prompt');
+function placePrompt(){
+ if(!near||uiBlock()||!S.age){if(!pr.hidden){pr.hidden=true;nearKey=''}return}
+ const key=(near.t==='npc'?near.id:near.t+near.x)+'|'+S.day+'|'+S.age+'|'+S.ready+'|'+S.tasks.map(t=>t.st).join('');
+ if(key!==nearKey){nearKey=key;
+  if(near.t==='npc'){const n=NPC[near.id],tk=openTaskFor(near.id);if(window.FW)FW.warm(near.id);
+   pr.innerHTML=`<div>和 <b>${esc(n.name)}</b>（${esc(n.zh)}）說話？</div>${tk?`<small>任務：${esc(TASK[tk.tid].title)}</small>`:''}<div class="yn"><button data-a="yes">是</button><button data-a="no">否</button></div>`;}
+  else{let lab=near.zh;if(near.need&&S.age<near.need)lab+=`（${near.need} 歲解鎖）`;else if(near.t==='door'&&near.need)lab='進入'+lab;if(near.t==='exam')lab+=EXAM[S.age]?`（準備度 ${S.ready}%）`:'';if(near.t==='door'&&!isOpen(near.to))lab=near.zh.replace('進入','')+(near.to==='school'?'（放學了，明天早上開門）':'（打烊了，明天早上營業）');if(near.t==='sleep'&&!allDone())lab='床（今天的任務完成後才能睡）';pr.innerHTML=`<button class="go" data-a="go">↑ ${esc(lab)}</button>`}
+  pr.hidden=false}
+ const st=$('#stage').getBoundingClientRect(),r=cv.getBoundingClientRect();
+ let x=(near.x-camX)*scale+(r.left-st.left);x=clamp(x,pr.offsetWidth/2+6,st.width-pr.offsetWidth/2-6);
+ pr.style.left=x+'px';pr.style.top=((near.t==='npc'?106:100)*scale+(r.top-st.top))+'px';
+}
+pr.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;if(a==='no'){dismissed=near?.id||null;near=null;nearKey='';pr.hidden=true}else act()});
+function act(){
+ if(!near||uiBlock()||!S.age)return;
+ const n=near;
+ if(n.t==='npc')openTalk(n.id);
+ else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!isOpen(n.to))toast(n.to==='school'?'學校已經放學了，明天早上再來':'咖啡店打烊了，明天早上再來');else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。完成任務、累積準備度，到學校的考試布告欄通過考試就會長大。</p>`);else go(n.to)}
+ else if(n.t==='exit')go('street');
+ else if(n.t==='shop')openShop();
+ else if(n.t==='sleep')askSleep();
+ else if(n.t==='book')openBook();
+ else if(n.t==='bus')busInfo();
+ else if(n.t==='exam')openExamBoard();
+}
+function go(to){
+ const from=cur;cur=to;
+ P.x=to==='street'?DOORS[from]:46;P.f=1;P.tx=null;near=null;nearKey='';
+ S.scene=cur;S.x=Math.round(P.x);save();hud();
+ if(!reduce)cv.animate([{opacity:.2},{opacity:1}],{duration:220});
+}
+
+/* ---------- input ---------- */
+const isL=k=>k==='ArrowLeft'||k==='a'||k==='A',isR=k=>k==='ArrowRight'||k==='d'||k==='D';
+addEventListener('keydown',e=>{
+ if(e.target.closest&&e.target.closest('input,textarea')){if(e.key==='Escape'&&convo&&e.target.id==='din'){e.preventDefault();endTalk()}return}
+ if(!$('#modal').hidden){if(e.key==='Escape'&&!modalSticky)closeModal();return}
+ if(convo){if(e.key==='Escape')endTalk();return}
+ const k=e.key;
+ if(isL(k)){keys.l=1;e.preventDefault()}else if(isR(k)){keys.r=1;e.preventDefault()}
+ else if(['ArrowUp','w','W','e','E','y','Y','Enter',' '].includes(k)){if(e.target.closest&&e.target.closest('button')&&(k==='Enter'||k===' '))return;e.preventDefault();act()}
+ else if((k==='n'||k==='N'||k==='Escape')&&near&&near.t==='npc'){dismissed=near.id;near=null}
+});
+addEventListener('keyup',e=>{if(isL(e.key))keys.l=0;if(isR(e.key))keys.r=0});
+addEventListener('blur',()=>{keys.l=keys.r=hold.l=hold.r=0});
+cv.addEventListener('pointerdown',e=>{if(uiBlock())return;const r=cv.getBoundingClientRect();P.tx=clamp((e.clientX-r.left)/scale+camX,8,SC[cur].w-8)});
+for(const [id,k] of[['pl','l'],['pr','r']]){const b=$('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();hold[k]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>hold[k]=0)}
+$('#pa').addEventListener('click',act);
+
+/* ---------- tasks ---------- */
+function openTaskFor(id){return S.tasks.find(x=>x.st==='open'&&TASK[x.tid]&&TASK[x.tid].npc===id)}
+function pickOne(cur){
+ const have=new Set(cur.map(x=>x.tid)),npcs=new Set(cur.filter(x=>x.st!=='skip').map(x=>TASK[x.tid].npc)),a=stage();
+ let pool=TASKS.filter(t=>t.age===a&&!have.has(t.id)&&!(S.recent[t.id]>=S.day-1));
+ if(!pool.length)pool=TASKS.filter(t=>t.age===a&&!have.has(t.id));
+ const diff=pool.filter(t=>!npcs.has(t.npc));if(diff.length)pool=diff;if(!pool.length)return null;
+ const ws=pool.map(t=>1/(1+0.8*(S.skips[t.npc]||0)));let r=Math.random()*ws.reduce((a,b)=>a+b,0);
+ for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i]}return pool[pool.length-1];
+}
+const mkTask=t=>({tid:t.id,st:'open',got:[],hints:0,inst:t.id+'@'+S.day});
+function pickTasks(){const out=[];for(let i=0;i<3;i++){const t=pickOne(out);if(t)out.push(mkTask(t))}S.tasks=out}
+function skipTask(i){
+ const old=S.tasks[i];if(!old||old.st!=='open'||old.got.length)return;
+ const npc=TASK[old.tid].npc;S.skips[npc]=(S.skips[npc]||0)+1;S.recent[old.tid]=S.day;
+ const t=pickOne(S.tasks);if(t)S.tasks[i]=mkTask(t);else old.st='skip';
+ save();hud();renderDrawer();nearKey='';toast(t?'已換成：'+t.title:'今天沒有其他任務可以換了');
+}
+const readyFor=tk=>Math.max(8,20-3*(tk.hints||0));
+function renderDrawer(){
+ const d=$('#drawer');if(!drawerOpen){d.hidden=true;return}
+ const list=S.tasks.filter(t=>t.st!=='skip');
+ d.innerHTML=`<div class="dhd"><h2>Day ${S.day} 的任務</h2><button data-a="close">關閉</button></div>
+ <p class="note">走到頭上有「!」的人旁邊，選「是」開始對話。用英文達成下面的目標就完成了。不想做的可以換掉。</p>
+ ${list.map(tk=>{const t=TASK[tk.tid],n=NPC[t.npc],i=S.tasks.indexOf(tk);return `<div class="card${tk.st==='done'?' isdone':''}">
+  <div class="wh">${esc(n.name)} · ${esc(placeZh(n.scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
+  <ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}</ul>
+  <div class="row"><span>+$${t.money} · 準備度 +${readyFor(tk)}%</span>${tk.st==='done'?'<span class="stamp">完成</span>':tk.got.length?'<span>進行中</span>':`<button data-a="skip" data-i="${i}">不想做，換一個</button>`}</div></div>`}).join('')}
+ <p class="note">今天完成 ${list.filter(t=>t.st==='done').length}/${list.length}。全部完成後天色會變暗、店家陸續打烊，回家睡覺就進入下一天。</p>`;
+ d.hidden=false;
+}
+$('#drawer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close'){drawerOpen=false;renderDrawer()}if(b.dataset.a==='skip')skipTask(+b.dataset.i)});
+$('#bt').addEventListener('click',()=>{if(EX)return;drawerOpen=!drawerOpen;if(drawerOpen)toggleDict(false);renderDrawer()});
+
+/* ---------- progress ---------- */
+function hud(){
+ $('#hm').textContent='$'+S.money;
+ const a=AGES[S.age];$('#ha').textContent=a?a.zh:'尚未測驗';
+ const ex=EXAM[S.age];$('#hr').style.width=(ex?S.ready:S.age?100:0)+'%';
+ $('#hrt').textContent=!S.age?'先做程度測驗':!ex?'已到本版最高年齡':S.ready>=100?'可以考試了！去學校':'考試準備度 '+S.ready+'%';
+ $('#hage').classList.toggle('full',!!ex&&S.ready>=100);
+ $('#hd').textContent='Day '+S.day;$('#place').textContent=placeZh(cur)+' · Day '+S.day+(phase()?' · '+PHZH[phase()]:'');
+ const l=S.tasks.filter(t=>t.st!=='skip');$('#btc').textContent=l.filter(t=>t.st==='done').length+'/'+l.length;
+ $('#bv').textContent='語音：'+['關','開','慢'][S.voice||0];$('#bm').textContent='音樂：'+(S.bgm===0?'關':'開');
+ $('#tfc').textContent=S.inv.frame||0;$('#trc').textContent=S.inv.rehearse||0;
+}
+function gainReady(n){
+ if(!EXAM[S.age]||n<=0)return;
+ const was=S.ready;S.ready=Math.min(100,S.ready+n);
+ if(was<100&&S.ready>=100)setTimeout(()=>toast('準備度滿了！到學校的考試布告欄挑戰「'+EXAM[S.age].title+'」'),600);
+ hud();
+}
+const sk=id=>S.sk[id]||(S.sk[id]={c:0,w:0,st:0,t:[],ex:[],last:'',m:0});
+function skillOk(id,text,inst){const k=sk(id);k.c++;k.st++;if(!k.t.includes(inst))k.t=[...k.t,inst].slice(-6);k.ex=[text,...k.ex.filter(e=>e!==text)].slice(0,2);k.last=todayStr();if(!k.m&&k.st>=5&&k.t.length>=3){k.m=1;return true}return false}
+function skillErr(id){const k=sk(id);k.w++;k.st=0;k.last=todayStr()}
+function skState(id){const k=S.sk[id];if(!k||(!k.c&&!k.w))return['nw','未發現'];if(k.m)return daysSince(k.last)>=7?['fade','生疏了，該複習']:['m','已掌握'];return k.c?['p','練習中']:['p','嘗試中']}
+function skRow(id,extra=''){const s=SKM[id],k=S.sk[id]||{st:0,t:[],ex:[]},[cls,lab]=skState(id);const pct=k.m?100:Math.min(100,(k.st||0)/5*100);
+ return `<div class="sk ${cls}"><div><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div><div><div class="st">${esc(lab)}${extra}</div><div class="bar"><i style="width:${pct}%"></i></div><small class="st">連續 ${Math.min(5,k.st||0)}/5 · 情境 ${Math.min(3,(k.t||[]).length)}/3</small></div>${k.ex&&k.ex[0]?`<em>你說過：“${esc(k.ex[0])}”</em>`:''}</div>`}
+
+/* ---------- modal & toast ---------- */
+let modalAfter=null;
+function modal(html,btns=[{label:'關閉'}],opt={}){
+ delete $('#mc').dataset.intro;$('#mc').innerHTML=html;const mb=$('#mb');mb.innerHTML='';modalSticky=!!opt.sticky;
+ btns.forEach(b=>{const el=document.createElement('button');el.textContent=b.label;if(b.cls)el.className=b.cls;el.addEventListener('click',()=>{const keep=b.fn&&b.fn()===false;if(!keep)closeModal()});mb.appendChild(el)});
+ $('#modal').hidden=false;pr.hidden=true;nearKey='';$('.mbox').scrollTop=0;
+ if(!opt.noFocus)setTimeout(()=>mb.lastChild&&mb.lastChild.focus(),30);
+}
+function closeModal(){$('#modal').hidden=true;modalSticky=false;keys.l=keys.r=0;if(modalAfter){const f=modalAfter;modalAfter=null;f()}}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!modalSticky)closeModal()});
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;$('#toasts').appendChild(el);setTimeout(()=>el.remove(),2800)}
+
+function openBook(){
+ const counts={m:0,p:0,nw:0};SK.forEach(s=>{const c=skState(s[0])[0];counts[c==='fade'?'m':c]++});
+ const order={fade:0,p:1,m:2,nw:3};const ids=SK.map(s=>s[0]).sort((a,b)=>order[skState(a)[0]]-order[skState(b)[0]]);
+ const lg=S.log.slice(-10).reverse();
+ modal(`<h2>文法筆記本</h2><p class="note">同一個文法連續用對 5 次、而且出現在 3 個不同情境，就算「掌握」。7 天沒用會變生疏。</p>
+ <div class="chips"><span>已掌握 ${counts.m}</span><span>練習中 ${counts.p}</span><span>未發現 ${counts.nw}</span></div>
+ ${ids.map(id=>skRow(id)).join('')}
+ ${lg.length?`<h3>最近的修正</h3><ul class="fix">${lg.map(i=>`<li><s>${esc(i.wrong)}</s> → <b>${esc(i.fix)}</b><small>${esc(i.zh||'')}${i.node&&SKM[i.node]?' · '+esc(SKM[i.node][1]):''}</small></li>`).join('')}</ul>`:''}`);
+}
+$('#bn').addEventListener('click',()=>{if(!EX)openBook()});
+function openShop(){
+ modal(`<h2>道具與家具</h2><p class="note">你有 <b>$${S.money}</b>。用中文求助、查詞典、重聽語音都免費；道具是額外的幫手。</p>
+ <h3>學習道具</h3><div class="shop">${TOOLS.map(([id,n,d,p])=>`<div class="card"><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="row"><b>$${p}</b><span>擁有 ${S.inv[id]||0}</span></div><button data-tool="${id}" ${S.money<p?'disabled':''}>購買</button></div>`).join('')}</div>
+ <h3>家具（會出現在家裡）</h3><div class="shop">${ITEMS.map(([id,n,d,p])=>`<div class="card"><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="row"><b>$${p}</b></div>${owns(id)?'<button disabled>已擁有</button>':`<button data-buy="${id}" ${S.money<p?'disabled':''}>購買</button>`}</div>`).join('')}</div>`);
+}
+$('#bs').addEventListener('click',()=>{if(!EX&&!convo)openShop();else if(convo)toast('先結束對話再買道具')});
+$('#mc').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.buy){const it=ITEMS.find(i=>i[0]===b.dataset.buy);if(!it||owns(it[0])||S.money<it[3])return;S.money-=it[3];S.own.push(it[0]);delete LAY['home-bg'];save();hud();toast('買了 '+it[1]+'！');openShop()}
+ else if(b.dataset.tool){const it=TOOLS.find(i=>i[0]===b.dataset.tool);if(!it||S.money<it[3])return;S.money-=it[3];S.inv[it[0]]=(S.inv[it[0]]||0)+1;save();hud();toast('買了 '+it[1]+'！');openShop()}
+ else if(b.dataset.o!=null&&QZ){const q=+b.dataset.q;QZ.ans[q]=+b.dataset.o;b.parentNode.querySelectorAll('button').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b)})}
+ else if(b.dataset.ex){const a=+b.dataset.ex;closeModal();startExam(a,true)}
+});
+$('#mc').addEventListener('paste',e=>{if(EX||QZ){e.preventDefault();toast('測驗時不能貼上文字')}});
+$('#mc').addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.min){const n=words(t.value),el=$('#wc');if(el)el.textContent=`${n} / ${t.dataset.min} 字`}});
+function askSleep(){
+ const l=S.tasks.filter(t=>t.st!=='skip'),d=l.filter(t=>t.st==='done').length;
+ if(d<l.length){modal(`<h2>還不能睡</h2><p>今天還有 <b>${l.length-d}</b> 個任務沒完成（${d}/${l.length}）。</p><p class="note">真的不想做的任務，可以在任務清單裡換掉（還沒開始的才能換）。</p>`,[{label:'知道了'},{label:'看任務',cls:'pri',fn:()=>{modalAfter=()=>{drawerOpen=true;toggleDict(false);renderDrawer()}}}]);return}
+ modal(`<h2>結束第 ${S.day} 天？</h2><p>今天的 ${l.length} 個任務都完成了，做得好！</p><p class="note">睡一覺起來，鎮上的店會重新營業，也會有新的任務。</p>`,[{label:'再逛逛'},{label:'睡覺',cls:'pri',fn:()=>{modalAfter=nextDay}}]);
+}
+function nextDay(){
+ S.tasks.forEach(t=>{if(t.st==='done')S.recent[t.tid]=S.day});
+ S.day++;S.duskAt=0;S.duskTalks=0;pickTasks();save();hud();if(drawerOpen)renderDrawer();
+ const dc=document.createElement('div');dc.id='daycard';dc.textContent='Day '+S.day;$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900);
+ setTimeout(()=>toast('新的一天：今天有 '+S.tasks.length+' 個任務'),1500);
+}
+function busInfo(){modal(`<h2>公車站 → 機場</h2><p>長到 <b>22 歲</b>開始上班後，就能出差去波士頓、舊金山、多倫多和倫敦。</p><p>現在你 ${S.age} 歲，先在小鎮長大吧。</p>`)}
+
+/* ---------- dictionary panel ---------- */
+let dictTab='初級';
+function toggleDict(v){
+ const want=v===undefined?!dictOpen:v;
+ if(want&&EX){toast('考試中不能使用詞典');return}
+ dictOpen=want;$('#dict').hidden=!dictOpen;document.body.classList.toggle('dopen',dictOpen);
+ if(dictOpen){drawerOpen=false;renderDrawer();renderDict()}
+}
+function renderDict(f=''){
+ const tabs=[['初級',true],['中級',stage()>=14],['高級',false]];
+ if(!tabs.find(t=>t[0]===dictTab&&t[1]))dictTab='初級';
+ $('#dtabs').innerHTML=tabs.map(([n,ok])=>`<button type="button" data-tab="${n}" aria-pressed="${n===dictTab}" ${ok?'':'disabled'}>${n}${ok?'':n==='中級'?'（14 歲）':'（之後開放）'}</button>`).join('');
+ const q=f.trim().toLowerCase();
+ const rows=DICTN.filter(r=>r[0]===dictTab&&(!q||(r[2]+r[3]+r[4]+r[1]).toLowerCase().includes(q)));
+ let html='',grp='';
+ for(const r of rows){if(r[1]!==grp){grp=r[1];html+=`<div class="dg">${esc(grp)}</div>`}html+=`<div class="de"><b>${esc(r[2])}</b><small>${esc(r[3])}</small><i>${esc(r[4])}</i></div>`}
+ $('#dlist').innerHTML=html||'<p class="note">詞典裡沒有符合的句型；上面的查詢結果可以參考。</p>';
+}
+$('#dtabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||b.disabled)return;dictTab=b.dataset.tab;renderDict($('#dqi').value)});
+$('#dict').addEventListener('click',e=>{if(e.target.closest('[data-a="close"]'))toggleDict(false)});
+$('#bd').addEventListener('click',()=>toggleDict());
+$('#tdct').addEventListener('click',()=>toggleDict(true));
+$('#dqi').addEventListener('input',()=>renderDict($('#dqi').value));
+$('#dq').addEventListener('submit',async e=>{
+ e.preventDefault();const q=$('#dqi').value.trim().slice(0,80);if(!q)return;renderDict(q);
+ const out=$('#dres'),sm=await cap('sample');
+ if(!sm){out.innerHTML='<p class="note">翻譯查詢需要 Gemini 金鑰：請點右上角「設定」填入。</p>';return}
+ out.innerHTML='<p class="note">查詢中…</p>';
+ try{const r=await sm.json(`A Taiwanese learner of English (level about CEFR ${(AGES[S.age]||AGES[10]).cefr}) wants to look this up: "${q}". It may be Chinese or English: a word, a phrase or a short sentence.
+Reply with JSON only: {"en": the natural English word, phrase or sentence (if the input is English, repeat it, corrected if needed), "zh": its meaning in Traditional Chinese (short), "example": one simple example sentence using it (max 12 words), "note": a short usage tip in Traditional Chinese (max 30 characters), or ""}`,{modelTier:'quick'});
+  if(!r||typeof r.en!=='string'){out.innerHTML='<p class="note">查不到，換個說法試試。</p>';return}
+  out.innerHTML='<div class="card"><b></b><p></p><small></small><small></small></div>';const c=out.firstChild;
+  c.querySelector('b').textContent=String(r.en).slice(0,120);c.querySelector('p').textContent=String(r.zh||'').slice(0,80);
+  const sm2=c.querySelectorAll('small');sm2[0].textContent=r.example?'例：'+String(r.example).slice(0,140):'';sm2[1].textContent=String(r.note||'').slice(0,60);
+ }catch(err){out.innerHTML=`<p class="note">${err&&err.code==='rate_limited'?'查太快了，等幾秒再試。':'查詢失敗，再試一次。'}</p>`}
+});
+
+/* ---------- capabilities ---------- */
+const caps={};
+function cap(n){if(!window.claude||typeof window.claude.use!=='function')return Promise.resolve(null);return caps[n]||(caps[n]=Promise.resolve(window.claude.use(n)).catch(()=>null).then(v=>{if(!v)delete caps[n];return v}))}
+async function diag(){const out=[];const has=!!(window.claude&&typeof window.claude.use==='function');out.push('window.claude：'+(has?'有':'沒有'));
+ if(has){for(const n of ['tts','dictation','sample','db']){const t0=performance.now();let v,err='';try{v=await Promise.race([window.claude.use(n),new Promise(r=>setTimeout(()=>r('逾時'),15000))])}catch(e){err=String(e&&(e.code||e.message)||e)}
+  out.push(n+'：'+(err?'錯誤 '+err:v==='逾時'?'15 秒沒回應':v?'拿到了':'null')+'（'+Math.round(performance.now()-t0)+'ms）')}}
+ out.push('遊戲記錄的 TTS：'+(TTS?'有':'沒有')+'，useSys：'+!!S.useSys+'，sysOnly：'+(sysOnly||'無'));
+ let el=document.getElementById('vdiag');if(!el){el=document.createElement('pre');el.id='vdiag';el.style.cssText='white-space:pre-wrap;font-size:13px;user-select:text';const h=document.getElementById('vmenu');h&&h.parentNode.appendChild(el)}el.textContent='診斷結果：\n'+out.join('\n')}
+async function retryTTS(){const t=await cap('tts');if(t){TTS=t;sysOnly=false}$('#bv').hidden=!hasVoice();return !!t}
+let TTS=null,DICT=null,listening=false,dBase='';
+/* voice: Claude's voice first; if it is missing or refuses (e.g. in the installed desktop app), use the computer's own English voices */
+const SYS=window.speechSynthesis||null;let sysOnly=false;
+const SYSP={rounded:[1.05,0.95],buttery:[0.85,0.95],airy:[1.25,1.05],glassy:[0.95,1]};
+const enVoices=()=>SYS?SYS.getVoices().filter(v=>/^en/i.test(v.lang)):[];
+const vScore=v=>(/natural|neural|online/i.test(v.name)?4:0)+(/en-US/i.test(v.lang)?2:/en-GB/i.test(v.lang)?1:0);
+function sysVoice(){const vs=enVoices();const pick=S.sysv&&vs.find(v=>v.name===S.sysv);if(pick)return pick;const nat=[...vs].sort((a,b)=>vScore(b)-vScore(a))[0];if(nat&&vScore(nat)>=4)return nat;return vs.find(v=>/en-US/i.test(v.lang)&&/natural|aria|jenny|guy|zira|david/i.test(v.name))||vs.find(v=>/en-US/i.test(v.lang))||vs[0]||null}
+function sysSpeak(id,text){if(!SYS)return;try{SYS.cancel();const u=new SpeechSynthesisUtterance(text);const v=sysVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';const pp=SYSP[NPC[id].voice]||[1,1];u.pitch=pp[0];u.rate=(S.voice===2?0.8:0.95)*pp[1];BGM.duck(true);u.onend=u.onerror=()=>BGM.duck(false);SYS.speak(u)}catch(e){}}
+function stopVoice(){if(TTS)try{TTS.stop()}catch(e){}if(SYS)try{SYS.cancel()}catch(e){}}
+const hasVoice=()=>!!(TTS||SYS);
+async function speak(id,text){if(!S.voice)return;BGM.duck(true);try{await speak0(id,text)}finally{if(!SYS||!SYS.speaking)BGM.duck(false)}}
+async function speak0(id,text){
+ if(TTS&&!S.useSys){try{await TTS.speak(text,{voice:NPC[id].voice,npc:id,language:'en',rate:S.voice===2?0.82:1});sysOnly=false;return}catch(e){const c=e&&e.code;if(c==='busy'||c==='rate_limited'||c==='viewer_stopped')return;if(!sysOnly)toast('ElevenLabs 語音無法使用'+(c?'（'+c+'）':'')+'，先用電腦內建語音');sysOnly=String(c||'error')}}
+ sysSpeak(id,text)}
+$('#bv').addEventListener('click',voiceMenu);
+$('#bset').addEventListener('click',()=>{location.href='settings.html'});
+/* ---------- background music: original light bossa loop, Web Audio ---------- */
+const BGM=(()=>{
+ const AC=window.AudioContext||window.webkitAudioContext;let ctx=null,master=null,lp=null,noise=null,timer=null,on=false,nextBar=0,bar=0,loop=0,duckG=null;
+ const BPM=92,B=60/BPM,mtof=m=>440*Math.pow(2,(m-69)/12),sw=t=>{const f=t%1;return Math.floor(t)+(Math.abs(f-.5)<1e-6?.58:f)};
+ const CH={F:[41,[53,57,60,64]],Dm:[38,[50,53,57,60]],Gm:[43,[55,58,62,65]],C7:[36,[52,55,58,60]],Am:[45,[55,57,60,64]],D7:[38,[54,57,60,62]],Bb:[46,[53,57,58,62]]};
+ const A=['F','Dm','Gm','C7','Am','D7','Gm','C7'],Bp=['Bb','Am','Gm','C7','F','Dm',['Gm','C7'],'F'];
+ const MA=[[[0,72,1],[1,76,.5],[1.5,74,.5],[2,72,1.5]],[[0,69,.5],[.5,72,.5],[1,74,1],[2.5,77,1.5]],[[0,74,1],[1,70,.5],[1.5,74,.5],[2,72,2]],[[0,70,.5],[.5,69,.5],[1,67,1],[2,64,2]],
+  [[0,72,1],[1,76,1],[2,79,1.5]],[[0,78,.5],[.5,76,.5],[1,74,1],[2,72,1]],[[0,70,1],[1,74,.5],[1.5,72,.5],[2,70,1]],[[0,67,1],[1,69,.5],[1.5,70,.5],[2,72,2]]];
+ const MB=[[[0,74,1.5],[1.5,72,.5],[2,69,1],[3,70,1]],[[0,72,1.5],[2,76,.5],[2.5,72,1.5]],[[0,70,.5],[.5,72,.5],[1,74,.5],[1.5,77,1.5],[3,74,1]],[[0,76,2],[2.5,72,1.5]],
+  [[0,69,.5],[.5,72,.5],[1,76,1],[2,77,.5],[2.5,76,1.5]],[[0,74,1],[1,72,.5],[1.5,69,1.5],[3,72,1]],[[0,70,1],[1,69,.5],[1.5,67,.5],[2,64,1],[3,67,1]],[[0,65,3]]];
+ function tone(m,t,d,type,vol,dest,att=.01,rel=.25){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=mtof(m);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(vol*.35,t+Math.max(att+.02,d*.6));g.gain.exponentialRampToValueAtTime(.0001,t+d+rel);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+rel+.05)}
+ function hat(t,v){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=7000;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+.06)}
+ function chordAt(name,t,len){const [root,v]=CH[name];
+  [[0,.9],[1.5,.4],[3,.8]].filter(([b])=>b<len).forEach(([b,d])=>v.forEach(m=>tone(m,t+b*B,Math.min(d,len-b)*B,'triangle',.035,master,.008,.3)));
+  tone(root,t,1.1*B,'sine',.16,master,.01,.15);if(len>2)tone(root+7,t+2*B,.9*B,'sine',.13,master,.01,.15);if(len>3)tone(root+12,t+3.5*B,.4*B,'sine',.08,master,.01,.1)}
+ function schedBar(t){const inA=bar<8,i=bar%8,prog=inA?A:Bp,c=prog[i];
+  if(Array.isArray(c)){chordAt(c[0],t,2);chordAt(c[1],t+2*B,2)}else chordAt(c,t,4);
+  for(let k=0;k<8;k++)hat(t+sw(k/2)*B,k%2?.025:.012);
+  const mel=(inA?MA:MB)[i];if(!(inA&&loop%2===1))mel.forEach(([b,m,d])=>tone(m,t+sw(b)*B,d*B,'sine',.07,master,.01,.35));
+  bar++;if(bar>=16){bar=0;loop++}}
+ function tick(){if(!ctx)return;while(nextBar<ctx.currentTime+.6){schedBar(nextBar);nextBar+=4*B}}
+ function level(){return (S.bgm===0?0:.55)*(typeof phase==='function'&&phase()===2?.7:1)}
+ function apply(){if(!ctx)return;const t=ctx.currentTime;master.gain.setTargetAtTime(level(),t,.4);lp.frequency.setTargetAtTime(typeof phase==='function'&&phase()===2?1400:phase&&phase()===1?2200:3200,t,1)}
+ function start(){if(!AC||on||S.bgm===0)return;try{if(!ctx){ctx=new AC();lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;duckG=ctx.createGain();master=ctx.createGain();master.gain.value=0;
+   master.connect(lp);lp.connect(duckG);duckG.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate*.1,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  ctx.resume();on=true;nextBar=ctx.currentTime+.1;bar=0;tick();timer=setInterval(()=>{tick();apply()},200);apply()}catch(e){}}
+ function stop(){on=false;clearInterval(timer);timer=null;if(ctx){master.gain.setTargetAtTime(0,ctx.currentTime,.2);setTimeout(()=>{if(!on&&ctx)ctx.suspend()},600)}}
+ function duck(d){if(ctx&&duckG)duckG.gain.setTargetAtTime(d?.3:1,ctx.currentTime,.15)}
+ return {start,stop,duck,toggle(){S.bgm=S.bgm===0?1:0;save();hud();S.bgm===0?stop():start()},on:()=>on};
+})();
+$('#bm').addEventListener('click',e=>{e.stopPropagation();BGM.toggle()});
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(S.bgm!==0&&!BGM.on())BGM.start()},{capture:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)BGM.stop();else if(S.bgm!==0)BGM.start()});
+
+function voiceMenu(){
+ const vs=enVoices(),cur=sysVoice();
+ const claudeOk=TTS&&!sysOnly;
+ modal(`<h2 id="vmenu">語音設定</h2>
+ <p><b>速度</b></p><div class="row">${['關','正常','慢速'].map((l,i)=>`<button type="button" data-vs="${i}" class="${(S.voice||0)===i?'pri':''}">${l}</button>`).join(' ')}</div>
+ <p><b>聲音來源</b>　目前：${TTS&&!S.useSys?'ElevenLabs 語音（每個角色不同聲音）':'電腦內建語音'}</p>
+ ${TTS?`<label><input type="checkbox" id="vsys" ${S.useSys?'checked':''}> 一律使用電腦內建語音</label>`:'<p class="note">還沒設定 ElevenLabs 金鑰，暫時用電腦內建語音。到「設定」填入金鑰和聲音後就會換成 ElevenLabs。</p>'}
+ ${(!TTS)?'<div class="row"><button type="button" id="vclaude" class="pri">前往設定</button></div>':''}
+ ${sysOnly?`<p class="note">ElevenLabs 語音剛剛沒有成功（${esc(sysOnly)}），已改用電腦語音。請到「設定」確認金鑰和角色聲音。</p>`:''}
+ ${vs.length?`<p><b>電腦內建語音</b></p><select id="vsel" style="width:100%;min-height:40px;font:inherit">${vs.sort((a,b)=>vScore(b)-vScore(a)).map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name===v.name?'selected':''}>${esc(v.name)}${vScore(v)>=4?' ★ 自然':''}</option>`).join('')}</select>
+ <p class="note">名字有「Natural」的聲音比較像真人（標 ★）。更多英文語音：Windows「設定 → 時間與語言 → 語音 → 新增語音」。</p>`:''}`,
+ [{label:'診斷',fn:()=>{diag();return false}},{label:'試聽',fn:()=>{const id=convo?convo.id:'mom';if(!S.voice)S.voice=1;speak(id,"Hi! This is how I sound. Nice to meet you.");return false}},{label:'完成',cls:'pri'}]);
+ $('#mc').querySelectorAll('[data-vs]').forEach(b=>b.addEventListener('click',()=>{S.voice=+b.dataset.vs;if(!S.voice)stopVoice();save();hud();$('#mc').querySelectorAll('[data-vs]').forEach(x=>x.className=x===b?'pri':'')}));
+ const vc=$('#vclaude');if(vc)vc.addEventListener('click',()=>{location.href='settings.html'});
+ const cb=$('#vsys');if(cb)cb.addEventListener('change',()=>{S.useSys=cb.checked;save()});
+ const sel=$('#vsel');if(sel)sel.addEventListener('change',()=>{S.sysv=sel.value;save()});
+}
+if(SYS){try{SYS.getVoices()}catch(e){}if(SYS.addEventListener)SYS.addEventListener('voiceschanged',()=>{if(document.getElementById('vmenu'))voiceMenu()})}
+function initCaps(){
+ $('#bv').hidden=!SYS;cap('tts').then(t=>{TTS=t;$('#bv').hidden=!hasVoice();if(!t)setTimeout(retryTTS,8000)});
+ cap('dictation').then(d=>{DICT=d;if(!d)return;$('#mic').hidden=false;
+  d.onPartial(({text})=>{$('#din').value=dBase+text;touch()});
+  d.onFinal(({text})=>{dBase+=text+' ';$('#din').value=dBase;touch()});
+  d.onState(({state})=>{listening=state==='listening';const m=$('#mic');m.textContent=listening?'停止':'說話';m.classList.toggle('on',listening)})});
+ cap('sample');
+ initDb();
+ initDesktop();
+}
+let DESK=null;
+async function initDesktop(){
+ try{DESK=await cap('desktop');const ins=DESK&&DESK.install;if(!ins||DESK.fs)return;
+  const st=await ins.state(),b=$('#bi');
+  if(st==='available'){b.textContent='安裝到桌面';b.hidden=false}
+  else if(st==='installed'&&ins.open){b.textContent='用桌面版開啟';b.hidden=false}
+ }catch(e){}
+}
+$('#bi').addEventListener('click',async()=>{const ins=DESK&&DESK.install;if(!ins)return;try{if((await ins.state())==='installed'){if(ins.open)await ins.open()}else{await ins.request();toast('已安裝！之後可以從桌面或開始選單直接開啟');initDesktop()}}catch(e){toast('這裡無法安裝，請在 Claude 桌面版裡開啟這個遊戲')}});
+$('#mic').addEventListener('click',()=>{if(!DICT)return;if(listening){DICT.stop().catch(()=>{});return}const v=$('#din').value.trim();dBase=v?v+' ':'';DICT.start().catch(e=>{if(e&&e.code==='not_granted'){$('#mic').hidden=true;sysLine('麥克風權限沒有開啟，改用打字吧。')}})});
+let DB=null,UID=null;
+async function initDb(){
+ try{
+  const [db,user]=await Promise.all([cap('db'),cap('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  DB=db;UID=id;dbRef=db.doc('data/users/'+id+'/life');
+  let tm;const snap=await Promise.race([dbRef.get(),new Promise((_,rj)=>{tm=setTimeout(()=>rj(new Error('timeout')),10000)})]);clearTimeout(tm);
+  if(snap.exists){const d=snap.data();if(d&&d.v===2&&(d.rev||0)>=(S.rev||0)){S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));applyState()}dbOk=true;if((S.rev||0)>((d&&d.rev)||0))flush()}
+  else if(!(snap.metadata&&snap.metadata.fromCache)){dbOk=true;flush()}
+ }catch(e){}
+}
+function applyState(){
+ if(convo||EX)return;cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
+ if(S.age&&!S.tasks.length)pickTasks();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ hud();if(drawerOpen)renderDrawer();if(dictOpen)renderDict();
+ if(S.age&&!$('#modal').hidden&&$('#mc').dataset.intro){QZ=null;closeModal()}
+}
+
+/* ---------- conversation ---------- */
+const log=$('#log'),din=$('#din');
+function drawPortrait(){const pc=$('#pt'),pg=pc.getContext('2d'),prev=g;g=pg;R(0,0,28,36,C.bg);if(convo)drawChar(lookOf(convo.id),14,35,1,0,convo.expr);g=prev}
+function renderChecks(){
+ const el=$('#dchk'),tk=convo.task;
+ if(tk){const t=TASK[tk.tid];el.innerHTML=`<div class="tt">任務：${esc(t.title)}${tk.st==='done'?'（完成）':''}</div><ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}</ul>`}
+ else el.innerHTML='<div class="tt">自由聊天</div><div>沒有任務，但用對的文法一樣會記進筆記本、增加準備度。</div>';
+}
+function addLine(who,t,cls=''){
+ const d=document.createElement('div');d.className='ln '+who+(cls?' '+cls:'');
+ if(who==='npc'){const n=NPC[convo.id];d.innerHTML=`<span class="who">${esc(n.name)}${hasVoice()?'<button class="rp" type="button">播放</button>':''}</span><p></p>`;d.querySelector('p').textContent=t;const rp=d.querySelector('.rp');if(rp){const id=convo.id;rp.addEventListener('click',()=>{if(!S.voice){S.voice=1;hud()}speak(id,t)})}}
+ else if(who==='me'){d.innerHTML='<p></p>';d.querySelector('p').textContent=t}
+ else d.textContent=t;
+ log.appendChild(d);log.scrollTop=log.scrollHeight;
+ if(who!=='sys')convo.lines.push({who,t});
+ return d;
+}
+function sysLine(t){if(convo){const d=document.createElement('div');d.className='ln sys';d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}else toast(t)}
+function card(cls,label,big,small){const h=document.createElement('div');h.className=cls;h.innerHTML='<span></span><b></b><small></small>';h.querySelector('span').textContent=label;h.querySelector('b').textContent=big;h.querySelector('small').textContent=small||'';log.appendChild(h);log.scrollTop=log.scrollHeight;return h}
+function openTalk(id){
+ const n=NPC[id],task=openTaskFor(id)||null;
+ convo={id,at:Date.now(),task,lines:[],issues:[],good:[],unclear:0,hints:0,helps:0,expr:'n',busy:false,turns:0,ready:0,inst:task?task.inst:'free-'+id+'-'+S.day,touched:new Set(),mastered:[],completed:false,money:0,await:null,idle:{t:performance.now(),st:0}};
+ pr.hidden=true;nearKey='';keys.l=keys.r=hold.l=hold.r=0;P.tx=null;drawerOpen=false;renderDrawer();
+ $('#dn').textContent=n.name;$('#dr').textContent=n.zh+' · '+placeZh(n.scene);
+ renderChecks();log.innerHTML='';drawPortrait();$('#tools').classList.remove('glow');
+ const past=document.createElement('div');past.id='past';log.appendChild(past);showPast(convo,past,null,true);
+ $('#dlg').hidden=false;
+ const op=(task&&TASK[task.tid].open)||by(n.hello);
+ addLine('npc',op);speak(id,op);
+ if(!(window.FW&&FW.hasGemini()))sysLine('提示：AI 對話需要 Gemini 金鑰，請點右上角「設定」填入。');
+ if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>din.focus(),50);
+}
+function hist(){const n=NPC[convo.id];return convo.lines.slice(-14).map(l=>(l.who==='npc'?n.name:'Player')+': '+l.t).join('\n')}
+function buildPrompt(text){
+ const n=NPC[convo.id],a=AGES[S.age]||AGES[10],tk=convo.task&&convo.task.st==='open'?convo.task:null,t=tk&&TASK[tk.tid],zh=hasZh(text);
+ return `You are the conversation engine of "Fernwood", an English-practice life-sim game. The learner is a Mandarin speaker from Taiwan whose English is fairly weak (about TOEIC 200-500). In the game, their character is ${S.age} years old, and their target level right now is CEFR ${a.cefr}.
+
+You play ${n.name}. ${by(n.persona)}
+Scene: ${placeEn(n.scene)}. In-game day ${S.day}.
+Speak to the player as you would to a ${S.age}-year-old. ${a.style}
+Long-term memory (what you remember about the player from earlier conversations): ${(S.mem[convo.id]||[]).join(' ')||'Nothing special yet.'}
+Use these memories naturally when they fit. If the player asked to be called by a nickname, always call them that.
+
+${t?`The player is trying to: ${t.goal}
+Facts only you know (share them when the player asks or when it is natural): ${t.secret}
+Secret checklist (never mention it): ${t.checks.map(c=>c[0]+' = the player '+c[2]).join('; ')}
+Already achieved: ${tk.got.join(', ')||'none'}`:'There is no task right now: this is casual small talk. Keep it friendly and usually end your reply with a simple question so the player keeps talking.'}
+
+Conversation so far:
+${hist()}
+
+The player's newest line is the last "Player:" line above.
+${zh?`
+IMPORTANT: The player's newest line contains Chinese. They are stuck and wrote (part of) what they want to say in Chinese. Work out what they mean. Put in "recast" ONE short, natural English sentence the player could say for that meaning, at their level (max 15 words, no Chinese). In "reply", answer naturally in English as ${n.name}, and reuse the key English words of the recast so the player hears them (e.g. "Oh, you want to borrow my marker? Sure!"). For this line: "understood" is "full", "issues" is [], "used_ok" is [], "hint" is null, and do not add new items to "achieved".
+`:''}
+Write ONE turn as JSON. Rules:
+- "reply": what ${n.name} says next, in character, natural spoken English, 1-2 short sentences, at most 30 words. Never use Chinese. Never teach grammar or correct the player inside "reply".
+- "understood": "full" if the meaning is clear (small mistakes are fine), "partial" if you can guess what they mean but the sentence is clearly broken or unnatural, "no" if you cannot tell what they mean.
+- If "no": react with a natural, slightly confused line and ask them to say it another way; "expression": "confused".
+- If "partial": answer what you think they meant, without repeating their sentence back in corrected form.
+- "recast": null, unless the newest line contains Chinese (see above).
+- "hint": only when "understood" is "partial" or "no", otherwise null. {"frame": a sentence frame for what they were trying to say, blanks written as ___ (at least two blanks), never a complete sentence, e.g. "Can I ___ your ___, please?", "zh": a short Traditional Chinese label for the structure, max 18 characters}.
+- "issues": up to 3 real grammar or word-choice errors in the player's newest line (ignore capital letters, punctuation, contractions and missing final periods). Each: {"wrong": the exact wrong words, max 6 words; "fix": only the corrected words, max 6 words; "node": one id from the list below; "zh": short explanation in Traditional Chinese, max 25 characters}. [] if none.
+- "used_ok": ids from the list below for structures the player's newest line used correctly. Only structures really in that line.
+- "achieved": checklist ids completed so far, including earlier ones. [] if there is no task.
+- "done": true only when every checklist item is achieved.
+- "memory": null, or ONE short new fact for ${n.name}'s long-term memory, in English, third person, max 14 words (e.g. "The player wants to be called Spider-Man."). Only when the player's newest line reveals something worth remembering for a long time: what they want to be called, names of people or pets, strong likes or dislikes, plans, promises, important life events. null for ordinary small talk or task details. Never repeat something already in the long-term memory.
+- "expression": "happy", "normal" or "confused".
+Grammar ids: ${SK.map(s=>s[0]+' = '+s[3]).join('; ')}
+
+Reply with JSON only, for example:
+{"understood":"full","expression":"normal","reply":"...","recast":null,"hint":null,"issues":[],"used_ok":[],"achieved":[],"done":false,"memory":null}`;
+}
+$('#df').addEventListener('submit',e=>{e.preventDefault();send()});
+$('#dx').addEventListener('click',()=>endTalk());
+function touch(){if(convo)convo.idle.t=performance.now()}
+din.addEventListener('input',touch);din.addEventListener('keydown',touch);
+function glow(){const t=$('#tools');t.classList.remove('glow');void t.offsetWidth;t.classList.add('glow')}
+setInterval(()=>{
+ const c=convo;if(!c||c.busy||!$('#modal').hidden)return;const el=performance.now()-c.idle.t;
+ if(el>300000&&c.idle.st<3){c.idle.st=3;addLine('npc','No rush. I’ll be right here.','soft');setTimeout(()=>{if(convo===c){endTalk();toast('對話先暫停了。準備好再回來找 '+NPC[c.id].name)}},2500)}
+ else if(el>180000&&c.idle.st<2){c.idle.st=2;addLine('npc','Want a little help? You can say it in Chinese.','soft');glow()}
+ else if(el>60000&&c.idle.st<1){c.idle.st=1;addLine('npc','Take your time.','soft');glow()}
+},2000);
+async function send(){
+ if(!convo||convo.busy)return;
+ const text=din.value.replace(/\s+/g,' ').trim().slice(0,240);if(!text)return;
+ if(listening&&DICT)DICT.stop().catch(()=>{});
+ const sm=await cap('sample');
+ if(!sm){sysLine('AI 對話需要 Gemini 金鑰：請點右上角「設定」填入。');return}
+ din.value='';dBase='';
+ const zh=hasZh(text),me=addLine('me',text,zh?'zh':'');convo.turns++;convo.busy=true;$('#send').disabled=true;convo.idle={t:performance.now(),st:0};
+ const ty=document.createElement('div');ty.className='ln npc typing';ty.innerHTML='<p>…</p>';log.appendChild(ty);log.scrollTop=log.scrollHeight;
+ const c=convo;let r;
+ try{r=await sm.json(buildPrompt(text),{modelTier:'default'})}
+ catch(err){ty.remove();c.busy=false;$('#send').disabled=false;c.lines.pop();me.remove();c.turns--;din.value=text;
+  const code=err&&err.code;sysLine(code==='not_granted'?'AI 存取沒有被允許。重新整理頁面後可以再允許一次。':code==='rate_limited'?'說太快了，等幾秒再送出一次。':'連線出了點問題，再送出一次試試。');return}
+ ty.remove();c.busy=false;$('#send').disabled=false;c.idle.t=performance.now();
+ if(convo!==c)return;
+ handle(r,text,me);
+}
+function similar(a,b){const w=s=>String(s).toLowerCase().match(/[a-z']+/g)||[];const A=w(a).filter(x=>x.length>2),B=new Set(w(b));if(!A.length)return 0;return A.filter(x=>B.has(x)).length/A.length}
+function handle(r,text,me){
+ const c=convo,n=NPC[c.id];
+ if(!r||typeof r!=='object')r={};
+ const zh=hasZh(text);
+ const u=zh?'full':['full','partial','no'].includes(r.understood)?r.understood:'full';
+ const reply=String(r.reply||'Sorry, could you say that again?').slice(0,400);
+ c.expr=(r.expression==='confused'||u==='no')?'c':r.expression==='happy'?'h':'n';
+ if(zh){
+  addLine('npc',reply);speak(c.id,reply);drawPortrait();
+  const rc=typeof r.recast==='string'&&r.recast.trim()&&!hasZh(r.recast)?r.recast.trim().slice(0,160):null;
+  if(rc){card('recast','用英文可以這樣說：',rc,'換你用英文說一次，不用一字不差。');c.await=rc}
+  c.helps++;if(c.task&&c.task.st==='open')c.task.hints++;
+  keepMemory(r,c);saveSession(c);save();return;
+ }
+ if(c.await){if(similar(c.await,text)>=0.5){toast('很好！你用英文說出來了');me.insertAdjacentHTML('beforeend','<span class="tag">✓ 用英文說出來了</span>')}c.await=null}
+ const issues=(Array.isArray(r.issues)?r.issues:[]).filter(i=>i&&typeof i.wrong==='string'&&typeof i.fix==='string'&&i.wrong.trim()).slice(0,3).map(i=>({wrong:i.wrong.slice(0,80),fix:i.fix.slice(0,80),node:SKM[i.node]?i.node:null,zh:String(i.zh||'').slice(0,60)}));
+ if(issues.length){const tg=document.createElement('span');tg.className='tag';tg.textContent='• 有 '+issues.length+' 處可以更好（結算時看）';me.appendChild(tg)}
+ issues.forEach(i=>{c.issues.push(i);if(i.node){skillErr(i.node);c.touched.add(i.node)}});
+ if(u==='full'&&!issues.length)c.good.push(text);
+ const used=[...new Set((Array.isArray(r.used_ok)?r.used_ok:[]).filter(id=>SKM[id]&&!issues.some(i=>i.node===id)))];
+ used.forEach(id=>{c.touched.add(id);if(skillOk(id,text,c.inst)){c.mastered.push(id);toast('掌握了：'+SKM[id][1]+'！')}});
+ const gr=Math.min(2,used.length);if(gr&&EXAM[S.age]){c.ready+=gr;gainReady(gr)}
+ if(u==='no')c.unclear++;else if(u==='full')c.unclear=0;
+ let hint=null;
+ if(r.hint&&typeof r.hint==='object'&&typeof r.hint.frame==='string'&&r.hint.frame.includes('___')&&(u==='partial'||(u==='no'&&c.unclear>=2)))hint=r.hint;
+ addLine('npc',reply);speak(c.id,reply);drawPortrait();
+ if(hint){card('hint',n.name+' 給你一點提示：可以這樣說',hint.frame.slice(0,140),String(hint.zh||'').slice(0,40));c.hints++;if(c.task)c.task.hints++}
+ const tk=c.task;
+ if(tk&&tk.st==='open'){
+  const ids=TASK[tk.tid].checks.map(x=>x[0]);
+  const got=(Array.isArray(r.achieved)?r.achieved:[]).filter(x=>ids.includes(x));
+  const before=tk.got.length;tk.got=[...new Set([...tk.got,...got])];
+  if(tk.got.length>before)toast('任務進度 '+tk.got.length+'/'+ids.length);
+  if(tk.got.length===ids.length)completeTask(tk);
+  renderChecks();if(drawerOpen)renderDrawer();
+ }
+ keepMemory(r,c);saveSession(c);
+ log.scrollTop=log.scrollHeight;
+ hud();save();
+}
+/* long-term memory: saved the moment something important comes up */
+function keepMemory(r,c){
+ const m=typeof r.memory==='string'?r.memory.replace(/\s+/g,' ').trim().slice(0,140):'';
+ if(!m||hasZh(m)||m.toLowerCase()==='null')return;
+ const arr=S.mem[c.id]||[];if(arr.some(x=>x.toLowerCase()===m.toLowerCase()))return;
+ S.mem[c.id]=[...arr,m].slice(-20);
+ const d=document.createElement('div');d.className='ln sys mem';d.textContent='（'+NPC[c.id].name+' 記住了：'+m+'）';log.appendChild(d);log.scrollTop=log.scrollHeight;
+}
+/* transcripts: one record per conversation, kept forever (db) with a local copy of the latest ones */
+const CHATKEY='fernwood-chats-v2';
+function localChats(){try{return JSON.parse(localStorage.getItem(CHATKEY))||{}}catch(e){return{}}}
+function saveSession(c,now){
+ if(!c.turns)return;
+ const rec={npc:c.id,at:c.at,day:S.day,age:S.age,lines:c.lines.slice(-300).map(l=>({w:l.who==='npc'?'n':'m',t:String(l.t).slice(0,400)}))};
+ const L=localChats();L[c.id]=[...(L[c.id]||[]).filter(x=>x.at!==c.at),rec].slice(-8);
+ try{localStorage.setItem(CHATKEY,JSON.stringify(L))}catch(e){}
+ if(!DB||!UID)return;
+ clearTimeout(c.svT);const go=()=>DB.doc('data/users/'+UID+'/lists/chat-'+c.id+'/'+c.at).set(rec).catch(()=>{});
+ if(now)go();else c.svT=setTimeout(go,700);
+}
+async function loadPast(npc,before,skip){
+ if(DB&&UID){try{let q=DB.collection('data/users/'+UID+'/lists/chat-'+npc);if(before)q=q.where('at','<',before);q=q.orderBy('at','desc').limit(4);const sn=await q.get();
+  const rows=(sn.docs||[]).map(d=>d.data()).filter(x=>x&&Array.isArray(x.lines)&&x.at!==skip);
+  if(rows.length||!(sn.metadata&&sn.metadata.fromCache))return rows;}catch(e){}}
+ return (localChats()[npc]||[]).filter(x=>x.at!==skip&&(!before||x.at<before)).slice(-4).reverse();
+}
+async function showPast(c,box,before,first){
+ const got=await loadPast(c.id,before,c.at);if(convo!==c)return;const rows=got.slice(0,3).reverse();
+ const f=document.createDocumentFragment(),name=NPC[c.id].name;
+ if(got.length>3){const b=document.createElement('button');b.type='button';b.className='more';b.textContent='載入更早的對話';b.addEventListener('click',()=>{b.remove();showPast(c,box,rows[0].at,false)});f.appendChild(b)}
+ for(const s of rows){
+  const sep=document.createElement('div');sep.className='ln sep';sep.textContent='Day '+(s.day||'?')+(s.age?' · '+s.age+' 歲':'')+' · '+new Date(s.at).toLocaleDateString();f.appendChild(sep);
+  for(const l of s.lines){const d=document.createElement('div');d.className='ln past '+(l.w==='n'?'npc':'me');if(l.w==='n'){const w=document.createElement('span');w.className='who';w.textContent=name;d.appendChild(w)}const p=document.createElement('p');p.textContent=l.t;d.appendChild(p);f.appendChild(d)}
+ }
+ if(first&&rows.length){const sep=document.createElement('div');sep.className='ln sep';sep.textContent='現在';f.appendChild(sep)}
+ const h=log.scrollHeight-log.scrollTop;box.prepend(f);
+ if(first)log.scrollTop=log.scrollHeight;else log.scrollTop=log.scrollHeight-h;
+}
+function completeTask(tk){
+ const t=TASK[tk.tid],c=convo;tk.st='done';S.done=(S.done||0)+1;S.recent[tk.tid]=S.day;
+ if(allDone()&&!S.duskAt){S.duskAt=Date.now();S.duskTalks=0}
+ const rd=EXAM[S.age]?readyFor(tk):0;
+ S.money+=t.money;c.completed=true;c.money=t.money;c.ready+=rd;gainReady(rd);
+ const d=document.createElement('div');d.className='done';d.innerHTML=`<div><b>任務完成！</b> +$${t.money}${rd?` · 準備度 +${rd}%`:''}<br><small>可以繼續聊，或</small></div><button type="button">看結算並離開</button>`;
+ d.querySelector('button').addEventListener('click',()=>endTalk());log.appendChild(d);
+ nearKey='';hud();
+}
+/* tools */
+$('#tf').addEventListener('click',()=>{
+ if(!convo)return;const tk=convo.task;
+ if(!tk||tk.st!=='open'){toast('錦囊只能在任務裡用。自由聊天可以翻詞典，或直接打中文');return}
+ if(!(S.inv.frame>0)){toast('錦囊用完了：點上方「道具」用金幣購買');return}
+ const t=TASK[tk.tid],ck=t.checks.find(x=>!tk.got.includes(x[0]));if(!ck)return;
+ S.inv.frame--;card('hint','錦囊：下一步「'+ck[1]+'」可以這樣開頭',ck[3],'把 ___ 換成你自己的話');save();hud();touch();
+});
+$('#trh').addEventListener('click',async()=>{
+ if(!convo||convo.busy)return;const text=din.value.replace(/\s+/g,' ').trim().slice(0,240);
+ if(!text){toast('先在輸入框打好句子，再按預演');din.focus();return}
+ if(hasZh(text)){toast('預演是檢查英文句子用的；想用中文問，直接送出就好');return}
+ if(!(S.inv.rehearse>0)){toast('預演卡用完了：點上方「道具」用金幣購買');return}
+ const sm=await cap('sample');if(!sm){sysLine('預演需要 Gemini 金鑰：請點右上角「設定」填入。');return}
+ const c=convo,n=NPC[c.id];c.busy=true;$('#trh').disabled=true;touch();
+ try{
+  const r=await sm.json(`A Taiwanese learner of English (CEFR ${(AGES[S.age]||AGES[10]).cefr}) is about to say this to ${n.name} in a role-play conversation:
+"${text}"
+Last line from ${n.name}: "${(c.lines.filter(l=>l.who==='npc').slice(-1)[0]||{t:''}).t}"
+Check it privately before they send it. Reply with JSON only: {"ok": true if it is correct and natural enough, "better": the same meaning written correctly and naturally with the smallest possible changes (repeat it if ok), "zh": one short tip in Traditional Chinese, max 30 characters}`,{modelTier:'quick'});
+  if(convo!==c)return;
+  if(!r||typeof r.better!=='string'){toast('預演失敗，再試一次（沒有扣卡）');return}
+  S.inv.rehearse--;save();hud();
+  const h=card('hint private','預演（只有你看得到）',r.ok?'這句沒問題，可以送出！':String(r.better).slice(0,200),String(r.zh||'').slice(0,60));
+  if(!r.ok){const b=document.createElement('button');b.type='button';b.textContent='改用這句';b.addEventListener('click',()=>{din.value=String(r.better).slice(0,240);din.focus();touch()});h.appendChild(b)}
+ }catch(err){toast(err&&err.code==='rate_limited'?'太快了，等幾秒再試（沒有扣卡）':'預演失敗，再試一次（沒有扣卡）')}
+ finally{c.busy=false;$('#trh').disabled=false}
+});
+function endTalk(quiet){
+ if(!convo)return;const c=convo;
+ if(listening&&DICT)DICT.stop().catch(()=>{});
+ stopVoice();
+ convo=null;$('#dlg').hidden=true;din.blur();
+ if(S.duskAt&&c.at>S.duskAt&&c.turns>0)S.duskTalks=(S.duskTalks||0)+1;
+ if(c.issues.length)S.log=[...S.log,...c.issues].slice(-40);
+ save();hud();
+ if(c.turns>0&&!quiet)summary(c);
+ if(c.turns>0)saveSession(c,true);
+}
+function summary(c){
+ const n=NPC[c.id];
+ modal(`<h2>${c.completed?'任務完成':'對話結束'} · ${esc(n.name)}</h2>
+ ${c.completed||c.ready?`<div class="rw">${c.completed?`<b>+$${c.money}</b>`:''}${c.ready?`<b>準備度 +${c.ready}%</b>`:''}</div>`:''}
+ <p>這次說了 ${c.turns} 句，其中 ${c.good.length} 句完全正確${c.hints?`，用了 ${c.hints} 次提示`:''}${c.helps?`，用中文求助 ${c.helps} 次`:''}。${c.hints||c.helps?'（每次求助，任務的準備度會少一點）':''}</p>
+ ${c.issues.length?`<h3>可以更好的地方</h3><ul class="fix">${c.issues.map(i=>`<li><s>${esc(i.wrong)}</s> → <b>${esc(i.fix)}</b><small>${esc(i.zh)}${i.node?' · '+esc(SKM[i.node][1]):''}</small></li>`).join('')}</ul>`:'<p>這次沒有發現文法錯誤，太好了！</p>'}
+ ${c.good.length?`<h3>說得好的句子</h3><ul class="good">${c.good.slice(-3).map(s=>`<li>“${esc(s)}”</li>`).join('')}</ul>`:''}
+ ${c.touched.size?`<h3>文法進度</h3>${[...c.touched].map(id=>skRow(id,c.mastered.includes(id)?' · 新掌握！':'')).join('')}`:''}`,[{label:'繼續',cls:'pri'}]);
+}
+
+/* ---------- quizzes (placement & exams) ---------- */
+function quizHtml(list){return list.map((q,i)=>`<div class="q"><p>${i+1}. ${esc(q[0])}</p><div class="opts">${q[1].map((o,j)=>`<button type="button" data-q="${i}" data-o="${j}" aria-pressed="${QZ.ans[i]===j}" class="${QZ.ans[i]===j?'sel':''}">${'ABC'[j]}. ${esc(o)}</button>`).join('')}</div></div>`).join('')}
+function saHtml(list,vals=[]){return list.map((q,i)=>`<div class="q"><p>${i+1}. ${esc(q[0])}</p><small>${esc(q[1])}</small><textarea rows="2" maxlength="300" data-sa="${i}" aria-label="第 ${i+1} 題的回答">${esc(vals[i]||'')}</textarea></div>`).join('')}
+const saVals=()=>[...document.querySelectorAll('#mc textarea[data-sa]')].map(t=>t.value.replace(/\s+/g,' ').trim().slice(0,300));
+function lockHud(on){for(const id of['bt','bd','bs','bn'])$('#'+id).disabled=on}
+
+/* placement */
+let PL=null;
+function placementIntro(){
+ modal(`<h2>歡迎來到 Fernwood</h2><p>在這個小鎮，你會從小長大。角色的<b>年齡</b>就代表你的英文程度：小時候跟媽媽、老師、好朋友說話，長大後打工、面試、上班、出差。</p>
+ <h3>怎麼長大</h3><ul class="howto"><li>每天完成 3 個生活任務，用英文跟鎮上的人對話</li><li>任務和用對文法會累積「準備度」，滿了就能去學校挑戰考試</li><li>考試通過，角色就長大一階，解鎖新的地方和人</li></ul>
+ <h3>卡住的時候</h3><ul class="howto"><li>可以直接打中文，對方會用英文接回來，你再用英文說一次</li><li>右邊的「詞典」可以查句型、單字和翻譯，都是免費的</li><li>考試時不能用任何輔助</li></ul>
+ <p>先花 5 分鐘做個程度測驗，決定你從幾歲開始。</p>`,[{label:'開始測驗',cls:'pri',fn:()=>{modalAfter=placeMC}}],{sticky:true});
+ $('#mc').dataset.intro='1';
+}
+function placeMC(){
+ PL={sa:[]};QZ={ans:Array(PLACE_MC.length).fill(-1)};
+ modal(`<h2>程度測驗 1/2：選擇題</h2><p class="note">不會的就選最有感覺的，不要查。</p>${quizHtml(PLACE_MC)}`,[{label:'下一步',cls:'pri',fn:()=>{if(QZ.ans.includes(-1)){toast('還有題目沒選');return false}PL.mc=QZ.ans.filter((a,i)=>a===PLACE_MC[i][2]).length;PL.hi=QZ.ans.filter((a,i)=>i>=4&&a===PLACE_MC[i][2]).length;QZ=null;modalAfter=placeSA}}],{sticky:true,noFocus:true});
+ $('#mc').dataset.intro='1';
+}
+function placeSA(){
+ QZ={ans:[]};
+ modal(`<h2>程度測驗 2/2：簡單回答</h2><p class="note">用英文回答，一兩句就好。真的不會可以跳過（結果會比較不準）。</p>${saHtml(PLACE_SA,PL.sa)}`,[{label:'跳過',fn:()=>{QZ=null;PL.lvl=null;modalAfter=placeResult}},{label:'送出',cls:'pri',fn:()=>{PL.sa=saVals();if(!PL.sa.some(Boolean)){toast('至少回答一題，或按「跳過」');return false}placeGrade();return false}}],{sticky:true,noFocus:true});
+ $('#mc').dataset.intro='1';
+}
+async function placeGrade(){
+ const sm=await cap('sample');if(!sm){QZ=null;PL.lvl=null;closeModal();placeResult();return}
+ const btns=[...$('#mb').children];btns.forEach(b=>b.disabled=true);toast('評估中…');
+ try{const r=await sm.json(`Estimate the English level of a Taiwanese learner from these short answers. Judge only what they wrote; Chinese or empty answers count as no evidence.
+${PLACE_SA.map((q,i)=>`Q${i+1}: ${q[0]}\nA${i+1}: ${PL.sa[i]||'(no answer)'}`).join('\n')}
+Reply with JSON only: {"level":"A0"|"A1"|"A2"|"B1"|"B2","zh":"one short comment in Traditional Chinese, max 40 characters"}`,{modelTier:'default'});
+  PL.lvl=['A0','A1','A2','B1','B2'].includes(r&&r.level)?r.level:null;PL.zh=r&&typeof r.zh==='string'?r.zh.slice(0,80):'';
+ }catch(e){PL.lvl=null;PL.zh=''}
+ QZ=null;closeModal();placeResult();
+}
+function placeResult(){
+ const bonus={A0:-2,A1:0,A2:2,B1:3,B2:4},pts=PL.mc+(PL.lvl?bonus[PL.lvl]:0),rec=pts>=7&&(PL.hi>=2||PL.lvl==='A2'||PL.lvl==='B1'||PL.lvl==='B2')?14:10;
+ PL.rec=rec;
+ const row=([a,c,t,d,on])=>`<tr class="${a===rec?'me':''}${on?'':' off'}"><td>${a} 歲</td><td>${c}</td><td>${t}</td><td>${esc(d)}${on?'':'（之後開放）'}</td></tr>`;
+ modal(`<h2>測驗結果</h2><p>選擇題答對 <b>${PL.mc}/8</b>${PL.lvl?`，簡答評估約 <b>${PL.lvl}</b>`:''}。${PL.zh?esc(PL.zh):''}</p>
+ <p>建議你從 <b>${rec} 歲</b>開始。</p>
+ <table class="ages"><tr><th>年齡</th><th>程度</th><th>大約多益</th><th>生活情境</th></tr>${LADDER.map(row).join('')}</table>
+ <p class="note">這一版開放 10 歲和 14 歲。想從比較簡單的開始也可以往下選。</p>`,
+ rec===14?[{label:'從 10 歲開始',fn:()=>startLife(10)},{label:'從 14 歲開始',cls:'pri',fn:()=>startLife(14)}]:[{label:'從 10 歲開始',cls:'pri',fn:()=>startLife(10)}],{sticky:true});
+ $('#mc').dataset.intro='1';
+}
+function startLife(age){
+ S.age=age;S.ready=0;S.scene='home';S.x=250;cur='home';P.x=250;pickTasks();PL=null;save();hud();
+ modalAfter=()=>{toast(AGES[age].zh+'：今天有 '+S.tasks.length+' 個任務');setTimeout(()=>{drawerOpen=true;renderDrawer()},300)};
+}
+
+/* exams */
+function openExamBoard(){
+ const e=EXAM[S.age];
+ const done=S.passed.filter(a=>EXAM[a]).map(a=>`<li>${esc(EXAM[a].title)}（已通過） <button type="button" data-ex="${a}">重考練習</button></li>`).join('');
+ const old=done?`<h3>已通過的考試</h3><ul class="howto">${done}</ul><p class="note">重考練習不影響年齡，只是讓你複習。</p>`:'';
+ if(!e){modal(`<h2>考試布告欄</h2><p>你已經通過這一版所有的考試了！<b>18 歲的世界</b>（打工、搭車、看醫生）會在下一版開放。</p>${old}`);return}
+ const ready=S.ready>=100;
+ modal(`<h2>考試布告欄</h2><h3>${esc(e.title)}：${esc(e.event)}</h3><p>通過就會長大到 <b>${e.next} 歲</b>。</p>
+ <div class="steps"><span>關卡 1 選擇題</span><span>關卡 2 簡答</span><span>終極：${esc(e.event)}</span></div>
+ <p>準備度：<b>${S.ready}%</b>${ready?'，可以挑戰了！':'。要到 100% 才能挑戰，完成任務、用對文法都會增加。'}</p>
+ <p class="note">考試時不能用詞典、翻譯、中文求助和道具，也不能貼上文字。每一關都要通過才能進下一關；沒通過可以隨時重考，會附上解析。</p>${old}`,
+ ready?[{label:'再準備一下'},{label:'開始考試',cls:'pri',fn:()=>{modalAfter=()=>startExam(S.age,false)}}]:[{label:'知道了'}]);
+}
+function startExam(age,practice){
+ EX={age,practice,e:EXAM[age]};toggleDict(false);drawerOpen=false;renderDrawer();lockHud(true);exMC();
+}
+function exSteps(n){const e=EX.e;return `<div class="steps">${['關卡 1 選擇題','關卡 2 簡答','終極：'+e.event].map((s,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${esc(s)}</span>`).join('')}</div>`}
+function exQuit(){EX=null;QZ=null;lockHud(false)}
+function exMC(){
+ const e=EX.e;QZ={ans:Array(e.mc.length).fill(-1)};
+ modal(`<h2>${esc(e.title)}${EX.practice?'（練習）':''}</h2>${exSteps(1)}<p class="note">答對 ${e.mcPass}/${e.mc.length} 題就過關。</p>${quizHtml(e.mc)}`,
+ [{label:'放棄',fn:()=>{exQuit()}},{label:'交卷',cls:'pri',fn:()=>{if(QZ.ans.includes(-1)){toast('還有題目沒作答');return false}exMCResult();return false}}],{sticky:true,noFocus:true});
+}
+function exMCResult(){
+ const e=EX.e,ans=QZ.ans,ok=ans.filter((a,i)=>a===e.mc[i][2]).length,pass=ok>=e.mcPass;QZ=null;
+ modal(`<h2>關卡 1：${pass?'過關！':'沒有過關'}</h2>${exSteps(1)}<p class="rw"><b>${ok}/${e.mc.length}</b></p>
+ <h3>解析</h3>${e.mc.map((q,i)=>{const r=ans[i]===q[2];return `<div class="res ${r?'':'bad'}"><b>${i+1}. ${esc(q[0])}</b><small>${r?'答對':'你選 '+esc(q[1][ans[i]])+'，正解 '+esc(q[1][q[2]])} · ${esc(q[3])}</small></div>`}).join('')}`,
+ pass?[{label:'進入關卡 2',cls:'pri',fn:()=>{modalAfter=exSA}}]:[{label:'結束（之後可以重考）',cls:'pri',fn:()=>{exQuit()}}],{sticky:true});
+}
+function exSA(){
+ const e=EX.e;QZ={ans:[]};
+ modal(`<h2>${esc(e.title)}</h2>${exSteps(2)}<p class="note">每題用英文寫一到兩句。平均 6 分以上過關。</p>${saHtml(e.sa,EX.sa)}`,
+ [{label:'放棄',fn:()=>{exQuit()}},{label:'交卷',cls:'pri',fn:()=>{EX.sa=saVals();if(EX.sa.some(v=>!v)){toast('每題都要回答');return false}exSAGrade();return false}}],{sticky:true,noFocus:true});
+}
+async function exSAGrade(){
+ const sm=await cap('sample'),e=EX.e,a=AGES[EX.age];if(!sm){toast('批改需要 Gemini 金鑰：請點右上角「設定」填入');return}
+ const btns=[...$('#mb').children];btns.forEach(b=>b.disabled=true);toast('批改中…');
+ try{
+  const r=await sm.json(`You are grading a short-answer English test for a Taiwanese learner. Their game character is ${EX.age} years old and the target level is CEFR ${a.cefr}.
+Score each answer 0-10 for how well it answers the question in understandable, correct English at that level. Meaning matters more than small mistakes. 6 = understandable and mostly correct for ${a.cefr}. Empty, off-topic or Chinese answers = 0.
+${e.sa.map((q,i)=>`Q${i+1}: ${q[0]}\nA${i+1}: ${EX.sa[i]}`).join('\n')}
+Reply with JSON only: {"items":[{"score":0-10,"fix":"a corrected or more natural version of their answer, max 20 words","zh":"short feedback in Traditional Chinese, max 30 characters"}]} with exactly ${e.sa.length} items in order.`,{modelTier:'default'});
+  const it=(r&&Array.isArray(r.items)?r.items:[]).slice(0,e.sa.length);if(it.length<e.sa.length)throw new Error('bad');
+  const sc=it.map(x=>clamp(Math.round(+x.score||0),0,10)),avg=sc.reduce((p,q)=>p+q,0)/sc.length,pass=avg>=6;QZ=null;
+  modal(`<h2>關卡 2：${pass?'過關！':'沒有過關'}</h2>${exSteps(2)}<p class="rw"><b>平均 ${avg.toFixed(1)} 分</b></p>
+  <h3>解析</h3>${e.sa.map((q,i)=>`<div class="res ${sc[i]>=6?'':'bad'}"><b>${i+1}. ${esc(q[0])}（${sc[i]} 分）</b><small>你寫：${esc(EX.sa[i])}</small><small>參考：${esc(String(it[i].fix||'').slice(0,160))}</small><small>${esc(String(it[i].zh||'').slice(0,60))}</small></div>`).join('')}`,
+  pass?[{label:'進入終極考試',cls:'pri',fn:()=>{modalAfter=exWrite}}]:[{label:'結束（之後可以重考）',cls:'pri',fn:()=>{exQuit()}}],{sticky:true});
+ }catch(err){btns.forEach(b=>b.disabled=false);toast(err&&err.code==='rate_limited'?'太快了，等幾秒再交卷':'批改失敗，再交卷一次')}
+}
+function exWrite(){
+ const w=EX.e.write;QZ={ans:[]};
+ modal(`<h2>終極考試：${esc(EX.e.event)}</h2>${exSteps(3)}<p><b>${esc(w.q)}</b></p><p class="note">${esc(w.zh)}至少 ${w.min} 個英文字。4 項評分總分 24/40 以上過關。</p>
+ <textarea id="ew" rows="8" maxlength="1500" data-min="${w.min}" aria-label="你的作文">${esc(EX.w||'')}</textarea><div class="wc" id="wc">${words(EX.w||'')} / ${w.min} 字</div>`,
+ [{label:'放棄',fn:()=>{exQuit()}},{label:'交卷',cls:'pri',fn:()=>{const v=$('#ew').value.trim();EX.w=v;if(words(v)<w.min){toast(`還差 ${w.min-words(v)} 個字`);return false}exWriteGrade();return false}}],{sticky:true,noFocus:true});
+}
+async function exWriteGrade(){
+ const sm=await cap('sample'),w=EX.e.write,a=AGES[EX.age];if(!sm){toast('批改需要 Gemini 金鑰：請點右上角「設定」填入');return}
+ const btns=[...$('#mb').children];btns.forEach(b=>b.disabled=true);toast('批改中，大約需要十幾秒…');
+ try{
+  const r=await sm.json(`Grade this short English writing by a Taiwanese learner. Their game character is ${EX.age} years old; the target level is CEFR ${a.cefr}.
+Task: "${w.q}" (at least ${w.min} words)
+Text:
+"""${EX.w.slice(0,1500)}"""
+Score each 0-10 against what is expected at ${a.cefr}: "grammar", "vocab" (word choice and range), "task" (answers every part of the task with enough content), "flow" (order and linking words). Be fair but honest: 6 means "meets the ${a.cefr} standard". Text in Chinese, copied or unrelated text scores 0.
+Reply with JSON only: {"grammar":0-10,"vocab":0-10,"task":0-10,"flow":0-10,"fixes":[{"wrong":"exact words, max 8","fix":"corrected words, max 8","zh":"short reason in Traditional Chinese"}] (up to 4 real errors),"zh":"overall feedback in Traditional Chinese, max 60 characters","model":"a short model answer for this task at ${a.cefr} level, about ${w.min} words"}`,{modelTier:'default'});
+  if(!r||typeof r!=='object'||r.grammar==null)throw new Error('bad');
+  const k=['grammar','vocab','task','flow'],zh={grammar:'文法',vocab:'詞彙',task:'切題',flow:'組織'},sc=Object.fromEntries(k.map(x=>[x,clamp(Math.round(+r[x]||0),0,10)])),tot=k.reduce((p,x)=>p+sc[x],0),pass=tot>=24;
+  const fixes=(Array.isArray(r.fixes)?r.fixes:[]).filter(f=>f&&typeof f.wrong==='string').slice(0,4);
+  QZ=null;const ex=EX;
+  modal(`<h2>終極考試：${pass?'通過！':'還差一點'}</h2>${exSteps(3)}<p class="rw"><b>${tot}/40</b></p>
+  <div class="score">${k.map(x=>`<div>${zh[x]}<b>${sc[x]}/10</b></div>`).join('')}</div><p>${esc(String(r.zh||'').slice(0,120))}</p>
+  ${fixes.length?`<h3>可以更好的地方</h3><ul class="fix">${fixes.map(f=>`<li><s>${esc(f.wrong.slice(0,80))}</s> → <b>${esc(String(f.fix||'').slice(0,80))}</b><small>${esc(String(f.zh||'').slice(0,60))}</small></li>`).join('')}</ul>`:''}
+  ${r.model?`<h3>參考範文</h3><p>${esc(String(r.model).slice(0,900))}</p>`:''}`,
+  [{label:pass&&!ex.practice?'領取畢業證書':'結束',cls:'pri',fn:()=>{exQuit();if(pass&&!ex.practice)modalAfter=()=>growUp(ex.age)}}],{sticky:true});
+ }catch(err){btns.forEach(b=>b.disabled=false);toast(err&&err.code==='rate_limited'?'太快了，等幾秒再交卷':'批改失敗，再交卷一次')}
+}
+function growUp(from){
+ const e=EXAM[from],to=e.next;if(!S.passed.includes(from))S.passed.push(from);
+ S.age=to;S.ready=0;
+ if(AGES[to]&&EXAM[to]){S.tasks.forEach(t=>{if(t.st==='done')S.recent[t.tid]=S.day});pickTasks()}
+ for(const k in LAY)delete LAY[k];save();hud();if(drawerOpen)renderDrawer();
+ const dc=document.createElement('div');dc.id='daycard';dc.textContent=to+' 歲';$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900);
+ setTimeout(()=>modal(`<h2>你長大了！現在 ${to} 歲</h2><p>恭喜通過「${esc(e.title)}」。</p>${EXAM[to]?`<p>${esc(AGES[to].zh)}：新的導師、新的任務，詞典也開放了「中級」句型。你和 Milo 都長高了！</p>`:`<p><b>18 歲的世界</b>（打工、搭車、看醫生、銀行開戶）會在下一版開放。在那之前，你可以繼續做 14 歲的任務，或到考試布告欄重考練習。</p>`}`,[{label:'太好了',cls:'pri'}]),1700);
+}
+
+/* ---------- start ---------- */
+if(S.age&&!S.tasks.length)pickTasks();
+if(S.age&&S.tasks.length&&allDone()&&!S.duskAt)S.duskAt=Date.now();
+$('#place').textContent=placeZh(cur);
+hud();resize();requestAnimationFrame(loop);
+if(!S.age)placementIntro();
+initCaps();
+window.fernwood={initCaps,state:()=>S};
+}
+</script>
+</body>
+</html>
