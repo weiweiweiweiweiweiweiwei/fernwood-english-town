@@ -31,6 +31,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .msg{min-height:22px;font-size:14px;margin-top:8px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--acc)}
 .npc{display:grid;grid-template-columns:170px 1fr auto;gap:8px;align-items:center;margin:6px 0}
 .npc span{font-size:14px}
+.vpick{display:flex;flex-direction:column;gap:4px}.vname{font-size:13px;color:#5a4d46;word-break:break-all}
 @media (max-width:560px){.npc{grid-template-columns:1fr auto}.npc span{grid-column:1/-1}}
 .sl{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:14px}
 </style>
@@ -80,7 +81,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <p class="note">穩定度低一點，語氣起伏比較大、比較有感情；高一點比較平穩。改完按角色旁的「試聽」比較。</p>
 
  <label>每個角色的聲音</label>
- <div class="row"><button type="button" id="elLoadV">讀取我的聲音清單</button><span class="note">讀取後可以直接從清單選；也可以貼上聲音 ID。</span></div>
+ <div class="row"><button type="button" id="elLoadV">讀取我的聲音清單</button><span class="note">每個角色都可以直接貼上聲音 ID；讀取清單後，也能從下拉選單挑。</span></div>
  <div class="npc" style="margin-top:10px"><span><b>預設聲音</b>（沒設定的角色用這個）</span><div class="vpick" data-npc=""></div><button type="button" data-try="">試聽</button></div>
  <div id="npcs"></div>
  <div class="msg" id="em"></div>
@@ -133,12 +134,19 @@ $('elLoadM').addEventListener('click',async()=>{if(!S.elKey){msg('em','請先填
 let VOICES=[];
 $('npcs').innerHTML=FW.NPCS.map(([id,zh])=>`<div class="npc"><span>${zh}</span><div class="vpick" data-npc="${id}"></div><button type="button" data-try="${id}">試聽</button></div>`).join('');
 function renderPickers(){document.querySelectorAll('.vpick').forEach(box=>{const npc=box.dataset.npc;const val=npc?(S.voices[npc]||''):S.defVoice;
- let el;if(VOICES.length){el=document.createElement('select');const none=document.createElement('option');none.value='';none.textContent=npc?'（用預設聲音）':'（未設定）';el.appendChild(none);
-  VOICES.forEach(v=>{const o=document.createElement('option');o.value=v.voice_id;o.textContent=v.label;el.appendChild(o)});
-  if(val&&!VOICES.some(v=>v.voice_id===val)){const o=document.createElement('option');o.value=val;o.textContent=val;el.appendChild(o)}el.value=val}
- else{el=document.createElement('input');el.placeholder=npc?'聲音 ID（空白就用預設聲音）':'聲音 ID';el.value=val}
- el.addEventListener('change',()=>{const v=el.value.trim();if(npc){if(v)S.voices[npc]=v;else delete S.voices[npc]}else S.defVoice=v;persist();msg('em','已儲存。','ok')});
- box.innerHTML='';box.appendChild(el)})}
+ const inp=document.createElement('input');inp.placeholder=npc?'貼上聲音 ID（空白就用預設聲音）':'貼上聲音 ID';inp.value=val;inp.spellcheck=false;inp.autocomplete='off';
+ inp.setAttribute('aria-label',(npc?npc:'預設')+' 的聲音 ID');
+ const name=document.createElement('small');name.className='vname';
+ const showName=()=>{const v=inp.value.trim();const hit=VOICES.find(x=>x.voice_id===v);name.textContent=!v?(npc?'目前用預設聲音':'還沒設定'):hit?'＝ '+hit.label:(VOICES.length?'（不在你的聲音清單裡，仍會照這個 ID 使用）':'')};
+ const commit=()=>{const v=inp.value.trim();inp.value=v;if(npc){if(v)S.voices[npc]=v;else delete S.voices[npc]}else S.defVoice=v;persist();showName();if(sel)sel.value=VOICES.some(x=>x.voice_id===v)?v:'';msg('em','已儲存。','ok')};
+ inp.addEventListener('change',commit);
+ let sel=null;
+ if(VOICES.length){sel=document.createElement('select');sel.setAttribute('aria-label','從清單選聲音');
+  const o0=document.createElement('option');o0.value='';o0.textContent='或從我的聲音清單選…';sel.appendChild(o0);
+  VOICES.forEach(v=>{const o=document.createElement('option');o.value=v.voice_id;o.textContent=v.label;sel.appendChild(o)});
+  sel.value=VOICES.some(x=>x.voice_id===val)?val:'';
+  sel.addEventListener('change',()=>{if(!sel.value)return;inp.value=sel.value;commit()})}
+ box.innerHTML='';box.appendChild(inp);if(sel)box.appendChild(sel);box.appendChild(name);showName()})}
 renderPickers();
 $('elLoadV').addEventListener('click',async()=>{if(!S.elKey){msg('em','請先填入金鑰。','bad');return}msg('em','讀取中…');
  try{const res=await fetch(FW.EAPI+'/v1/voices',{headers:{'xi-api-key':S.elKey}});if(!res.ok)throw new Error(await elErr(res));
