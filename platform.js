@@ -5,8 +5,12 @@
 'use strict';
 const SKEY='fw-settings';
 const NPCS=[['mom','媽媽 Mom'],['okafor','隔壁鄰居 Mr. Okafor'],['jamie','咖啡師 Jamie'],['rivera','四年級導師 Ms. Rivera'],['grant','八年級導師 Mr. Grant'],['milo','好朋友 Milo']];
-const DEF={gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:'',voices:{},stability:0.5,similarity:0.75,style:0};
-function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}return Object.assign({},DEF,s,{voices:Object.assign({},(s&&s.voices)||{})})}
+/* 每個角色一開始的聲音（ElevenLabs 內建聲音，任何金鑰都能用）；玩家可在設定頁改 */
+const DEF_VOICES={mom:'EXAVITQu4vr4xnSDxMaL',okafor:'nPczCjzI2devNBz1zQrb',jamie:'TX3LPaxmHKxFdv7VOQHJ',rivera:'cgSgspJ2msm6clMCkdW9',grant:'cjVigY5qzO86Huf0OWal',milo:'bIHbv24MWmeRgasZH58o'};
+const DEF_VOICE='cgSgspJ2msm6clMCkdW9';
+const VOICE_NAMES={EXAVITQu4vr4xnSDxMaL:'Sarah（女，溫暖安心）',nPczCjzI2devNBz1zQrb:'Brian（男，低沉溫和）',TX3LPaxmHKxFdv7VOQHJ:'Liam（男，年輕有活力）',cgSgspJ2msm6clMCkdW9:'Jessica（女，年輕明亮）',cjVigY5qzO86Huf0OWal:'Eric（男，沉穩可靠）',bIHbv24MWmeRgasZH58o:'Will（男，輕鬆隨和）'};
+const DEF={gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0};
+function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});return Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)})}
 function saveSettings(s){localStorage.setItem(SKEY,JSON.stringify(s))}
 const hasGemini=()=>!!settings().gemKey;
 const hasEleven=()=>!!settings().elKey;
@@ -115,7 +119,7 @@ function warmVoice(vid){const s=settings();if(!s.elKey||!vid)return;if(warmAt[vi
  fetch(EAPI+'/v1/text-to-speech/'+encodeURIComponent(vid)+'/stream?output_format=pcm_'+RATE,{method:'POST',headers:{'xi-api-key':s.elKey,'Content-Type':'application/json'},body:elBody(s,'Hi.',1)})
   .then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).catch(()=>{delete warmAt[vid]})}
 function warm(npc){warmVoice(voiceFor(settings(),npc))}
-function warmAll(){const s=settings();const ids=new Set([s.defVoice,...Object.values(s.voices)].filter(Boolean));ids.forEach(warmVoice)}
+function warmAll(){const s=settings();const ids=new Set([s.defVoice,...Object.values(s.voices)].filter(Boolean));[...ids].forEach((id,i)=>setTimeout(()=>warmVoice(id),i*400))}
 const tts={speak:speakEl,stop(){stopCur('viewer_stopped');return Promise.resolve()},onState(cb){stateCbs.push(cb);return()=>{const i=stateCbs.indexOf(cb);if(i>=0)stateCbs.splice(i,1)}},setRate(){}};
 
 /* ---------- 語音輸入（瀏覽器內建，Chrome、Edge 可用） ---------- */
@@ -141,6 +145,6 @@ window.claude={use(name){
   case 'db':return Promise.resolve(sb?db:null);
   case 'user':return Promise.resolve(sb?user:null);
   default:return Promise.resolve(null)}}};
-window.FW={NPCS,settings,saveSettings,hasGemini,hasEleven,warm,warmAll,sb,uid,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
+window.FW={NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,warm,warmAll,sb,uid,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
 if(hasEleven())setTimeout(warmAll,1500);
 })();

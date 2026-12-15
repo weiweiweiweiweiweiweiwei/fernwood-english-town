@@ -81,8 +81,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <p class="note">穩定度低一點，語氣起伏比較大、比較有感情；高一點比較平穩。改完按角色旁的「試聽」比較。</p>
 
  <label>每個角色的聲音</label>
- <div class="row"><button type="button" id="elLoadV">讀取我的聲音清單</button><span class="note">每個角色都可以直接貼上聲音 ID；讀取清單後，也能從下拉選單挑。</span></div>
- <div class="npc" style="margin-top:10px"><span><b>預設聲音</b>（沒設定的角色用這個）</span><div class="vpick" data-npc=""></div><button type="button" data-try="">試聽</button></div>
+ <div class="row"><button type="button" id="elLoadV">讀取我的聲音清單</button><span class="note">每個角色一開始就有預設聲音。想換就直接貼上聲音 ID，或讀取清單後從下拉選單挑；把欄位清空就恢復原本的預設。</span></div>
+ <div class="npc" style="margin-top:10px"><span><b>預設聲音</b>（萬一某個角色的聲音不能用，就用這個）</span><div class="vpick" data-npc=""></div><button type="button" data-try="">試聽</button></div>
  <div id="npcs"></div>
  <div class="msg" id="em"></div>
 </section>
@@ -133,12 +133,13 @@ $('elLoadM').addEventListener('click',async()=>{if(!S.elKey){msg('em','請先填
  catch(e){msg('em','讀取失敗：'+e.message,'bad')}});
 let VOICES=[];
 $('npcs').innerHTML=FW.NPCS.map(([id,zh])=>`<div class="npc"><span>${zh}</span><div class="vpick" data-npc="${id}"></div><button type="button" data-try="${id}">試聽</button></div>`).join('');
-function renderPickers(){document.querySelectorAll('.vpick').forEach(box=>{const npc=box.dataset.npc;const val=npc?(S.voices[npc]||''):S.defVoice;
- const inp=document.createElement('input');inp.placeholder=npc?'貼上聲音 ID（空白就用預設聲音）':'貼上聲音 ID';inp.value=val;inp.spellcheck=false;inp.autocomplete='off';
+function renderPickers(){document.querySelectorAll('.vpick').forEach(box=>{const npc=box.dataset.npc;const builtin=npc?FW.DEF_VOICES[npc]:FW.DEF_VOICE;const val=(npc?S.voices[npc]:S.defVoice)||builtin;
+ const inp=document.createElement('input');inp.placeholder='貼上聲音 ID';inp.value=val;inp.spellcheck=false;inp.autocomplete='off';
  inp.setAttribute('aria-label',(npc?npc:'預設')+' 的聲音 ID');
  const name=document.createElement('small');name.className='vname';
- const showName=()=>{const v=inp.value.trim();const hit=VOICES.find(x=>x.voice_id===v);name.textContent=!v?(npc?'目前用預設聲音':'還沒設定'):hit?'＝ '+hit.label:(VOICES.length?'（不在你的聲音清單裡，仍會照這個 ID 使用）':'')};
- const commit=()=>{const v=inp.value.trim();inp.value=v;if(npc){if(v)S.voices[npc]=v;else delete S.voices[npc]}else S.defVoice=v;persist();showName();if(sel)sel.value=VOICES.some(x=>x.voice_id===v)?v:'';msg('em','已儲存。','ok')};
+ const label=v=>{const hit=VOICES.find(x=>x.voice_id===v);return hit?hit.label:(FW.VOICE_NAMES[v]||'')};
+ const showName=()=>{const v=inp.value.trim();const l=label(v);name.textContent=v===builtin?'＝ '+(l||v)+'・原本的預設':l?'＝ '+l:(VOICES.length?'（不在你的聲音清單裡，仍會照這個 ID 使用）':'')};
+ const commit=()=>{let v=inp.value.trim();const reset=!v;if(reset)v=builtin;inp.value=v;if(npc){S.voices[npc]=v}else S.defVoice=v;persist();showName();if(sel)sel.value=VOICES.some(x=>x.voice_id===v)?v:'';msg('em',reset?'已恢復預設聲音。':'已儲存。','ok')};
  inp.addEventListener('change',commit);
  let sel=null;
  if(VOICES.length){sel=document.createElement('select');sel.setAttribute('aria-label','從清單選聲音');
