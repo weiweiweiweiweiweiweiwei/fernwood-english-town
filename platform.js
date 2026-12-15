@@ -91,7 +91,7 @@ function stopCur(reason){if(!cur)return;const c=cur;cur=null;try{c.ac.abort()}ca
  const err={code:reason||'viewer_stopped'};c.reject(err);setState('idle',reason||'viewer_stopped')}
 const warmAt={};
 function speakEl(text,o={}){
- const s=settings();const vid=voiceFor(s,o.npc);
+ const s=settings();const vid=o.voice||voiceFor(s,o.npc);
  stopCur('viewer_stopped');
  if(!s.elKey)return Promise.reject({code:'not_granted',message:'沒有 ElevenLabs 金鑰'});
  if(!vid)return Promise.reject({code:'no_voice',message:'這個角色還沒設定聲音 ID'});

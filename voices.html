@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>挑聲音 · Fernwood 英語小鎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--ok:#2f6b3f;--f:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f)}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:24px;margin:0;flex:1}
+h2{font-size:18px;margin:0 0 6px}
+section{background:var(--lite);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:14px 16px;margin:18px 0}
+.note{font-size:14px;color:#5a4d46;margin:4px 0}
+textarea,input,select{width:100%;font:inherit;font-size:15px;padding:7px 9px;border:2px solid var(--ink);background:#eef2ec;color:var(--ink);border-radius:0}
+textarea{min-height:70px;resize:vertical}
+input[type=range]{padding:0;border:0;background:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1;min-width:200px}
+button,a.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--lite);border:2px solid var(--ink);padding:6px 12px;min-height:42px;cursor:pointer;box-shadow:3px 3px 0 var(--ink);border-radius:0;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button.pri,a.pri{background:var(--ink);color:var(--lite)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chips button{min-height:34px;font-size:13px;padding:3px 9px;box-shadow:2px 2px 0 var(--ink)}
+.sl{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:14px}
+.card{border:2px solid var(--ink);background:#eef2ec;padding:10px 12px;margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.card.playing{background:#f6e7c8}
+.card h3{margin:0;font-size:16px}
+.card .tag{font-size:12px;border:1px solid var(--ink);padding:0 5px;margin-left:6px;vertical-align:2px}
+.card .d{font-size:14px;color:#5a4d46;margin:2px 0 0}
+.card .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;grid-column:1/-1}
+.card .acts select{width:auto;min-height:42px}
+.card .st{grid-column:1/-1;font-size:13px;min-height:18px}
+.st.bad{color:var(--acc)}.st.ok{color:var(--ok)}
+.star{font-size:22px;line-height:1;padding:4px 10px;align-self:start}
+.star[aria-pressed=true]{background:var(--acc);color:#fff}
+.id{font-size:12px;color:#5a4d46;word-break:break-all}
+.msg{min-height:22px;font-size:14px;margin-top:6px}.msg.bad{color:var(--acc)}.msg.ok{color:var(--ok)}
+</style>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+</head>
+<body>
+<main>
+<header><h1>挑聲音：找最像 Airy 的</h1><a class="btn" href="settings.html">回設定</a><a class="btn pri" href="./">回到遊戲</a></header>
+<p class="note">每個聲音用同一句話念給你聽，比較起來最準。按 ☆ 把喜歡的標起來，最後用「設給」把它指定給角色。</p>
+
+<section>
+<h2>要念的句子</h2>
+<textarea id="text" aria-label="要念的英文句子"></textarea>
+<div class="chips" id="chips" aria-label="常用句子"></div>
+<div class="sl" style="margin-top:12px"><span>穩定度</span><input type="range" id="stab" min="0" max="1" step="0.05" aria-label="穩定度"><span id="stabV"></span></div>
+<div class="sl"><span>語氣誇張程度</span><input type="range" id="sty" min="0" max="1" step="0.05" aria-label="語氣誇張程度"><span id="styV"></span></div>
+<p class="note">穩定度低一點，語氣起伏比較大、比較像真人聊天；這兩個設定會直接存成遊戲的設定。每念一次會用掉這句話字數的 ElevenLabs 額度，「官方試聽」不用額度，但每個聲音念的句子不一樣。</p>
+<div class="msg" id="top"></div>
+</section>
+
+<section>
+<h2>候選聲音</h2>
+<div class="row"><button type="button" id="onlyFav" aria-pressed="false">只看有 ☆ 的</button><button type="button" id="stopAll">停止播放</button></div>
+<div id="list"></div>
+<h2 style="margin-top:16px">加入其他聲音</h2>
+<p class="note">在 ElevenLabs 聲音庫看到想試的聲音，複製它的 ID 貼在這裡。</p>
+<div class="row"><input id="addId" placeholder="聲音 ID" aria-label="要加入比較的聲音 ID" autocomplete="off" spellcheck="false"><input id="addName" placeholder="名字（可不填）" aria-label="名字" style="max-width:220px"><button type="button" id="addBtn">加入比較</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const G='https://storage.googleapis.com/eleven-public-prod/';
+const BASE=[
+ {id:'cgSgspJ2msm6clMCkdW9',n:'Jessica',lib:0,d:'年輕、明亮、溫暖，聊天用。我覺得最接近 Airy。',p:G+'premade/voices/cgSgspJ2msm6clMCkdW9/56a97bf8-b69b-448f-846c-c3a11683d45a.mp3'},
+ {id:'D4Tbiyg7vzEFgt2YveGl',n:'Emma',lib:1,d:'溫暖、溫柔、有同理心，專門做 AI 助理用的女聲。',p:G+'database/workspace/1d447d4ee7124c1693db7465a4330434/voices/D4Tbiyg7vzEFgt2YveGl/VhelTGhcSOeBtqcQfwhp.mp3'},
+ {id:'EXAVITQu4vr4xnSDxMaL',n:'Sarah',lib:0,d:'年輕成年女聲，溫暖、讓人安心，比 Jessica 穩重。',p:G+'premade/voices/EXAVITQu4vr4xnSDxMaL/01a3e33c-6e99-4ee7-8543-ff2216a32186.mp3'},
+ {id:'DODLEQrClDo8wCz460ld',n:'Lauren B',lib:1,d:'溫柔、親切、讓人安心，給 AI 陪伴和助理用。',p:G+'database/workspace/ed9b05e6324c457685490352e9a1ec90/voices/DODLEQrClDo8wCz460ld/MauqrAicWZU5vhA44xSe.mp3'},
+ {id:'b5RPB35vTODb3BEmR3Fc',n:'Serein',lib:1,d:'像好朋友在聊天，很自然、隨性。',p:G+'database/workspace/ec5bd7c64f474f1592da761482ff3748/voices/b5RPB35vTODb3BEmR3Fc/B0kMYi7Mzgbl3GRyzZhu.mp3'},
+ {id:'xGUHhh2nTjMT9ipYdJSa',n:'Hope',lib:1,d:'年輕、輕鬆不刻意，加州口音，帶一點認真。',p:G+'database/workspace/e219aba9bd7442daa87c084f511be4f3/voices/xGUHhh2nTjMT9ipYdJSa/THdB94kPxI7ZrtcrdIom.mp3'},
+ {id:'eOaUuzcQAhKKJu8RwJSs',n:'Jezz',lib:1,d:'溫暖、像在說故事，溫柔又清楚。',p:''},
+ {id:'FGY2WhTYpPnrIDTdsKH5',n:'Laura',lib:0,d:'年輕、陽光、有點古靈精怪。',p:''},
+ {id:'hpp4J3VqNfWAUOO0d1Us',n:'Bella',lib:0,d:'明亮、溫暖、專業，音調偏高、咬字清楚。',p:G+'premade/voices/hpp4J3VqNfWAUOO0d1Us/dab0f5ba-3aa4-48a8-9fad-f138fea1126d.mp3'},
+ {id:'XrExE9yKIg1WjnnlVkGX',n:'Matilda',lib:0,d:'專業、偏低的女中音，比較成熟。',p:G+'premade/voices/XrExE9yKIg1WjnnlVkGX/b930e18d-6b4d-466e-bab2-0ae97c6d8535.mp3'},
+ {id:'F7xLLijIXWpIFRhdSpgr',n:'Ellie',lib:1,d:'英國腔，溫暖、清楚、會鼓勵人，像家教老師。',p:G+'database/workspace/8b244cff0126411d9ece338e4cb07813/voices/F7xLLijIXWpIFRhdSpgr/bfb1e4bc-fa6e-469b-b21c-192696308fb0.mp3'},
+ {id:'D6tGpoePstC7ykbpPX5q',n:'Stefanie',lib:1,d:'英國腔，友善、有同理心，像喝咖啡聊天。',p:G+'database/workspace/1418fde01e704f889b7aac612112ad24/voices/D6tGpoePstC7ykbpPX5q/xQE3uslX6Q4Fn7h6slC9.mp3'},
+ {id:'Xb7hH8MSUJpSbSDYk0k2',n:'Alice',lib:0,d:'英國腔，清楚、親切，教學用。',p:G+'premade/voices/Xb7hH8MSUJpSbSDYk0k2/d10f7534-11f6-41fe-a012-2de1e482d336.mp3'},
+ {id:'pFZP5JQG7iQjIQuC4Bku',n:'Lily',lib:0,d:'英國腔，絲絨般溫暖，偏旁白。',p:G+'premade/voices/pFZP5JQG7iQjIQuC4Bku/89b68b35-b3dd-4348-a84a-a3c13a3c2b30.mp3'}
+];
+const LINES=[
+ ["Oh, hi there! It's so nice to see you again. How was your day at school?",'打招呼'],
+ ["That's a really good try! Just one small thing: say \"I went to the park,\" not \"I go to the park.\"",'改文法'],
+ ["Hmm, let me think... Honestly? I'd pick the blue one. It just feels more like you.",'聊天語氣'],
+ ["Wow, you did it! I knew you could. Want to try a harder one next?",'稱讚']
+];
+const FKEY='fw-voice-fav',XKEY='fw-voice-extra',TKEY='fw-voice-text';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let fav=load(FKEY,{}),extra=load(XKEY,[]),onlyFav=false,preview=null,ttsApi=null,playingId=null;
+const text=$('text');text.value=localStorage.getItem(TKEY)||LINES[0][0];
+text.addEventListener('change',()=>localStorage.setItem(TKEY,text.value));
+$('chips').innerHTML=LINES.map((l,i)=>`<button type="button" data-l="${i}">${l[1]}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;text.value=LINES[+b.dataset.l][0];localStorage.setItem(TKEY,text.value)});
+
+function slider(id,key){const el=$(id),out=$(id+'V');const s=FW.settings();el.value=s[key];out.textContent=(+s[key]).toFixed(2);
+ el.addEventListener('input',()=>{out.textContent=(+el.value).toFixed(2)});
+ el.addEventListener('change',()=>{const s=FW.settings();s[key]=+el.value;FW.saveSettings(s)})}
+slider('stab','stability');slider('sty','style');
+function topMsg(t,k){const m=$('top');m.textContent=t;m.className='msg'+(k?' '+k:'')}
+if(!FW.hasEleven())topMsg('還沒填 ElevenLabs 金鑰：「官方試聽」可以先聽，要用同一句比較請先到設定頁填金鑰。','bad');
+
+const who=()=>[['','設給…'],...FW.NPCS.map(([id,zh])=>[id,zh]),['__def','備用聲音']];
+function assignedTo(id){const s=FW.settings();const a=FW.NPCS.filter(([n])=>s.voices[n]===id).map(([,zh])=>zh.split(' ')[0]);if(s.defVoice===id)a.push('備用');return a}
+function all(){return [...BASE,...extra.map(x=>({id:x.id,n:x.n||'自己加的聲音',lib:1,d:'你加入比較的聲音。',p:'',mine:1}))]}
+function render(){
+ const L=all().filter(v=>!onlyFav||fav[v.id]);
+ $('list').innerHTML=L.length?'':'<p class="note">還沒有標 ☆ 的聲音。</p>';
+ L.forEach(v=>{const c=document.createElement('div');c.className='card'+(playingId===v.id?' playing':'');c.dataset.id=v.id;
+  const as=assignedTo(v.id);
+  c.innerHTML=`<div><h3>${esc(v.n)}<span class="tag">${v.lib?'聲音庫':'內建'}</span></h3><p class="d">${esc(v.d)}</p><div class="id">${v.id}${as.length?'　目前用在：'+as.join('、'):''}</div></div>
+  <button type="button" class="star" aria-pressed="${!!fav[v.id]}" aria-label="標記喜歡 ${esc(v.n)}">${fav[v.id]?'★':'☆'}</button>
+  <div class="acts"><button type="button" class="pri" data-a="say">▶ 念這句</button>${v.p?'<button type="button" data-a="pre">官方試聽</button>':''}
+  <select aria-label="把 ${esc(v.n)} 設給角色">${who().map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>${v.mine?'<button type="button" data-a="del">移除</button>':''}</div>
+  <div class="st" role="status"></div>`;
+  $('list').appendChild(c)})}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function status(id,t,k){const c=document.querySelector(`.card[data-id="${id}"] .st`);if(c){c.textContent=t;c.className='st'+(k?' '+k:'')}}
+function mark(id){playingId=id;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('playing',c.dataset.id===id))}
+function stopPreview(){if(preview){preview.pause();preview=null}}
+function stopAll(){stopPreview();FW.stopVoice();mark(null)}
+
+async function say(v){stopPreview();const t=text.value.trim();if(!t){topMsg('請先輸入要念的句子。','bad');return}
+ if(!FW.hasEleven()){status(v.id,'先到設定頁填 ElevenLabs 金鑰才能念。','bad');return}
+ if(!ttsApi)ttsApi=await window.claude.use('tts');
+ mark(v.id);status(v.id,'準備中…');const t0=performance.now();let first=0;
+ const off=ttsApi.onState(e=>{if(e.state==='speaking'&&!first){first=performance.now();status(v.id,'等了 '+((first-t0)/1000).toFixed(1)+' 秒開始播')}});
+ try{await FW.speakEl(t,{voice:v.id});{const w=(first-t0)/1000;status(v.id,'等了 '+w.toFixed(1)+' 秒開始播。'+(w>1.5?'第一次用某個聲音會比較慢，再按一次才是平常的速度。':''),'ok')}}
+ catch(e){if(e.code==='viewer_stopped'){status(v.id,'')}
+  else if(e.code==='http_401')status(v.id,'金鑰不對或沒有權限，請到設定頁檢查。','bad')
+  else if(/^http_(400|404|422)$/.test(e.code))status(v.id,(v.lib?'這個聲音可能還沒加進你的帳號：到 ElevenLabs 的 Voice Library 搜尋「'+v.n+'」，按 Add to my voices 後再試。':'這個聲音不能用。')+(e.message?'（'+e.message+'）':''),'bad')
+  else status(v.id,'念不出來（'+(e.code||'')+(e.message?'：'+e.message:'')+'）','bad')}
+ finally{off&&off();if(playingId===v.id)mark(null)}}
+function pre(v){FW.stopVoice();stopPreview();mark(v.id);status(v.id,'播放官方試聽（句子和上面不同）…');
+ preview=new Audio(v.p);preview.onended=()=>{mark(null);status(v.id,'')};preview.play().catch(()=>{mark(null);status(v.id,'官方試聽播不出來，改按「念這句」。','bad')})}
+
+$('list').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const v=all().find(x=>x.id===c.dataset.id);const b=e.target.closest('button');if(!b)return;
+ if(b.classList.contains('star')){if(fav[v.id])delete fav[v.id];else fav[v.id]=1;localStorage.setItem(FKEY,JSON.stringify(fav));render();return}
+ if(b.dataset.a==='say')say(v);else if(b.dataset.a==='pre')pre(v);
+ else if(b.dataset.a==='del'){extra=extra.filter(x=>x.id!==v.id);localStorage.setItem(XKEY,JSON.stringify(extra));render()}});
+$('list').addEventListener('change',e=>{const sel=e.target.closest('select');if(!sel||!sel.value)return;const id=sel.closest('.card').dataset.id;const s=FW.settings();
+ let who2;if(sel.value==='__def'){s.defVoice=id;who2='備用聲音'}else{s.voices[sel.value]=id;who2=FW.NPCS.find(([n])=>n===sel.value)[1]}
+ FW.saveSettings(s);render();status(id,'已設給 '+who2+'。','ok')});
+$('onlyFav').addEventListener('click',()=>{onlyFav=!onlyFav;$('onlyFav').setAttribute('aria-pressed',onlyFav);$('onlyFav').textContent=onlyFav?'顯示全部':'只看有 ☆ 的';render()});
+$('stopAll').addEventListener('click',stopAll);
+$('addBtn').addEventListener('click',()=>{const id=$('addId').value.trim();if(!id){topMsg('請貼上聲音 ID。','bad');return}
+ if(!all().some(v=>v.id===id)){extra.push({id,n:$('addName').value.trim()});localStorage.setItem(XKEY,JSON.stringify(extra))}
+ $('addId').value='';$('addName').value='';onlyFav=false;$('onlyFav').setAttribute('aria-pressed',false);$('onlyFav').textContent='只看有 ☆ 的';render();
+ document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})});
+render();
+</script>
+</body>
+</html>
