@@ -117,6 +117,16 @@ Deno.serve(async (req) => {
       const { error } = await sb.from("fw_codes").update(p).eq("id", Number(b.id));
       return error ? fail(500, "db", error.message) : json({ ok: true });
     }
+    if (a === "delete") {
+      /* 只能刪已停用的代碼；存檔、對話、用量紀錄會一起刪掉（外鍵 on delete cascade） */
+      const id = Number(b.id);
+      const { data: row, error: e1 } = await sb.from("fw_codes").select("active").eq("id", id).maybeSingle();
+      if (e1) return fail(500, "db", e1.message);
+      if (!row) return fail(404, "not_found", "找不到這組代碼");
+      if (row.active) return fail(400, "still_active", "請先停用再刪除");
+      const { error } = await sb.from("fw_codes").delete().eq("id", id);
+      return error ? fail(500, "db", error.message) : json({ ok: true });
+    }
     if (a === "set_key") {
       const which = b.which === "gemini" ? "fw_gemini_key" : b.which === "eleven" ? "fw_eleven_key" : "";
       const v = String(b.value || "").trim();

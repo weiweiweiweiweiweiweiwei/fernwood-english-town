@@ -63,9 +63,20 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
  <form id="lf" novalidate>
   <label class="f" style="display:block;margin-top:12px">Email<input id="em" type="email" autocomplete="email" required></label>
   <label class="f" style="display:block;margin-top:12px">密碼（至少 8 個字）<input id="pw" type="password" autocomplete="current-password" required></label>
-  <div class="row" style="margin-top:14px"><button class="pri" type="submit">登入</button><button type="button" id="su">第一次使用：註冊</button></div>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="spw"> 顯示密碼</label>
+  <div class="row" style="margin-top:14px"><button class="pri" type="submit">登入</button><button type="button" id="su">第一次使用：註冊</button><button type="button" id="fg">忘記密碼</button></div>
  </form>
  <div class="msg" id="lm" role="status"></div>
+</section>
+
+<section id="reset" class="box" hidden style="max-width:520px;margin:60px auto 0">
+ <h2 id="rsT">設定新密碼</h2>
+ <form id="rf" novalidate>
+  <label class="f" style="display:block;margin-top:12px">新密碼（至少 8 個字）<input id="np" type="password" autocomplete="new-password"></label>
+  <label class="f" style="display:block;margin-top:12px">再輸入一次<input id="np2" type="password" autocomplete="new-password"></label>
+  <div class="row" style="margin-top:14px"><button class="pri" type="submit">儲存新密碼</button><button type="button" id="rsBack">取消</button></div>
+ </form>
+ <div class="msg" id="rm" role="status"></div>
 </section>
 
 <section id="claim" class="box" hidden style="max-width:520px;margin:60px auto 0">
@@ -76,7 +87,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 </section>
 
 <div id="app" hidden>
-<header><h1>試玩代碼管理</h1><span class="sub" id="who"></span><a href="./" class="sub">回到遊戲</a><button id="out">登出</button></header>
+<header><h1>試玩代碼管理</h1><span class="sub" id="who"></span><a href="./" class="sub">回到遊戲</a><button id="chpw">改密碼</button><button id="out">登出</button></header>
 <p class="sub">停用的代碼會立刻失效：朋友下一句話就送不出去，重新輸入同一組代碼也進不來。</p>
 
 <div class="cards">
@@ -117,7 +128,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <tbody id="rows"><tr><td colspan="8">讀取中…</td></tr></tbody>
  </table>
  </div>
- <p class="sub">資料庫只存代碼的指紋，看不到完整代碼；朋友弄丟了就停用舊的、建一組新的。</p>
+ <p class="sub">資料庫只存代碼的指紋，看不到完整代碼；朋友弄丟了就停用舊的、建一組新的。停用後才會出現「刪除」。</p>
  <div class="msg" id="tm"></div>
 </section>
 
@@ -158,19 +169,34 @@ const FX=32; // 約略匯率，只用來顯示新台幣
 async function api(action,body={}){const {data}=await sb.auth.getSession();const tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error('請先登入');
  const r=await fetch(CFG.supabaseUrl+'/functions/v1/fw-admin',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseKey,Authorization:'Bearer '+tok},body:JSON.stringify(Object.assign({},body,{action}))});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||('HTTP '+r.status));return j}
-function view(v){['login','claim','app'].forEach(k=>$(k).hidden=k!==v)}
-async function boot(){const {data}=await sb.auth.getSession();if(!data.session){view('login');return}
+function view(v){['login','reset','claim','app'].forEach(k=>$(k).hidden=k!==v)}
+async function boot(){const {data}=await sb.auth.getSession();if(!data.session){view('login');return}if(RECOVER){view('reset');return}
  let me;try{me=await api('me')}catch(e){view('login');msg('lm','無法確認身分：'+e.message,'bad');return}
  if(me.admin){view('app');$('who').textContent='已登入：'+(me.email||'');loadAll();return}
  view('claim');$('claimText').textContent=me.canClaim?'這是第一次使用。按下面的按鈕，'+me.email+' 就會成為唯一的主辦人，之後其他帳號都不能再設定。':'這個帳號（'+me.email+'）不是主辦人，不能管理代碼。';
  $('claimGo').hidden=!me.canClaim}
 $('lf').addEventListener('submit',async e=>{e.preventDefault();const email=$('em').value.trim(),password=$('pw').value;if(!email||!password){msg('lm','請填 Email 和密碼。','bad');return}
  msg('lm','登入中…');const {error}=await sb.auth.signInWithPassword({email,password});
- if(error){msg('lm','登入失敗：'+(/confirm/i.test(error.message)?'這個 Email 還沒驗證，請先到信箱點驗證連結。':/invalid/i.test(error.message)?'Email 或密碼不對。':error.message),'bad');return}msg('lm','');boot()});
+ if(error){msg('lm','登入失敗：'+(/confirm/i.test(error.message)?'這個 Email 還沒驗證，請先到信箱點驗證連結。':/invalid/i.test(error.message)?'Email 或密碼不對。常見原因：瀏覽器自動填入了別的密碼（例如 GitHub 的），或輸入法在全形模式。可以勾「顯示密碼」檢查，或按「忘記密碼」重設。':error.message),'bad');return}msg('lm','');boot()});
 $('su').addEventListener('click',async()=>{const email=$('em').value.trim(),password=$('pw').value;if(!email||password.length<8){msg('lm','請填 Email，密碼至少 8 個字。','bad');return}
  msg('lm','註冊中…');const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
  if(error){msg('lm','註冊失敗：'+error.message,'bad');return}
+ if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){msg('lm','這個 Email 已經註冊過了，請直接登入；忘記密碼就按「忘記密碼」。','bad');return}
  if(data.session){msg('lm','');boot()}else msg('lm','註冊成功。請到信箱點驗證連結，再回來這裡登入。','ok')});
+$('spw').addEventListener('change',()=>{$('pw').type=$('spw').checked?'text':'password'});
+$('fg').addEventListener('click',async()=>{const email=$('em').value.trim();if(!email){msg('lm','先在上面填 Email，再按「忘記密碼」。','bad');$('em').focus();return}
+ msg('lm','寄送中…');const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0].split('?')[0]});
+ if(error){msg('lm','寄送失敗：'+error.message,'bad');return}
+ msg('lm','如果這個 Email 有註冊，重設密碼的信已經寄出。請用「這個瀏覽器」打開信裡的連結，就會回到這頁設定新密碼。','ok')});
+let RECOVER=/type=recovery/.test(location.hash);
+function openReset(recover){RECOVER=recover;$('rsT').textContent=recover?'設定新密碼':'改密碼';$('np').value=$('np2').value='';msg('rm','');view('reset');$('np').focus()}
+$('chpw').addEventListener('click',()=>openReset(false));
+$('rsBack').addEventListener('click',()=>{RECOVER=false;boot()});
+$('rf').addEventListener('submit',async e=>{e.preventDefault();const a=$('np').value,b=$('np2').value;
+ if(a.length<8){msg('rm','密碼至少 8 個字。','bad');return}if(a!==b){msg('rm','兩次輸入的密碼不一樣。','bad');return}
+ msg('rm','儲存中…');const {error}=await sb.auth.updateUser({password:a});
+ if(error){msg('rm','失敗：'+(/same/i.test(error.message)?'新密碼不能跟舊的一樣。':error.message),'bad');return}
+ msg('rm','');RECOVER=false;await boot();msg('tm','密碼已更新，下次用新密碼登入。','ok')});
 $('claimGo').addEventListener('click',async()=>{msg('cm','設定中…');try{await api('claim');boot()}catch(e){msg('cm',e.message,'bad')}});
 const signOut=async()=>{await sb.auth.signOut();view('login')};$('out').addEventListener('click',signOut);$('out2').addEventListener('click',signOut);
 
@@ -188,20 +214,23 @@ function renderCodes(){
   <td class="n">${fmt(c.today.calls)} / ${fmt(c.daily_calls)}</td>
   <td class="n">${fmt(c.today.chars)} / ${fmt(c.daily_chars)}</td>
   <td><span class="chip ${c.active?'on':'off'}">${c.active?'使用中':'已停用'}</span></td>
-  <td><div class="acts"><button type="button" data-flip="${c.id}" class="${c.active?'warn':''}" aria-label="${c.active?'停用':'恢復'} ${esc(c.label)} 的代碼">${c.active?'停用':'恢復'}</button><button type="button" data-edit="${c.id}" aria-label="修改 ${esc(c.label)} 的上限">改上限</button></div></td>
+  <td><div class="acts"><button type="button" data-flip="${c.id}" class="${c.active?'warn':''}" aria-label="${c.active?'停用':'恢復'} ${esc(c.label)} 的代碼">${c.active?'停用':'恢復'}</button><button type="button" data-edit="${c.id}" aria-label="修改 ${esc(c.label)} 的上限">改上限</button>${c.active?'':`<button type="button" class="warn" data-del="${c.id}" aria-label="刪除 ${esc(c.label)} 的代碼">刪除</button>`}</div></td>
  </tr>${PEND&&PEND.id==c.id?exRow(c):''}`).join('');
  const f=$('rows').querySelector('.ex input,.ex button.warn');if(f)f.focus()}
 function exRow(c){
+ if(PEND.m==='del')return `<tr class="ex"><td colspan="8"><p>要永久刪除「${esc(c.label)}」的代碼嗎？這組代碼的遊戲存檔、對話紀錄和用量紀錄會一起刪掉，<b>無法復原</b>；本月的 Gemini 費用估算也會少掉這組用過的部分。</p><div class="acts"><button type="button" class="warn" data-ok="del">確定刪除</button><button type="button" data-cancel>取消</button></div></td></tr>`;
  if(PEND.m==='off')return `<tr class="ex"><td colspan="8"><p>要停用「${esc(c.label)}」的代碼嗎？對方會立刻不能玩，之後可以再按「恢復」。</p><div class="acts"><button type="button" class="warn" data-ok="off">確定停用</button><button type="button" data-cancel>取消</button></div></td></tr>`;
  return `<tr class="ex"><td colspan="8"><div class="acts"><label>每天 AI 對話上限（次）<input type="number" min="0" step="1" id="eCalls" value="${c.daily_calls}"></label><label>每天語音上限（字）<input type="number" min="0" step="100" id="eChars" value="${c.daily_chars}"></label><button type="button" class="pri" data-ok="edit">儲存</button><button type="button" data-cancel>取消</button></div></td></tr>`}
 $('rows').addEventListener('click',async e=>{const btn=e.target.closest('button');if(!btn)return;
  if(btn.dataset.flip){const c=CODES.find(x=>x.id==btn.dataset.flip);
   if(c.active){PEND={id:c.id,m:'off'};renderCodes();return}
   btn.disabled=true;try{await api('update',{id:c.id,active:true});msg('tm','已恢復「'+c.label+'」的代碼。','ok');loadCodes()}catch(er){btn.disabled=false;msg('tm','失敗：'+er.message,'bad')}return}
+ if(btn.dataset.del){PEND={id:CODES.find(x=>x.id==btn.dataset.del).id,m:'del'};renderCodes();return}
  if(btn.dataset.edit){PEND={id:CODES.find(x=>x.id==btn.dataset.edit).id,m:'edit'};renderCodes();return}
  if(btn.hasAttribute('data-cancel')){PEND=null;renderCodes();return}
  if(btn.dataset.ok&&PEND){const c=CODES.find(x=>x.id==PEND.id);btn.disabled=true;
-  try{if(PEND.m==='off'){await api('update',{id:c.id,active:false});msg('tm','已停用「'+c.label+'」的代碼。','ok')}
+  try{if(PEND.m==='del'){await api('delete',{id:c.id});msg('tm','已刪除「'+c.label+'」的代碼。','ok')}
+   else if(PEND.m==='off'){await api('update',{id:c.id,active:false});msg('tm','已停用「'+c.label+'」的代碼。','ok')}
    else{const a=Math.round(+$('eCalls').value),b=Math.round(+$('eChars').value);if(!(a>=0&&b>=0)){btn.disabled=false;msg('tm','上限要填 0 以上的數字。','bad');return}
     await api('update',{id:c.id,daily_calls:a,daily_chars:b});msg('tm','已更新「'+c.label+'」的上限。','ok')}
    PEND=null;loadCodes()}catch(er){btn.disabled=false;msg('tm','失敗：'+er.message,'bad')}}});
@@ -236,7 +265,7 @@ $('sf').addEventListener('submit',async e=>{e.preventDefault();msg('sm','儲存�
  try{await api('set_config',{gem_model:$('gm').value,el_model:$('em2').value,price_in:$('pi').value,price_out:$('po').value});msg('sm','已儲存，1 分鐘內生效。','ok');loadStats()}catch(er){msg('sm',er.message,'bad')}});
 function loadAll(){loadCodes();loadStats()}
 setInterval(()=>{if(!$('app').hidden&&document.visibilityState==='visible')loadAll()},60000);
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')view('login')});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')view('login');if(ev==='PASSWORD_RECOVERY')setTimeout(()=>openReset(true),0)});
 boot();
 </script>
 </body>
