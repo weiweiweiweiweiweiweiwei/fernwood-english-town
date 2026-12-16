@@ -1,7 +1,6 @@
-/* 雲端存檔用的 Supabase 專案。這兩個值本來就是公開的（網頁一定看得到），
-   資料安全靠資料庫的權限規則（每個人只能讀寫自己的資料），不是靠藏起來。
-   留空時遊戲照樣能玩，只是進度只存在這台電腦的瀏覽器裡。 */
+/* 連到 Supabase 專案（試玩代碼、雲端存檔都在這裡）。這兩個值本來就是公開的，網頁一定看得到；
+   主辦人的金鑰不在這裡，存在 Supabase 的保管庫裡，只有伺服器程式讀得到。 */
 window.FW_CONFIG={
- supabaseUrl:'',
- supabaseKey:''
+ supabaseUrl:'https://xdacaaxopfntdwpvrdky.supabase.co',
+ supabaseKey:'sb_publishable_MSc9txrWU-lZSOvIFpcyXw_gJns4kXO'
 };

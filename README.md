@@ -2,16 +2,11 @@
 
 像素風的小鎮生活遊戲，用英文跟鎮上的人對話。角色會從小長大，AI 會幫你改文法。
 
-這個版本不需要 Claude 帳號：玩家自己填 **Gemini** 和 **ElevenLabs** 的 API 金鑰。
+## 兩種玩法
 
-## 玩家怎麼開始
+**用試玩代碼（朋友試玩）**：打開遊戲網址，輸入主辦人給的 16 碼代碼就能玩。AI 對話和角色聲音都用主辦人的額度，進度和聊天紀錄跟著代碼存在雲端，換電腦輸入同一組代碼就能接著玩。主辦人隨時可以停用代碼。
 
-1. 打開遊戲網址，點右上角「設定」。
-2. 填入 Gemini API 金鑰（AI 對話、批改、翻譯都靠它）。
-3. 想要角色有真人般的聲音，再填 ElevenLabs API 金鑰，並替每個角色選聲音。沒填就用電腦內建語音。
-4. 想把進度和聊天紀錄存到雲端，就在設定頁註冊、登入。
-
-金鑰只存在玩家自己的瀏覽器裡，直接送到 Google 和 ElevenLabs，不會上傳到這個網站的資料庫。費用算在玩家自己的金鑰上。
+**用自己的金鑰**：在代碼頁點「我有自己的金鑰」，到設定頁填 Gemini（AI 對話、批改、翻譯）和 ElevenLabs（角色的聲音）的 API 金鑰。金鑰只存在玩家自己的瀏覽器裡，直接送到 Google 和 ElevenLabs。沒有代碼時進度只存在這台電腦。
 
 語音輸入（按「說話」）用的是瀏覽器內建的語音辨識，Chrome 和 Edge 可以用。
 
@@ -20,15 +15,19 @@
 | 檔案 | 用途 |
 |---|---|
 | `index.html` | 遊戲本體 |
-| `settings.html` | 設定頁：金鑰、模型、角色聲音、帳號、匯入匯出存檔 |
+| `code.html` | 輸入試玩代碼 |
+| `settings.html` | 設定頁（分頁）：代碼與存檔、Gemini、ElevenLabs、英文字體、匯入匯出 |
+| `admin.html` | 主辦人後台：建立／停用代碼、看用量和費用、設定主辦人的金鑰 |
+| `voices.html` | 比較候選聲音 |
 | `platform.js` | 把遊戲需要的功能接到 Gemini、ElevenLabs、瀏覽器語音辨識和 Supabase |
 | `config.js` | Supabase 專案網址和公開金鑰 |
-| `supabase/schema.sql` | 雲端存檔的資料表和權限規則 |
+| `supabase/schema.sql` | 資料表、權限和金鑰保管庫用的函式 |
+| `supabase/functions/fw-play` | 玩家用代碼呼叫的伺服器程式：檢查代碼和每日上限，再用主辦人的金鑰轉送 |
+| `supabase/functions/fw-admin` | 後台用的伺服器程式，只有主辦人帳號能用 |
 
-## 架設雲端存檔（Supabase）
+## 安全設計
 
-1. 在 Supabase 建立專案，到 SQL Editor 執行 `supabase/schema.sql`。
-2. 把專案網址和 publishable key 填進 `config.js`。這兩個值本來就是公開的，資料安全靠資料表的權限規則：每個人只能讀寫自己的資料。
-3. 在 Supabase 的 Authentication → URL Configuration，把遊戲網址加進 Site URL / Redirect URLs，註冊驗證信的連結才會回到遊戲。
-
-`config.js` 留空時遊戲照樣能玩，進度只存在玩家的瀏覽器裡。
+- 主辦人的 Gemini、ElevenLabs 金鑰存在 Supabase Vault，只有伺服器程式讀得到，不會傳到瀏覽器。
+- 資料庫只存代碼的雜湊值和末四碼，看不到完整代碼。
+- 所有 `fw_` 資料表都開了 RLS 且沒有開放規則，瀏覽器不能直接讀寫，一律經過伺服器程式。
+- 每組代碼有每天的 AI 對話次數和語音字數上限。

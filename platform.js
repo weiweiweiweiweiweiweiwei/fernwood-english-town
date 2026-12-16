@@ -1,6 +1,7 @@
-/* Fernwood 網頁版：把遊戲原本向 Claude 要的功能，換成玩家自己的 Gemini、ElevenLabs 金鑰和 Supabase。
-   遊戲透過 window.claude.use(名稱) 取得功能；這裡提供同樣的介面：
-   sample（AI 文字，Gemini）、tts（語音，ElevenLabs）、dictation（語音輸入，瀏覽器內建）、db 與 user（雲端存檔，Supabase）。 */
+/* Fernwood 網頁版：把遊戲原本向 Claude 要的功能，換成 Gemini、ElevenLabs 和 Supabase。
+   兩種玩法：用主辦人發的「試玩代碼」（AI、聲音都走主辦人的額度，透過 Supabase 上的 fw-play 轉送，存檔跟著代碼走），
+   或填自己的金鑰（金鑰只存在這台電腦，直接送到 Google、ElevenLabs）。
+   遊戲透過 window.claude.use(名稱) 取得功能：sample（AI 文字）、tts（語音）、dictation（語音輸入）、db 與 user（雲端存檔）。 */
 (function(){
 'use strict';
 const SKEY='fw-settings';
@@ -9,39 +10,60 @@ const NPCS=[['mom','媽媽 Mom'],['okafor','隔壁鄰居 Mr. Okafor'],['jamie','
 const DEF_VOICES={mom:'EXAVITQu4vr4xnSDxMaL',okafor:'nPczCjzI2devNBz1zQrb',jamie:'TX3LPaxmHKxFdv7VOQHJ',rivera:'cgSgspJ2msm6clMCkdW9',grant:'cjVigY5qzO86Huf0OWal',milo:'bIHbv24MWmeRgasZH58o'};
 const DEF_VOICE='cgSgspJ2msm6clMCkdW9';
 const VOICE_NAMES={EXAVITQu4vr4xnSDxMaL:'Sarah（女，溫暖安心）',nPczCjzI2devNBz1zQrb:'Brian（男，低沉溫和）',TX3LPaxmHKxFdv7VOQHJ:'Liam（男，年輕有活力）',cgSgspJ2msm6clMCkdW9:'Jessica（女，年輕明亮）',cjVigY5qzO86Huf0OWal:'Eric（男，沉穩可靠）',bIHbv24MWmeRgasZH58o:'Will（男，輕鬆隨和）'};
-const DEF={gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0,font:'pixel'};
+const DEF={gemSrc:'',elSrc:'',gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0,font:'pixel'};
 function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});return Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)})}
 function saveSettings(s){localStorage.setItem(SKEY,JSON.stringify(s))}
-const hasGemini=()=>!!settings().gemKey;
-const hasEleven=()=>!!settings().elKey;
 
-/* ---------- Supabase ---------- */
+/* ---------- 試玩代碼 ---------- */
 const CFG=window.FW_CONFIG||{};
-let sb=null;
-try{if(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){console.warn('Supabase 無法啟動',e)}
-async function uid(){if(!sb)return null;try{const {data}=await sb.auth.getSession();return data&&data.session&&data.session.user?data.session.user.id:null}catch(e){return null}}
+const FN=CFG.supabaseUrl?CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/':'';
+const CKEY='fw-code';
+const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function codeInfo(){for(const st of [localStorage,sessionStorage]){try{const j=JSON.parse(st.getItem(CKEY)||'null');if(j&&j.code)return j}catch(e){}}return null}
+function getCode(){const j=codeInfo();return j?j.code:''}
+function setCode(info,remember){clearCode();(remember===false?sessionStorage:localStorage).setItem(CKEY,JSON.stringify(info))}
+function clearCode(){localStorage.removeItem(CKEY);sessionStorage.removeItem(CKEY)}
+function gemMode(s){s=s||settings();const c=!!getCode()&&!!FN;if(s.gemSrc==='own')return s.gemKey?'own':(c?'code':null);return c?'code':(s.gemKey?'own':null)}
+function elMode(s){s=s||settings();const c=!!getCode()&&!!FN;if(s.elSrc==='own')return s.elKey?'own':(c?'code':null);return c?'code':(s.elKey?'own':null)}
+const hasGemini=()=>!!gemMode();
+const hasEleven=()=>!!elMode();
+const onGate=()=>/code\.html$|settings\.html$|admin\.html$/.test(location.pathname);
+function kicked(why){clearCode();if(!onGate())location.replace('code.html?r='+(why==='revoked'?'1':'2'))}
+/* 送到 fw-play；raw=true 時回傳原始 Response（語音串流用） */
+async function play(action,body,{raw=false,signal,code}={}){
+ if(!FN)throw{code:'no_server',message:'這個網站還沒接上伺服器'};
+ const c=code||getCode();if(!c)throw{code:'no_code',message:'還沒輸入試玩代碼'};
+ const res=await fetch(FN+'fw-play',{method:'POST',signal,headers:{'Content-Type':'application/json',apikey:CFG.supabaseKey},body:JSON.stringify(Object.assign({},body,{code:c,action}))});
+ if(res.ok)return raw?res:res.json();
+ let j={};try{j=await res.json()}catch(e){}
+ if(res.status===403&&!code&&(j.error==='revoked'||j.error==='invalid'))kicked(j.error);
+ throw{code:j.error||('http_'+res.status),message:j.message||('HTTP '+res.status),status:res.status}}
+/* 用新代碼登入：成功就記住，回傳代碼資訊 */
+async function tryCode(raw,remember){const c=normCode(raw);if(c.length!==16)throw{code:'format',message:'代碼要 16 個英文字母或數字'};
+ const r=await play('verify',{},{code:c});const info={code:c,label:r.label,tail:r.tail};setCode(info,remember);return Object.assign({},info,r)}
+async function codeStatus(){return play('verify',{})}
 
+/* ---------- 雲端存檔（跟著試玩代碼） ---------- */
 const LIFE=/^data\/users\/([^/]+)\/life$/,CHAT=/^data\/users\/([^/]+)\/lists\/chat-([^/]+)\/(\d+)$/,CHATS=/^data\/users\/([^/]+)\/lists\/chat-([^/]+)$/;
-const snap=(row)=>({exists:!!row,data:()=>row?row.data:undefined,metadata:{fromCache:false}});
+const snap=(d)=>({exists:d!=null,data:()=>d==null?undefined:d,metadata:{fromCache:false}});
 const db={
  doc(path){
   let m;
-  if((m=path.match(LIFE))){const u=m[1];return{
-   async get(){const {data,error}=await sb.from('saves').select('data').eq('user_id',u).maybeSingle();if(error)throw error;return snap(data)},
-   async set(obj){const {error}=await sb.from('saves').upsert({user_id:u,data:obj,updated_at:new Date().toISOString()});if(error)throw error}}}
-  if((m=path.match(CHAT))){const [,u,npc,at]=m;return{
-   async get(){const {data,error}=await sb.from('chats').select('data').eq('user_id',u).eq('npc',npc).eq('at',+at).maybeSingle();if(error)throw error;return snap(data)},
-   async set(obj){const {error}=await sb.from('chats').upsert({user_id:u,npc,at:+at,data:obj,updated_at:new Date().toISOString()});if(error)throw error}}}
+  if((m=path.match(LIFE)))return{
+   async get(){return snap((await play('life_get',{})).data)},
+   async set(obj){await play('life_set',{data:obj})}};
+  if((m=path.match(CHAT))){const [,,npc,at]=m;return{
+   async get(){return snap((await play('chat_get',{npc,at:+at})).data)},
+   async set(obj){await play('chat_set',{npc,at:+at,data:obj})}}}
   throw new Error('不支援的路徑：'+path)},
  collection(path){
   const m=path.match(CHATS);if(!m)throw new Error('不支援的路徑：'+path);
-  const [,u,npc]=m;const q={lt:null,desc:false,lim:50};
-  const b={where(f,op,v){if(f==='at'&&op==='<')q.lt=v;return b},orderBy(f,dir){q.desc=dir==='desc';return b},limit(n){q.lim=n;return b},
-   async get(){let r=sb.from('chats').select('at,data').eq('user_id',u).eq('npc',npc);if(q.lt!=null)r=r.lt('at',q.lt);
-    const {data,error}=await r.order('at',{ascending:!q.desc}).limit(q.lim);if(error)throw error;
-    return{docs:(data||[]).map(x=>({id:String(x.at),data:()=>x.data})),metadata:{fromCache:false}}}};
+  const npc=m[2];const q={before:null,desc:false,limit:50};
+  const b={where(f,op,v){if(f==='at'&&op==='<')q.before=v;return b},orderBy(f,dir){q.desc=dir==='desc';return b},limit(n){q.limit=n;return b},
+   async get(){const r=await play('chats_query',Object.assign({npc},q));
+    return{docs:(r.rows||[]).map(x=>({id:String(x.at),data:()=>x.data})),metadata:{fromCache:false}}}};
   return b}};
-const user={id:uid};
+const user={id:async()=>{const j=codeInfo();return j?'code-'+(j.tail||'x'):null}};
 
 /* ---------- Gemini（AI 文字） ---------- */
 const GAPI='https://generativelanguage.googleapis.com/v1beta';
@@ -58,8 +80,12 @@ async function geminiModel(s){
  const ms=await listGeminiModels(s.gemKey);if(!ms.length)throw new Error('你的 Gemini 金鑰找不到可用的文字模型');
  ms.sort((a,b)=>rankModel(b)-rankModel(a));const cur=settings();cur.gemAuto=ms[0];saveSettings(cur);return ms[0]}
 function thinkingFor(model){if(/gemini-2\.5-flash/.test(model))return{thinkingBudget:0};if(/gemini-[3-9]/.test(model))return{thinkingLevel:'low'};return null}
+function parseOut(text,json){if(!text)throw new Error('Gemini 沒有回應文字');if(!json)return text;
+ try{return JSON.parse(text)}catch(e){const m=text.match(/\{[\s\S]*\}|\[[\s\S]*\]/);if(m)return JSON.parse(m[0]);throw new Error('Gemini 回傳的不是 JSON')}}
 async function gemini(prompt,{json=true}={}){
- const s=settings();if(!s.gemKey)throw new Error('沒有 Gemini 金鑰');
+ const s=settings();const mode=gemMode(s);
+ if(mode==='code'){let r;try{r=await play('gemini',{prompt,json})}catch(e){const er=new Error(e.message||String(e));er.code=e.code;throw er}LAST_MODEL=r.model||'';return parseOut(String(r.text||'').trim(),json)}
+ if(!s.gemKey)throw new Error('沒有 Gemini 金鑰');
  const model=await geminiModel(s);
  const gen={};if(json)gen.responseMimeType='application/json';
  const think=thinkingFor(model);
@@ -72,10 +98,9 @@ async function gemini(prompt,{json=true}={}){
   const e=new Error('Gemini：'+((j.error&&j.error.message)||('HTTP '+res.status)));e.code='http_'+res.status;throw e}
  const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
  const text=parts.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim();
- if(!text)throw new Error('Gemini 沒有回應文字');
- if(!json)return text;
- try{return JSON.parse(text)}catch(e){const m=text.match(/\{[\s\S]*\}|\[[\s\S]*\]/);if(m)return JSON.parse(m[0]);throw new Error('Gemini 回傳的不是 JSON')}}
-const sample={json:(prompt)=>gemini(prompt,{json:true}),text:(prompt)=>gemini(prompt,{json:false}),model:()=>geminiModel(settings())};
+ return parseOut(text,json)}
+let LAST_MODEL='';
+const sample={json:(prompt)=>gemini(prompt,{json:true}),text:(prompt)=>gemini(prompt,{json:false}),model:()=>gemMode()==='code'?Promise.resolve(LAST_MODEL||'主辦人的模型'):geminiModel(settings())};
 
 /* ---------- ElevenLabs（語音） ---------- */
 const EAPI='https://api.elevenlabs.io';
@@ -90,10 +115,13 @@ function setState(state,reason){stateCbs.forEach(cb=>{try{cb({state,reason})}cat
 function stopCur(reason){if(!cur)return;const c=cur;cur=null;try{c.ac.abort()}catch(e){}c.srcs.forEach(x=>{try{x.stop()}catch(e){}});clearInterval(c.poll);
  const err={code:reason||'viewer_stopped'};c.reject(err);setState('idle',reason||'viewer_stopped')}
 const warmAt={};
+function ttsFetch(s,vid,text,rate,signal){
+ if(elMode(s)==='code')return play('tts',{text,voice:vid,rate,vs:{stability:+s.stability,similarity:+s.similarity,style:+s.style}},{raw:true,signal});
+ return fetch(EAPI+'/v1/text-to-speech/'+encodeURIComponent(vid)+'/stream?output_format=pcm_'+RATE,{method:'POST',signal,headers:{'xi-api-key':s.elKey,'Content-Type':'application/json'},body:elBody(s,text,rate)})}
 function speakEl(text,o={}){
  const s=settings();const vid=o.elVoice||voiceFor(s,o.npc);
  stopCur('viewer_stopped');
- if(!s.elKey)return Promise.reject({code:'not_granted',message:'沒有 ElevenLabs 金鑰'});
+ if(!elMode(s))return Promise.reject({code:'not_granted',message:'沒有 ElevenLabs 金鑰'});
  if(!vid)return Promise.reject({code:'no_voice',message:'這個角色還沒設定聲音 ID'});
  const a=audio();
  return new Promise((resolve,reject)=>{
@@ -105,8 +133,7 @@ function speakEl(text,o={}){
    const src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);const at=Math.max(a.currentTime+0.03,nextT);src.start(at);nextT=at+buf.duration;c.srcs.push(src);
    if(!started){started=true;setState('speaking')}};
   (async()=>{
-   const res=await fetch(EAPI+'/v1/text-to-speech/'+encodeURIComponent(vid)+'/stream?output_format=pcm_'+RATE,{method:'POST',signal:c.ac.signal,
-    headers:{'xi-api-key':s.elKey,'Content-Type':'application/json'},body:elBody(s,text,o.rate)});
+   const res=await ttsFetch(s,vid,text,o.rate,c.ac.signal);
    if(!res.ok){let m='';try{const j=await res.json();m=(j.detail&&(j.detail.message||j.detail.status))||''}catch(e){}throw{code:'http_'+res.status,message:m}}
    warmAt[vid]=Date.now();
    const rd=res.body.getReader();for(;;){const {done,value}=await rd.read();if(done)break;if(cur!==c)return;if(value&&value.length)play(value)}
@@ -115,9 +142,8 @@ function speakEl(text,o={}){
   })().catch(e=>{if(cur!==c)return;cur=null;setState('idle','error');reject(e&&e.code?e:{code:'error',message:String(e&&e.message||e)})});
  })}
 /* 熱身：ElevenLabs 第一次用某個聲音會慢很多，先用很短的字叫醒它（約 3 個字元的額度） */
-function warmVoice(vid){const s=settings();if(!s.elKey||!vid)return;if(warmAt[vid]&&Date.now()-warmAt[vid]<4*60*1000)return;warmAt[vid]=Date.now();
- fetch(EAPI+'/v1/text-to-speech/'+encodeURIComponent(vid)+'/stream?output_format=pcm_'+RATE,{method:'POST',headers:{'xi-api-key':s.elKey,'Content-Type':'application/json'},body:elBody(s,'Hi.',1)})
-  .then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).catch(()=>{delete warmAt[vid]})}
+function warmVoice(vid){const s=settings();if(!elMode(s)||!vid)return;if(warmAt[vid]&&Date.now()-warmAt[vid]<4*60*1000)return;warmAt[vid]=Date.now();
+ ttsFetch(s,vid,'Hi.',1).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).catch(()=>{delete warmAt[vid]})}
 function warm(npc){warmVoice(voiceFor(settings(),npc))}
 function warmAll(){const s=settings();const ids=new Set([s.defVoice,...Object.values(s.voices)].filter(Boolean));[...ids].forEach((id,i)=>setTimeout(()=>warmVoice(id),i*400))}
 const tts={speak:speakEl,stop(){stopCur('viewer_stopped');return Promise.resolve()},onState(cb){stateCbs.push(cb);return()=>{const i=stateCbs.indexOf(cb);if(i>=0)stateCbs.splice(i,1)}},setRate(){}};
@@ -142,8 +168,8 @@ window.claude={use(name){
   case 'sample':return Promise.resolve(hasGemini()?sample:null);
   case 'tts':return Promise.resolve(hasEleven()?tts:null);
   case 'dictation':return Promise.resolve(dict);
-  case 'db':return Promise.resolve(sb?db:null);
-  case 'user':return Promise.resolve(sb?user:null);
+  case 'db':return Promise.resolve(getCode()&&FN?db:null);
+  case 'user':return Promise.resolve(getCode()&&FN?user:null);
   default:return Promise.resolve(null)}}};
 /* ---------- 英文字體（中文一律用 Noto Sans TC） ---------- */
 const FONTS={
@@ -156,6 +182,8 @@ const FONTS={
 function loadFont(k){const f=FONTS[k];if(!f||!f.g||document.getElementById('fwfont-'+k))return;const l=document.createElement('link');l.id='fwfont-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.g+'&display=swap';document.head.appendChild(l)}
 function applyFont(k){k=FONTS[k]?k:'pixel';loadFont(k);if(k==='pixel')document.documentElement.style.removeProperty('--f');else document.documentElement.style.setProperty('--f',FONTS[k].css+',"Noto Sans TC",system-ui,sans-serif')}
 applyFont(settings().font);
-window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,warm,warmAll,sb,uid,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
+window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,gemMode,elMode,getCode,codeInfo,setCode,clearCode,tryCode,codeStatus,play,FN,warm,warmAll,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
 if(hasEleven())setTimeout(warmAll,1500);
+/* 每次開網頁確認代碼還能用；被停用就請玩家重新輸入 */
+if(getCode()&&FN&&!onGate())codeStatus().catch(()=>{});
 })();

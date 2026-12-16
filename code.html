@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>輸入試玩代碼 · Fernwood 英語小鎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#f1f4ee;--acc:#c9553a;--ok:#2f6b3f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.card{width:100%;max-width:520px;background:var(--lite);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:30px 28px}
+.brand{margin:0;font-family:"Pixelify Sans",sans-serif;color:#5a4d46}
+h1{margin:4px 0 6px;font:600 26px "Pixelify Sans","Noto Sans TC",sans-serif}
+p{margin:0 0 16px;color:#5a4d46}
+label{display:block;font-weight:600;margin-bottom:6px}
+.boxes{display:flex;align-items:center;gap:6px}
+.boxes input{flex:1 1 0;width:0;min-width:0;min-height:54px;text-align:center;font:700 22px Consolas,"Courier New",monospace;letter-spacing:3px;border:2px solid var(--ink);background:#fff;color:var(--ink);text-transform:uppercase;border-radius:0}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;min-height:44px;font-weight:400}
+.chk input{width:20px;height:20px}
+button.go{margin-top:14px;width:100%;min-height:52px;background:var(--ink);color:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--acc);font:700 17px "Noto Sans TC",sans-serif;cursor:pointer}
+button.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--acc)}
+button.go:disabled{opacity:.6;cursor:default}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{min-height:24px;margin-top:12px;font-weight:600}
+.bad{padding:10px 12px;background:#fbe3dc;border:2px solid var(--acc);color:#8a2f1c}
+.ok{padding:10px 12px;background:#dcebd9;border:2px solid var(--ok);color:#1f4a2b}
+.alt{border-top:1px dashed #a9b5a4;margin-top:22px;padding-top:14px;font-size:14px}
+a{color:var(--ink)}a:hover{color:var(--acc)}
+</style>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+</head>
+<body>
+<main class="card">
+<p class="brand">Fernwood 英語小鎮</p>
+<h1>輸入試玩代碼</h1>
+<p>代碼是 16 個英文字母和數字，向邀請你的人拿。大小寫都可以，可以整串貼上。</p>
+<form id="f" novalidate>
+<label for="c0">試玩代碼</label>
+<div class="boxes">
+<input id="c0" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 1 段">
+<span aria-hidden="true">–</span>
+<input id="c1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 2 段">
+<span aria-hidden="true">–</span>
+<input id="c2" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 3 段">
+<span aria-hidden="true">–</span>
+<input id="c3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 4 段">
+</div>
+<label class="chk"><input type="checkbox" id="rem" checked> 記住這台電腦，下次不用再輸入</label>
+<div class="msg" id="m" role="status" aria-live="polite"></div>
+<button class="go" id="go" type="submit">開始玩</button>
+</form>
+<div class="alt"><a href="settings.html#gem">我有自己的 Gemini／ElevenLabs 金鑰，不用代碼</a></div>
+</main>
+<script>
+const B=[0,1,2,3].map(i=>document.getElementById('c'+i));
+const m=document.getElementById('m'),go=document.getElementById('go');
+const say=(t,c)=>{m.textContent=t;m.className='msg'+(c?' '+c:'')};
+const clean=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'');
+function spread(str,from){str=clean(str);let i=from;while(str&&i<4){B[i].value=str.slice(0,4);str=str.slice(4);i++}
+ const next=B.find(b=>b.value.length<4);(next||B[3]).focus()}
+B.forEach((b,i)=>{
+ b.addEventListener('input',()=>{const v=clean(b.value);if(v.length>4){spread(v,i);return}b.value=v;if(v.length===4&&i<3)B[i+1].focus()});
+ b.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(clean(t).length>4){e.preventDefault();spread(t,i)}});
+ b.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!b.value&&i>0){B[i-1].focus();e.preventDefault()}});
+});
+const q=new URLSearchParams(location.search);
+if(q.get('r')==='1')say('這組代碼已經停用了。想繼續玩，請向邀請你的人要一組新的代碼。','bad');
+else if(q.get('r')==='2')say('代碼不對或已經失效，請重新輸入。','bad');
+else if(FW.getCode())say('這台電腦已經記住一組代碼了，直接開始玩，或輸入新的代碼。','ok');
+if(!FW.FN)say('這個網站還沒接上伺服器，暫時只能用自己的金鑰玩。','bad');
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();
+ const code=B.map(b=>b.value).join('');
+ if(!code&&FW.getCode()){location.href='./';return}
+ if(code.length!==16){say('代碼要 16 個字，現在只有 '+code.length+' 個。','bad');(B.find(b=>b.value.length<4)||B[0]).focus();return}
+ go.disabled=true;say('確認中…');
+ try{const r=await FW.tryCode(code,document.getElementById('rem').checked);
+  say('歡迎'+(r.label&&r.label!=='未命名'?'，'+r.label:'')+'！正在進入小鎮…','ok');setTimeout(()=>location.href='./',700)}
+ catch(err){go.disabled=false;
+  say(err&&err.code==='revoked'?'這組代碼已經停用了，請向邀請你的人要一組新的。':err&&err.code==='invalid'?'代碼不對，請再檢查一次。':'沒辦法確認代碼：'+((err&&err.message)||err),'bad')}});
+B[0].focus();
+</script>
+</body>
+</html>
