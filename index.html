@@ -1104,7 +1104,7 @@ IMPORTANT: The player's newest line contains Chinese. They are stuck and wrote (
 `:''}
 Write ONE turn as JSON. Rules:
 - "reply": what ${n.name} says next, in character, natural spoken English, 1-2 short sentences, at most 30 words. Never use Chinese. Never teach grammar or correct the player inside "reply".
-- "understood": "full" if the meaning is clear (small mistakes are fine), "partial" if you can guess what they mean but the sentence is clearly broken or unnatural, "no" if you cannot tell what they mean.
+- "understood": "full" if the meaning is clear (small mistakes are fine), "partial" if you can guess what they mean but the sentence is clearly broken or unnatural, "no" if you cannot tell what they mean. Random letters, keyboard mashing or strings that are not real English words (e.g. "yws", "asdfg") are always "no": ask them kindly to try again.
 - If "no": react with a natural, slightly confused line and ask them to say it another way; "expression": "confused".
 - If "partial": answer what you think they meant, without repeating their sentence back in corrected form.
 - "recast": null, unless the newest line contains Chinese (see above).
@@ -1148,12 +1148,14 @@ async function send(){
  if(convo!==c)return;
  handle(r,text,me);
 }
+/* 至少 3 個像英文的字，才算「說得好的句子」（擋掉亂打的字） */
+function realSentence(t){const w=String(t).toLowerCase().match(/[a-z']+/g)||[];if(w.length<3)return false;const ok=w.filter(x=>/[aeiouy]/.test(x)&&!/(.)\1\1/.test(x)&&!/[bcdfghjklmnpqrstvwxz]{5}/.test(x));return ok.length/w.length>=0.8}
 function similar(a,b){const w=s=>String(s).toLowerCase().match(/[a-z']+/g)||[];const A=w(a).filter(x=>x.length>2),B=new Set(w(b));if(!A.length)return 0;return A.filter(x=>B.has(x)).length/A.length}
 function handle(r,text,me){
  const c=convo,n=NPC[c.id];
  if(!r||typeof r!=='object')r={};
  const zh=hasZh(text);
- const u=zh?'full':['full','partial','no'].includes(r.understood)?r.understood:'full';
+ const u=zh?'full':['full','partial','no'].includes(r.understood)?r.understood:'partial';
  const reply=String(r.reply||'Sorry, could you say that again?').slice(0,400);
  c.expr=(r.expression==='confused'||u==='no')?'c':r.expression==='happy'?'h':'n';
  if(zh){
@@ -1167,7 +1169,7 @@ function handle(r,text,me){
  const issues=(Array.isArray(r.issues)?r.issues:[]).filter(i=>i&&typeof i.wrong==='string'&&typeof i.fix==='string'&&i.wrong.trim()).slice(0,3).map(i=>({wrong:i.wrong.slice(0,80),fix:i.fix.slice(0,80),node:SKM[i.node]?i.node:null,zh:String(i.zh||'').slice(0,60)}));
  if(issues.length){const tg=document.createElement('span');tg.className='tag';tg.textContent='• 有 '+issues.length+' 處可以更好（結算時看）';me.appendChild(tg)}
  issues.forEach(i=>{c.issues.push(i);if(i.node){skillErr(i.node);c.touched.add(i.node)}});
- if(u==='full'&&!issues.length)c.good.push(text);
+ if(u==='full'&&!issues.length&&realSentence(text))c.good.push(text);
  const used=[...new Set((Array.isArray(r.used_ok)?r.used_ok:[]).filter(id=>SKM[id]&&!issues.some(i=>i.node===id)))];
  used.forEach(id=>{c.touched.add(id);if(skillOk(id,text,c.inst)){c.mastered.push(id);toast('掌握了：'+SKM[id][1]+'！')}});
  const gr=Math.min(2,used.length);if(gr&&EXAM[S.age]){c.ready+=gr;gainReady(gr)}
