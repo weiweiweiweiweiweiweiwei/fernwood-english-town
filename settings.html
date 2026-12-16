@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>設定 · Fernwood 英語小鎮</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet">
@@ -59,6 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <header><h1>設定</h1><a class="btn pri" href="./">回到遊戲</a></header>
 <nav class="tabs" role="tablist" aria-label="設定分類">
  <button type="button" role="tab" id="t-acct" aria-controls="acct"><span>帳號與存檔</span></button>
+ <button type="button" role="tab" id="t-snd" aria-controls="snd"><span>聲音與音樂</span></button>
  <button type="button" role="tab" id="t-gem" aria-controls="gem"><span>Gemini</span></button>
  <button type="button" role="tab" id="t-el" aria-controls="el"><span>ElevenLabs</span></button>
  <button type="button" role="tab" id="t-font" aria-controls="font"><span>英文字體</span></button>
@@ -69,6 +73,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <h2>試玩代碼與雲端存檔</h2>
  <div id="acctBody"></div>
  <div class="msg" id="am"></div>
+</section>
+
+<section id="snd" role="tabpanel" aria-labelledby="t-snd">
+ <h2>聲音與音樂</h2>
+ <p class="note">這些設定只存在這台電腦。</p>
+ <fieldset class="src" style="border:0;padding:0"><legend style="font-weight:600">角色說話</legend>
+  <label><input type="radio" name="voice" value="1"> 開（正常速度）</label>
+  <label><input type="radio" name="voice" value="2"> 開（慢速）</label>
+  <label><input type="radio" name="voice" value="0"> 關</label>
+ </fieldset>
+ <fieldset class="src" style="border:0;padding:0;margin-top:14px"><legend style="font-weight:600">背景音樂</legend>
+  <label><input type="radio" name="bgm" value="1"> 開</label>
+  <label><input type="radio" name="bgm" value="0"> 關</label>
+ </fieldset>
+ <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:14px"><input type="checkbox" id="useSys"> 一律使用電腦內建語音（不用 ElevenLabs）</label>
+ <label for="sysv">電腦內建語音</label>
+ <select id="sysv"><option value="">自動挑選</option></select>
+ <p class="note">名字有「Natural」的聲音比較像真人（標 ★）。沒有 ElevenLabs 時，或 ElevenLabs 暫時不能用時，會用這個聲音。更多英文語音：Windows「設定 → 時間與語言 → 語音 → 新增語音」。</p>
+ <div class="row"><button type="button" id="sysTry">試聽電腦語音</button></div>
+ <div class="msg" id="sm"></div>
 </section>
 
 <section id="gem" role="tabpanel" aria-labelledby="t-gem">
@@ -142,7 +166,7 @@ const msg=(id,t,c='')=>{$(id).textContent=t;$(id).className='msg '+c};
 let S=FW.settings();
 function persist(){FW.saveSettings(S);syncSrc()}
 /* ---------- 分頁 ---------- */
-const TABS=['acct','gem','el','font','io'];
+const TABS=['acct','snd','gem','el','font','io'];
 function showTab(id,focus){if(!TABS.includes(id))id='acct';TABS.forEach(t=>{const on=t===id;$('t-'+t).setAttribute('aria-selected',on);$('t-'+t).tabIndex=on?0:-1;$(t).hidden=!on});
  if(focus)$('t-'+id).focus();if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id)}
 TABS.forEach((t,i)=>{$('t-'+t).addEventListener('click',()=>showTab(t));
@@ -157,6 +181,24 @@ function syncSrc(){const has=!!FW.getCode();
  $('elHostNote').hidden=!(has&&S.elSrc!=='own');document.querySelectorAll('.ownbtn').forEach(b=>b.hidden=FW.elMode(S)!=='own')}
 ['gemSrc','elSrc'].forEach(k=>document.querySelectorAll('input[name='+k+']').forEach(r=>r.addEventListener('change',()=>{S[k]=r.value;persist();msg(k==='gemSrc'?'gm':'em',r.value==='own'?'改用自己的金鑰。':'改用主辦人提供的額度。','ok')})));
 syncSrc();
+/* ---------- 聲音與音樂 ---------- */
+(function(){let G={};try{G=JSON.parse(localStorage.getItem('fernwood-v2'))||{}}catch(e){}
+ const cur=k=>S[k]!=null?S[k]:G[k];
+ const v=cur('voice')==null?1:+cur('voice'),b=cur('bgm')===0?0:1;
+ document.querySelectorAll('input[name=voice]').forEach(r=>{r.checked=+r.value===v});
+ document.querySelectorAll('input[name=bgm]').forEach(r=>{r.checked=+r.value===b});
+ const mark=()=>document.querySelectorAll('#snd .src label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));mark();
+ document.querySelectorAll('input[name=voice],input[name=bgm]').forEach(r=>r.addEventListener('change',()=>{S[r.name]=+r.value;persist();mark();msg('sm','已儲存，回到遊戲就會套用。','ok')}));
+ $('useSys').checked=!!cur('useSys');$('useSys').addEventListener('change',()=>{S.useSys=$('useSys').checked;persist();msg('sm','已儲存。','ok')});
+ const SY=window.speechSynthesis,sel=$('sysv');
+ const score=x=>(/natural|neural|online/i.test(x.name)?4:0)+(/en-US/i.test(x.lang)?2:/en-GB/i.test(x.lang)?1:0);
+ function fill(){if(!SY)return;const vs=SY.getVoices().filter(x=>/^en/i.test(x.lang)).sort((a,b)=>score(b)-score(a));const want=cur('sysv')||'';
+  sel.innerHTML='<option value="">自動挑選</option>'+vs.map(x=>`<option>${x.name.replace(/[<&]/g,'')}</option>`).join('');
+  [...sel.options].forEach((o,i)=>{if(i&&score(vs[i-1])>=4)o.textContent+=' ★ 自然'});sel.value=vs.some(x=>x.name===want)?want:''}
+ if(SY){fill();SY.addEventListener&&SY.addEventListener('voiceschanged',fill)}else{sel.disabled=true;msg('sm','這個瀏覽器沒有內建語音。','bad')}
+ sel.addEventListener('change',()=>{S.sysv=sel.value;persist();msg('sm','已儲存。','ok')});
+ $('sysTry').addEventListener('click',()=>{if(!SY)return;SY.cancel();const u=new SpeechSynthesisUtterance('Hi! This is how I sound. Nice to meet you.');const x=SY.getVoices().find(y=>y.name===sel.value);if(x){u.voice=x;u.lang=x.lang}else u.lang='en-US';SY.speak(u)});
+})();
 /* ---------- Gemini ---------- */
 $('gemKey').value=S.gemKey;
 function fillGemModels(list){const sel=$('gemModel'),cur=S.gemModel;sel.innerHTML='<option value="">自動挑選（速度優先）'+(S.gemAuto?'：目前是 '+S.gemAuto:'')+'</option>';

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>試玩代碼管理 · Fernwood 英語小鎮</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
@@ -90,7 +93,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <button class="pri" type="submit">建立代碼</button>
  </form>
  <div id="nc" class="newcode" role="status" hidden>
-  <div style="flex:1;min-width:260px"><div style="font-size:13px;font-weight:600">新代碼（只會顯示這一次，請現在複製給朋友）</div><b id="ncv"></b><div class="sub" id="ncl"></div></div>
+  <div style="flex:1;min-width:260px"><div style="font-size:13px;font-weight:600">新代碼（只會顯示這一次，請現在複製給朋友）</div><b id="ncv" style="user-select:all"></b><div class="sub" id="ncl"></div></div>
   <button class="pri" id="cp">複製</button>
  </div>
  <div class="msg" id="nm"></div>
@@ -195,7 +198,13 @@ $('cf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submi
  try{const r=await api('create',{label:$('lab').value,daily_calls:+$('dc').value,daily_chars:+$('dch').value});
   $('ncv').textContent=r.code;$('ncl').textContent='給：'+($('lab').value.trim()||'未命名')+'。朋友打開遊戲網址，輸入這組代碼就能玩。';$('nc').hidden=false;msg('nm','');$('lab').value='';loadCodes()}
  catch(er){msg('nm','建立失敗：'+er.message,'bad')}btn.disabled=false});
-$('cp').addEventListener('click',async()=>{const t=$('ncv').textContent;try{await navigator.clipboard.writeText(t);msg('nm','已複製。','ok')}catch(e){msg('nm','沒辦法自動複製，請手動選取代碼複製。','bad')}});
+/* 先用新的剪貼簿介面；瀏覽器不允許時（例如內嵌瀏覽器、沒有權限），改用舊方法；都不行就幫你把代碼選起來 */
+function copyOld(t){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
+function selectCode(){const r=document.createRange();r.selectNodeContents($('ncv'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+$('cp').addEventListener('click',async()=>{const t=$('ncv').textContent;let ok=false;
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+ if(!ok)ok=copyOld(t);
+ if(ok)msg('nm','已複製：'+t,'ok');else{selectCode();msg('nm','這個瀏覽器不讓網頁自動複製。代碼已經幫你選起來了，按 Ctrl+C（Mac 按 ⌘+C）就能複製。','bad')}});
 
 async function loadStats(){try{const s=await api('stats');
   $('sg').textContent=s.gemini.set?'已設定（末四碼 '+s.gemini.tail+'）':'還沒設定';$('sg').className='st '+(s.gemini.set?'ok':'no');
