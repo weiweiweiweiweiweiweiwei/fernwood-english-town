@@ -46,6 +46,7 @@ input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{ou
 .t .mono{font-family:Consolas,monospace}
 .chip{display:inline-block;white-space:nowrap;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:600}
 .chip.on{background:#dcebd9;color:#1f4a2b}.chip.off{background:#ece7e4;color:var(--sub)}
+.ex td{background:#faf6f2;padding:12px 14px}.ex .acts{align-items:flex-end}.ex label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.ex input{font:inherit;width:9em;min-height:38px;padding:4px 8px;border:1px solid var(--ink);border-radius:8px}.ex p{margin:0 0 10px}
 .acts{display:flex;gap:6px;flex-wrap:wrap}.acts button{min-height:38px;padding:4px 10px;font-size:14px}
 #login{max-width:440px;margin:60px auto 0}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -173,7 +174,7 @@ $('su').addEventListener('click',async()=>{const email=$('em').value.trim(),pass
 $('claimGo').addEventListener('click',async()=>{msg('cm','設定中…');try{await api('claim');boot()}catch(e){msg('cm',e.message,'bad')}});
 const signOut=async()=>{await sb.auth.signOut();view('login')};$('out').addEventListener('click',signOut);$('out2').addEventListener('click',signOut);
 
-let CODES=[];
+let CODES=[],PEND=null;/* PEND={id,m:'off'|'edit'}：在該列下方展開確認或編輯（不用 confirm/prompt，內建瀏覽器會擋掉彈出視窗） */
 const when=t=>{if(!t)return '還沒用過';const d=(Date.now()-new Date(t))/1000;if(d<90)return '剛剛';if(d<3600)return Math.round(d/60)+' 分鐘前';if(d<86400)return Math.round(d/3600)+' 小時前';if(d<86400*30)return Math.round(d/86400)+' 天前';return new Date(t).toLocaleDateString('zh-TW')};
 async function loadCodes(){try{CODES=(await api('list')).codes;renderCodes()}catch(e){msg('tm','讀取失敗：'+e.message,'bad')}}
 function renderCodes(){
@@ -188,12 +189,23 @@ function renderCodes(){
   <td class="n">${fmt(c.today.chars)} / ${fmt(c.daily_chars)}</td>
   <td><span class="chip ${c.active?'on':'off'}">${c.active?'使用中':'已停用'}</span></td>
   <td><div class="acts"><button type="button" data-flip="${c.id}" class="${c.active?'warn':''}" aria-label="${c.active?'停用':'恢復'} ${esc(c.label)} 的代碼">${c.active?'停用':'恢復'}</button><button type="button" data-edit="${c.id}" aria-label="修改 ${esc(c.label)} 的上限">改上限</button></div></td>
- </tr>`).join('')}
-$('rows').addEventListener('click',async e=>{const f=e.target.closest('[data-flip]'),ed=e.target.closest('[data-edit]');
- if(f){const c=CODES.find(x=>x.id==f.dataset.flip);if(c.active&&!confirm('要停用「'+c.label+'」的代碼嗎？對方會立刻不能玩。之後可以再按「恢復」。'))return;
-  f.disabled=true;try{await api('update',{id:c.id,active:!c.active});msg('tm',(c.active?'已停用':'已恢復')+'「'+c.label+'」的代碼。','ok');loadCodes()}catch(er){f.disabled=false;msg('tm','失敗：'+er.message,'bad')}}
- if(ed){const c=CODES.find(x=>x.id==ed.dataset.edit);const a=prompt('「'+c.label+'」每天 AI 對話上限（次）',c.daily_calls);if(a==null)return;const b=prompt('「'+c.label+'」每天語音上限（字）',c.daily_chars);if(b==null)return;
-  try{await api('update',{id:c.id,daily_calls:+a,daily_chars:+b});msg('tm','已更新「'+c.label+'」的上限。','ok');loadCodes()}catch(er){msg('tm','失敗：'+er.message,'bad')}}});
+ </tr>${PEND&&PEND.id==c.id?exRow(c):''}`).join('');
+ const f=$('rows').querySelector('.ex input,.ex button.warn');if(f)f.focus()}
+function exRow(c){
+ if(PEND.m==='off')return `<tr class="ex"><td colspan="8"><p>要停用「${esc(c.label)}」的代碼嗎？對方會立刻不能玩，之後可以再按「恢復」。</p><div class="acts"><button type="button" class="warn" data-ok="off">確定停用</button><button type="button" data-cancel>取消</button></div></td></tr>`;
+ return `<tr class="ex"><td colspan="8"><div class="acts"><label>每天 AI 對話上限（次）<input type="number" min="0" step="1" id="eCalls" value="${c.daily_calls}"></label><label>每天語音上限（字）<input type="number" min="0" step="100" id="eChars" value="${c.daily_chars}"></label><button type="button" class="pri" data-ok="edit">儲存</button><button type="button" data-cancel>取消</button></div></td></tr>`}
+$('rows').addEventListener('click',async e=>{const btn=e.target.closest('button');if(!btn)return;
+ if(btn.dataset.flip){const c=CODES.find(x=>x.id==btn.dataset.flip);
+  if(c.active){PEND={id:c.id,m:'off'};renderCodes();return}
+  btn.disabled=true;try{await api('update',{id:c.id,active:true});msg('tm','已恢復「'+c.label+'」的代碼。','ok');loadCodes()}catch(er){btn.disabled=false;msg('tm','失敗：'+er.message,'bad')}return}
+ if(btn.dataset.edit){PEND={id:CODES.find(x=>x.id==btn.dataset.edit).id,m:'edit'};renderCodes();return}
+ if(btn.hasAttribute('data-cancel')){PEND=null;renderCodes();return}
+ if(btn.dataset.ok&&PEND){const c=CODES.find(x=>x.id==PEND.id);btn.disabled=true;
+  try{if(PEND.m==='off'){await api('update',{id:c.id,active:false});msg('tm','已停用「'+c.label+'」的代碼。','ok')}
+   else{const a=Math.round(+$('eCalls').value),b=Math.round(+$('eChars').value);if(!(a>=0&&b>=0)){btn.disabled=false;msg('tm','上限要填 0 以上的數字。','bad');return}
+    await api('update',{id:c.id,daily_calls:a,daily_chars:b});msg('tm','已更新「'+c.label+'」的上限。','ok')}
+   PEND=null;loadCodes()}catch(er){btn.disabled=false;msg('tm','失敗：'+er.message,'bad')}}});
+$('rows').addEventListener('keydown',e=>{if(!PEND)return;if(e.key==='Escape'){PEND=null;renderCodes()}else if(e.key==='Enter'&&e.target.matches('.ex input')){e.preventDefault();$('rows').querySelector('[data-ok]').click()}});
 $('cf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter||$('cf').querySelector('button');btn.disabled=true;msg('nm','建立中…');
  try{const r=await api('create',{label:$('lab').value,daily_calls:+$('dc').value,daily_chars:+$('dch').value});
   $('ncv').textContent=r.code;$('ncl').textContent='給：'+($('lab').value.trim()||'未命名')+'。朋友打開遊戲網址，輸入這組代碼就能玩。';$('nc').hidden=false;msg('nm','');$('lab').value='';loadCodes()}
