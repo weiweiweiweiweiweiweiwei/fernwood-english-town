@@ -135,7 +135,7 @@ async function say(v){stopPreview();const t=text.value.trim();if(!t){topMsg('請
  if(!ttsApi)ttsApi=await window.claude.use('tts');
  mark(v.id);status(v.id,'準備中…');const t0=performance.now();let first=0;
  const off=ttsApi.onState(e=>{if(e.state==='speaking'&&!first){first=performance.now();status(v.id,'等了 '+((first-t0)/1000).toFixed(1)+' 秒開始播')}});
- try{await FW.speakEl(t,{voice:v.id});{const w=(first-t0)/1000;status(v.id,'等了 '+w.toFixed(1)+' 秒開始播。'+(w>1.5?'第一次用某個聲音會比較慢，再按一次才是平常的速度。':''),'ok')}}
+ try{await FW.speakEl(t,{elVoice:v.id});{const w=(first-t0)/1000;status(v.id,'等了 '+w.toFixed(1)+' 秒開始播。'+(w>1.5?'第一次用某個聲音會比較慢，再按一次才是平常的速度。':''),'ok')}}
  catch(e){if(e.code==='viewer_stopped'){status(v.id,'')}
   else if(e.code==='http_401')status(v.id,'金鑰不對或沒有權限，請到設定頁檢查。','bad')
   else if(/^http_(400|404|422)$/.test(e.code))status(v.id,(v.lib?'這個聲音可能還沒加進你的帳號：到 ElevenLabs 的 Voice Library 搜尋「'+v.n+'」，按 Add to my voices 後再試。':'這個聲音不能用。')+(e.message?'（'+e.message+'）':''),'bad')

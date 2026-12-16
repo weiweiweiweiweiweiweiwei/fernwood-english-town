@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .npc span{font-size:14px}
 .vpick{display:flex;flex-direction:column;gap:4px}.vname{font-size:13px;color:#5a4d46;word-break:break-all}
 @media (max-width:560px){.npc{grid-template-columns:1fr auto}.npc span{grid-column:1/-1}}
+.fopt{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;border:2px solid var(--ink);background:#eef2ec;padding:8px 10px;margin:8px 0;cursor:pointer}.fopt input{width:auto;margin:0}.fopt.on{background:#f6e7c8}.fopt .fs{grid-column:2;font-size:19px;line-height:1.4}.fopt .fn{font-size:14px;font-weight:600}
 .sl{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:14px}
 </style>
 <script src="config.js"></script>
@@ -85,6 +86,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <div class="npc" style="margin-top:10px"><span><b>預設聲音</b>（萬一某個角色的聲音不能用，就用這個）</span><div class="vpick" data-npc=""></div><button type="button" data-try="">試聽</button></div>
  <div id="npcs"></div>
  <div class="msg" id="em"></div>
+</section>
+
+<section>
+ <h2>英文字體</h2>
+ <p class="note">像素字體看不清楚的話，可以換成比較好讀的字體。中文字不受影響。</p>
+ <div id="fonts" role="radiogroup" aria-label="英文字體"></div>
+ <div class="msg" id="fm"></div>
 </section>
 
 <section>
@@ -205,6 +213,12 @@ $('expGo').addEventListener('click',async()=>{if(!sb){msg('im','這個網站還�
   const out={format:'fernwood-save',version:1,exported_at:new Date().toISOString(),life:a.data?a.data.data:null,chats:all};
   const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=url;l.download='fernwood-save-'+new Date().toISOString().slice(0,10)+'.json';l.click();
   msg('im','已下載（'+all.length+' 段聊天紀錄）。','ok')}catch(e){msg('im','匯出失敗：'+(e.message||e),'bad')}});
+
+/* 英文字體 */
+(function(){const box=$('fonts');const SAMPLE='Hello! How was your day at school? I ate a big egg.';
+ Object.entries(FW.FONTS).forEach(([k,f])=>FW.loadFont(k));
+ box.innerHTML=Object.entries(FW.FONTS).map(([k,f])=>`<label class="fopt${(S.font||'pixel')===k?' on':''}"><input type="radio" name="font" value="${k}"${(S.font||'pixel')===k?' checked':''}><span class="fn">${f.n}</span><span class="fs" style="font-family:${f.css.replace(/"/g,"'")},'Noto Sans TC',sans-serif">${SAMPLE}</span></label>`).join('');
+ box.addEventListener('change',e=>{const k=e.target.value;S.font=k;persist();FW.applyFont(k);box.querySelectorAll('.fopt').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));msg('fm','已換成「'+FW.FONTS[k].n.split('：')[0]+'」，遊戲裡也會一起換。','ok')})})();
 </script>
 </body>
 </html>

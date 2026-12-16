@@ -9,7 +9,7 @@ const NPCS=[['mom','媽媽 Mom'],['okafor','隔壁鄰居 Mr. Okafor'],['jamie','
 const DEF_VOICES={mom:'EXAVITQu4vr4xnSDxMaL',okafor:'nPczCjzI2devNBz1zQrb',jamie:'TX3LPaxmHKxFdv7VOQHJ',rivera:'cgSgspJ2msm6clMCkdW9',grant:'cjVigY5qzO86Huf0OWal',milo:'bIHbv24MWmeRgasZH58o'};
 const DEF_VOICE='cgSgspJ2msm6clMCkdW9';
 const VOICE_NAMES={EXAVITQu4vr4xnSDxMaL:'Sarah（女，溫暖安心）',nPczCjzI2devNBz1zQrb:'Brian（男，低沉溫和）',TX3LPaxmHKxFdv7VOQHJ:'Liam（男，年輕有活力）',cgSgspJ2msm6clMCkdW9:'Jessica（女，年輕明亮）',cjVigY5qzO86Huf0OWal:'Eric（男，沉穩可靠）',bIHbv24MWmeRgasZH58o:'Will（男，輕鬆隨和）'};
-const DEF={gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0};
+const DEF={gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0,font:'pixel'};
 function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});return Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)})}
 function saveSettings(s){localStorage.setItem(SKEY,JSON.stringify(s))}
 const hasGemini=()=>!!settings().gemKey;
@@ -91,7 +91,7 @@ function stopCur(reason){if(!cur)return;const c=cur;cur=null;try{c.ac.abort()}ca
  const err={code:reason||'viewer_stopped'};c.reject(err);setState('idle',reason||'viewer_stopped')}
 const warmAt={};
 function speakEl(text,o={}){
- const s=settings();const vid=o.voice||voiceFor(s,o.npc);
+ const s=settings();const vid=o.elVoice||voiceFor(s,o.npc);
  stopCur('viewer_stopped');
  if(!s.elKey)return Promise.reject({code:'not_granted',message:'沒有 ElevenLabs 金鑰'});
  if(!vid)return Promise.reject({code:'no_voice',message:'這個角色還沒設定聲音 ID'});
@@ -145,6 +145,17 @@ window.claude={use(name){
   case 'db':return Promise.resolve(sb?db:null);
   case 'user':return Promise.resolve(sb?user:null);
   default:return Promise.resolve(null)}}};
-window.FW={NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,warm,warmAll,sb,uid,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
+/* ---------- 英文字體（中文一律用 Noto Sans TC） ---------- */
+const FONTS={
+ pixel:{n:'像素字體（原本的）',css:'"Pixelify Sans"',g:''},
+ andika:{n:'Andika：專為初學閱讀設計，a、g 都是課本寫法',css:'"Andika"',g:'Andika:wght@400;700'},
+ atkinson:{n:'Atkinson Hyperlegible：每個字母都很好分辨',css:'"Atkinson Hyperlegible"',g:'Atkinson+Hyperlegible:wght@400;700'},
+ lexend:{n:'Lexend：字距寬，讀起來輕鬆',css:'"Lexend"',g:'Lexend:wght@400;600'},
+ nunito:{n:'Nunito：圓潤可愛',css:'"Nunito"',g:'Nunito:wght@400;700'},
+ system:{n:'電腦內建字體',css:'system-ui,"Segoe UI",Arial',g:''}};
+function loadFont(k){const f=FONTS[k];if(!f||!f.g||document.getElementById('fwfont-'+k))return;const l=document.createElement('link');l.id='fwfont-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.g+'&display=swap';document.head.appendChild(l)}
+function applyFont(k){k=FONTS[k]?k:'pixel';loadFont(k);if(k==='pixel')document.documentElement.style.removeProperty('--f');else document.documentElement.style.setProperty('--f',FONTS[k].css+',"Noto Sans TC",system-ui,sans-serif')}
+applyFont(settings().font);
+window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,warm,warmAll,sb,uid,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
 if(hasEleven())setTimeout(warmAll,1500);
 })();
