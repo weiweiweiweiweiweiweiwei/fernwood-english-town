@@ -39,7 +39,8 @@ button:disabled{opacity:.5;cursor:default}
 #place{position:absolute;left:12px;top:10px;font-size:14px;background:var(--lite);border:2px solid var(--ink);padding:2px 8px;pointer-events:none}
 #prompt{position:absolute;transform:translate(-50%,-100%);background:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:15px;text-align:center;max-width:min(320px,92vw)}
 #prompt::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
-#prompt .yn{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#prompt .yn,#say .yn{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#say{position:absolute;transform:translate(-50%,-100%);background:#fffaf0;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:15px;text-align:center;max-width:min(300px,90vw);z-index:3}
 #prompt .yn button{min-width:64px}
 #prompt small{display:block;font-size:13px;margin-top:2px}
 #prompt button.go{box-shadow:none;border:0;background:none;min-height:36px;padding:2px 4px}
@@ -258,6 +259,7 @@ table.ages tr.off td{opacity:.6}
   <canvas id="cv" aria-label="Fernwood 小鎮遊戲畫面：用方向鍵或點擊地面移動"></canvas>
   <div id="place">Maple Street 楓樹街</div>
   <div id="prompt" hidden></div>
+  <div id="say" hidden aria-live="polite"></div>
   <div id="pad"><button id="pl" aria-label="向左走">←</button><button id="pa">動作</button><button id="pr" aria-label="向右走">→</button></div>
   <section id="dlg" hidden aria-label="對話">
    <div class="dh">
@@ -345,10 +347,10 @@ const stage=()=>S&&S.age>=13?14:10;
 const by=v=>v&&typeof v==='object'&&!Array.isArray(v)&&(10 in v||14 in v)?v[stage()]:v;
 const schoolEn=()=>S.age>=16?'Fernwood High School':S.age>=13?'Fernwood Middle School':'Fernwood Elementary';
 const placeZh=s=>({street:'Maple Street 楓樹街',home:'你的家',tutor:'家教 Nina 的家',store:'Fernwood 雜貨店',cafe:'Little Fern 咖啡店',bank:'Fernwood 銀行',office:'Northwind & Co. 辦公室',school:S&&S.age>=16?'Fernwood 高中':stage()===10?'Fernwood 小學':'Fernwood 國中'})[s];
-const placeEn=s=>({street:'the sidewalk on Maple Street, right outside the player’s house',home:'the kitchen of the player’s family house at 12 Maple Street',tutor:'Nina’s small tutoring room in the cottage next door to the player’s house, with a whiteboard and bookshelves',cafe:'Little Fern Café, a small neighborhood coffee shop',school:`a ${S.age-6}th-grade classroom at ${schoolEn()}, after class`})[s];
+const placeEn=(s,x)=>({street:'the sidewalk on Maple Street, right outside the player’s house',home:x>=600?'the living room of the player’s family house at 12 Maple Street':x>=400?'the kitchen of the player’s family house at 12 Maple Street':'the player’s bedroom in the family house at 12 Maple Street',tutor:'Nina’s small tutoring room in the cottage next door to the player’s house, with a whiteboard and bookshelves',cafe:'Little Fern Café, a small neighborhood coffee shop',school:`a ${S.age-6}th-grade classroom at ${schoolEn()}, ${isOpen('school')&&hm()<15?'during the school day':'after class, with no students around'}`})[s];
 
 const NPC={
- mom:{name:'Mom',zh:'媽媽',scene:'home',x:300,ages:[10,14],voice:'rounded',look:{hair:'long',top:'cardigan'},
+ mom:{name:'Mom',zh:'媽媽',scene:'home',x:480,ages:[10,14],voice:'rounded',look:{hair:'long',top:'cardigan'},
   persona:'Grace Lin, 41, the player’s mom. A nurse who works three 12-hour shifts a week, so some days she is tired. Warm and funny, but strict about homework and bedtime. The player is {age}. She calls the player "sweetie" (until 12) or "kiddo" (13 and older).',
   hello:{10:'Good morning, sweetie! Did you sleep well?',14:'Hey, kiddo. How was your day?'}},
  okafor:{name:'Mr. Okafor',zh:'隔壁鄰居',scene:'street',x:196,ages:[10,14],voice:'buttery',look:{hair:'side',top:'cardigan',acc:'glasses',prop:'can'},
@@ -368,7 +370,19 @@ const NPC={
   hello:{10:'Hey! Wanna see my new dinosaur sticker?',14:'Yo! What’s up?'}},
  nina:{name:'Nina',zh:'家教老師',scene:'tutor',x:250,ages:[10,14],voice:'glassy',look:{hair:'curly',top:'shirt',acc:'glasses'},
   persona:'Nina Hart, 27, a friendly English tutor who lives in the cottage next door to the player and gives lessons there. Patient, encouraging and clear. She lived in Taipei for a year, so she understands some Mandarin, but she always answers in English.',
-  hello:'Hi there! What would you like to ask me today?'}
+  hello:'Hi there! What would you like to ask me today?'},
+ dad:{name:'Dad',zh:'爸爸',scene:'home',x:700,ages:[10,14],voice:'glassy',look:{hair:'short',top:'suit'},
+  persona:'Mark Lin, 44, the player’s dad. An accountant at an office in town. On weekdays he leaves at 7:30 and drives the player’s older sister Emma to school. Calm and patient, loves dad jokes, and cooks big breakfasts on weekends. The player is {age}. He calls the player "buddy".',
+  hello:'Hey, buddy! What’s up?'},
+ sis:{name:'Emma',zh:'姊姊',scene:'home',x:570,ages:[10,14],voice:'airy',look:{10:{hair:'bun',top:'hoodie'},14:{hair:'long',top:'hoodie',skirt:1}},
+  persona:{10:'Emma Lin, {sis}, the player’s older sister, in 7th grade at Fernwood Middle School. A little bossy but caring; loves K-pop, drawing and her phone. Teases the player but always helps in the end. Talks like a {sis}-year-old.',14:'Emma Lin, {sis}, the player’s older sister, in high school. Busy with tests, friends and plans for a part-time job. Teases the player but gives good advice. Talks like a teenager.'},
+  hello:'Oh, hey. What’s up?'},
+ baby:{name:'Lily',zh:'妹妹',scene:'home',x:650,ages:[10,14],voice:'airy',look:{10:{baby:1},14:{kid:true,hair:'pony',top:'dress'}},
+  persona:{10:'Lily Lin, 2, the player’s baby sister. She crawls around the living room and babbles. She only says single words or two-word phrases, like "Ball!", "Up!", "No!", "Mama", "More milk", "Bye-bye". She often repeats the last word she heard and giggles ("hehe") when she is happy. Every reply must be 1 to 4 very simple words.',14:'Lily Lin, {baby}, the player’s little sister, in {babyGrade}. Curious and chatty; asks lots of simple "why" questions and loves learning new English words from the player. Talks like a {baby}-year-old.'},
+  hello:{10:'Hi-hi! Ball!',14:'Hi! Wanna play with me?'}},
+ joe:{name:'Grandpa Joe',zh:'爺爺',scene:'home',x:735,ages:[10,14],voice:'buttery',look:{hair:'gray',top:'shirt',prop:'cane'},
+  persona:'Joe Carter, 72, the player’s grandpa (Mom’s father). A retired mail carrier who lives across town. On days when Mom works a 12-hour hospital shift, he comes over to babysit the youngest, Lily. Tells long stories about the old days, loves crossword puzzles and always has candy in his pocket. Sometimes picks the player up from school.',
+  hello:'Well, look who it is! Come sit with Grandpa.'}
 };
 const lookOf=id=>by(NPC[id].look);
 const playerLook=()=>by({10:{kid:true,hair:'short',top:'hoodie',prop:'bag'},14:{hair:'short',top:'hoodie'}});
@@ -378,7 +392,7 @@ const TASKS=[
  {id:'breakfast',npc:'mom',age:10,title:'跟媽媽說早餐想吃什麼',brief:'告訴媽媽你早餐想吃什麼、想喝什麼，再問她今天誰來接你放學。',
   goal:'Tell Mom what they want to eat and drink for breakfast, then ask who will pick them up after school today.',
   checks:[['c0','說想吃什麼','said what they want to eat','Can I have ___, please?'],['c1','說想喝什麼','said what they want to drink','I want some ___.'],['c2','問今天誰來接你','asked who will pick them up today and heard the answer','Who will ___ me ___ today?']],
-  secret:'Breakfast choices: pancakes, eggs or toast. Drinks: milk or orange juice. Today Grandpa Joe picks the player up at 3:30, because you work late tonight.',money:15},
+  secret:'Breakfast choices: pancakes, eggs or toast. Drinks: milk or orange juice. Today Grandpa Joe picks the player up at 3:30, because you work late tonight.',money:15,when:[0]},
  {id:'playdate',npc:'mom',age:10,title:'問媽媽週六能不能去 Milo 家',brief:'問媽媽週六可不可以去 Milo 家玩，說好幾點去、幾點回來。',
   goal:'Ask Mom if they can go to Milo’s house on Saturday, and agree on when to go and come back.',
   checks:[['c0','提出請求','asked if they can go to Milo’s house on Saturday','Can I ___ to Milo’s ___ on Saturday?'],['c1','說好幾點去、幾點回來','said what time they will go and come back','I will go at ___ and come ___ at ___.'],['c2','答應媽媽的條件','agreed to Mom’s condition','OK, I will ___ first.']],
@@ -438,7 +452,56 @@ const TASKS=[
  {id:'wrong',npc:'jamie',age:14,title:'飲料做錯了，委婉反映',brief:'你點的是冰紅茶，拿到的卻是熱紅茶。委婉地告訴 Jamie，請她重做。',open:'Here you go, one hot tea! Enjoy!',
   goal:'Politely tell Jamie they got hot tea instead of the iced tea they ordered, and ask for a new one.',
   checks:[['c0','委婉地指出問題','politely pointed out the problem','Sorry, I think ___ is ___.'],['c1','說明原本點的是什麼','said what they originally ordered','I ordered an ___ ___.'],['c2','接受重做或補償','accepted the remake or the offer','That’s ___, thank you!']],
-  secret:'A new barista mixed up the orders. You apologize, make a new iced tea right away and offer a free cookie.',money:25}
+  secret:'A new barista mixed up the orders. You apologize, make a new iced tea right away and offer a free cookie.',money:25},
+ /* 第二批：新家人（when = 適合的時段：0 早上 1 中午 2 下午 3 傍晚 4 晚上 5 深夜；we = 只在週末） */
+ {id:'pancake',npc:'dad',age:10,title:'跟爸爸一起做鬆餅',brief:'週末早上爸爸要做鬆餅。問他要準備哪些材料、你可以幫忙做什麼，再說你想加什麼配料。',when:[0,1],we:1,
+  goal:'Help Dad make weekend pancakes: ask what ingredients they need, offer to help with one step, and say what topping they want.',
+  checks:[['c0','問要準備什麼材料','asked what ingredients they need','What do we ___ for the ___?'],['c1','說你可以幫忙做什麼','offered to help with a specific step','Can I ___ the ___?'],['c2','說想加什麼配料','said what topping they want','I want ___ on my ___.']],
+  secret:'You need flour, eggs, milk and a little sugar. The player can crack the eggs or mix the batter. Toppings: blueberries, bananas or maple syrup.',money:15},
+ {id:'bike',npc:'dad',age:10,title:'請爸爸幫忙修腳踏車',brief:'你的腳踏車鏈條掉了。跟爸爸說哪裡壞了，問他什麼時候有空幫你修。',
+  goal:'Tell Dad what is wrong with their bike and ask when he can help fix it, then agree on a time.',
+  checks:[['c0','說哪裡壞了','described what is wrong with the bike','My bike’s ___ fell ___.'],['c1','問他什麼時候有空','asked when he is free to help','When can you ___ me?'],['c2','約好時間','agreed on a time','Can we do it ___ ___?']],
+  secret:'You can fix it tonight after dinner if it is quick, or on Saturday morning. The player needs to bring the bike to the garage first.',money:15},
+ {id:'earbuds',npc:'sis',age:10,title:'跟姊姊借耳機',brief:'你想用姊姊的耳機聽音樂。有禮貌地問她可不可以借、要借多久，答應她會好好保管。',
+  goal:'Politely ask older sister Emma to borrow her earbuds, say how long they need them, and promise to take care of them.',
+  checks:[['c0','有禮貌地問能不能借','politely asked to borrow the earbuds','Can I ___ your ___, please?'],['c1','說要借多久','said how long they need them','I only need them ___ ___.'],['c2','答應會好好保管','promised to take care of them','I promise I will ___ ___.']],
+  secret:'You will lend them only until dinner time, and the player must not lose the case. You need them for your bus ride tomorrow.',money:15},
+ {id:'math',npc:'sis',age:10,title:'請姊姊教你數學',brief:'你的數學作業有一題不會。請姊姊幫忙，說是哪一題、哪裡卡住，最後謝謝她。',when:[2,3,4],
+  goal:'Ask older sister Emma for help with a math homework problem, explain which part is hard, and thank her.',
+  checks:[['c0','請她幫忙','asked for help','Can you ___ me with ___?'],['c1','說哪裡卡住','explained which problem or what part is hard','I don’t ___ how to ___.'],['c2','謝謝她','thanked her','Thanks so much for ___!']],
+  secret:'You are busy, but you will help for 10 minutes. It is a word problem about fractions, and you explain it with pizza slices.',money:20},
+ {id:'babywords',npc:'baby',age:10,title:'陪妹妹玩，教她說單字',brief:'妹妹在地毯上爬來爬去。陪她玩積木和球，教她說一個英文單字（例如顏色或玩具名稱），她說對了就稱讚她。',
+  goal:'Play with baby sister Lily: name a toy or color for her, get her to repeat a word, and praise her.',
+  checks:[['c0','說出玩具或顏色','named a toy or a color for her','This is a ___ ___.'],['c1','讓她跟著說','got her to repeat a word','Can you say “___”?'],['c2','稱讚她','praised her','Good ___! You ___ it!']],
+  secret:'You love the red ball and the blocks. You can say "ball", "red", "up" and "more". You repeat a word if the player says it slowly, and you giggle when praised.',money:15},
+ {id:'olddays',npc:'joe',age:10,title:'聽爺爺講以前的事',brief:'爺爺來家裡幫忙照顧妹妹。問他小時候是什麼樣子，再問一個問題，最後也說一件你最近做的事。',
+  goal:'Ask Grandpa Joe what life was like when he was a kid, ask a follow-up question, and share something they did recently.',
+  checks:[['c0','問他小時候的事','asked about his childhood','What did you ___ when you were ___?'],['c1','追問一個問題','asked a follow-up question about his story','Did you ___ ___?'],['c2','說你最近做的事','shared something they did recently','Last ___, I ___.']],
+  secret:'When you were 10 you delivered newspapers on a bike for 2 dollars a week. Once you fell into a pond while chasing a dog. You love hearing about the player’s school.',money:20},
+ {id:'allowance',npc:'dad',age:14,title:'跟爸爸談零用錢',brief:'你想每週多一點零用錢。說明原因、提議金額，並說你願意多做什麼家事。',
+  goal:'Ask Dad for a bigger weekly allowance: give a reason, suggest an amount, and offer to do an extra chore.',
+  checks:[['c0','說明原因','asked for more allowance and gave a reason','I’d like a bit more ___ because ___.'],['c1','提議金額','suggested an amount','How about ___ dollars a ___?'],['c2','答應多做家事','offered to do an extra chore in return','I could ___ the ___ every ___.']],
+  secret:'Their allowance is 10 dollars a week. You can go up to 15 if they do the dishes three nights a week. You want them to save part of it.',money:25},
+ {id:'ride',npc:'dad',age:14,title:'請爸爸週六載你去練球',brief:'週六早上你要去球場練球。問爸爸能不能載你去、幾點出發，練完要不要來接。',
+  goal:'Ask Dad for a ride to practice on Saturday morning, agree on when to leave, and arrange how to get home.',
+  checks:[['c0','請他載你','asked for a ride','Could you ___ me to ___?'],['c1','約好出發時間','agreed on what time to leave','Can we leave at ___?'],['c2','說好怎麼回家','arranged how to get home afterwards','Can you ___ me ___ after?']],
+  secret:'On Saturday you can drive them at 8:30, but you have a meeting until 11:30. Pickup is at 12:00, or they can take the bus home.',money:20},
+ {id:'highschool',npc:'sis',age:14,title:'問姊姊高中生活',brief:'姊姊已經上高中了。問她高中跟國中有什麼不一樣、最難的是什麼，再請她給你一個建議。',
+  goal:'Ask older sister Emma how high school is different from middle school, what is hardest, and ask for one piece of advice.',
+  checks:[['c0','問有什麼不一樣','asked how high school is different (comparing)','Is high school ___ than ___ school?'],['c1','問最難的是什麼','asked what is the hardest part','What’s the ___ part?'],['c2','請她給建議並回應','asked for advice and responded to it','What should I ___ before ___?']],
+  secret:'High school has more homework and harder tests, but more freedom: you choose clubs and some classes. The hardest class is chemistry. Advice: start projects early and join a club.',money:25},
+ {id:'bathroom',npc:'sis',age:14,title:'跟姊姊協調早上用浴室',brief:'早上你們都要用浴室。跟姊姊說明問題、提出時間表，兩個人說好。',
+  goal:'Work out a morning bathroom schedule with older sister Emma: explain the problem, propose times, and reach an agreement.',
+  checks:[['c0','說明問題','explained the problem','We both need the ___ at ___.'],['c1','提出時間表','proposed a schedule with times','What if I use it from ___ to ___?'],['c2','兩個人說好','reached an agreement','OK, so you ___ and I ___.']],
+  secret:'You need the bathroom from 6:40 to 7:00 because your bus is at 7:20. You are OK if the player goes first at 6:20, as long as they take only 15 minutes.',money:25},
+ {id:'story',npc:'baby',age:14,title:'念故事書給妹妹聽',brief:'妹妹想聽故事。問她想聽哪一本，說一段故事給她聽，再問她最喜歡哪個角色、為什麼。',when:[3,4,5],
+  goal:'Read a story to little sister Lily: ask which book she wants, tell part of the story, and ask who her favorite character is and why.',
+  checks:[['c0','問她想聽哪一本','asked which book she wants','Which ___ do you want?'],['c1','說一段故事','told part of the story','Once upon a time, there ___ a ___.'],['c2','問最喜歡哪個角色和原因','asked her favorite character and why','Who do you like ___? Why?']],
+  secret:'You want the book about a lost puppy named Biscuit who finds his way home. Your favorite character is the old owl, because he is kind.',money:20},
+ {id:'photos',npc:'joe',age:14,title:'教爺爺用手機傳照片',brief:'爺爺想把妹妹的照片傳給住在國外的老朋友。一步一步教他怎麼做，最後確認他會了。',
+  goal:'Teach Grandpa Joe step by step how to send a photo on his phone, and check that he understood.',
+  checks:[['c0','問他想做什麼','asked what he wants to do','What do you want to ___?'],['c1','一步一步教','gave step-by-step instructions (first, then, after that)','First, tap ___. Then ___.'],['c2','確認他會了','checked that he understood','Can you ___ it now?']],
+  secret:'You have a new smartphone. You want to send a photo of Lily to your old friend Walter in Canada. The share button confuses you.',money:25}
 ];
 /* 每一歲 3 個單元：t 主題, s 情境, n 文法節點, v 主題單字（空白分隔），w 期中考寫作題 */
 const UNITS={
@@ -638,7 +701,8 @@ function migrate(){
  for(const k of['tc','vu'])if(!S[k]||typeof S[k]!=='object')S[k]={};
  S.pv=3;
 }
-S=loadLocal();migrate();
+function migrate4(){if((S.pv||0)>=4)return;S.seen=S.seen||{};S.hrs=Array.isArray(S.hrs)?S.hrs:Array(24).fill(0);S.gr=S.gr||{};S.pv=4}
+S=loadLocal();migrate();migrate4();
 /* 語音、音樂是這台電腦的偏好，在設定頁調整（存在 fw-settings），不跟著雲端存檔走 */
 function applyPrefs(){const d=window.FW?FW.settings():{};if(d.voice!=null)S.voice=d.voice;if(d.bgm!=null)S.bgm=d.bgm;if(d.useSys!=null)S.useSys=d.useSys;if(d.sysv!=null)S.sysv=d.sysv}
 function setPref(k,v){S[k]=v;if(window.FW){const d=FW.settings();d[k]=v;FW.saveSettings(d)}}
@@ -682,6 +746,7 @@ function drawChar(L,x,y,f,fr,ex){
  if(L.skirt){const sy=ty+tb-3;P(bx-1,sy,bw+2,3,C.bg);P(bx-1,sy,bw+2,3,'d2');P(bx-1,sy+2,bw+2,1);P(bx-1,sy,1,3);P(bx+bw,sy,1,3)}
  if(L.prop==='can'){P(bx+bw+1,ty+5,4,3,C.bg);P(bx+bw+1,ty+5,4,1);P(bx+bw+1,ty+7,4,1);P(bx+bw+4,ty+5,1,3);P(bx+bw+5,ty+4,2,1)}
  if(L.prop==='bag')P(bx-3,ty+1,3,5);
+ if(L.prop==='cane'){P(bx+bw+2,ty+3,1,bh+lh-3);P(bx+bw+1,ty+3,2,1)}
  const hx=-(hw>>1),ht=ty-hh+1;
  P(hx+1,ht+1,hw-2,hh-2,C.bg);P(hx+2,ht,hw-4,hh,C.bg);
  P(hx+2,ht,hw-4,1);P(hx+2,ht+hh-1,hw-4,1);P(hx,ht+2,1,hh-4);P(hx+hw-1,ht+2,1,hh-4);
@@ -695,6 +760,7 @@ function drawChar(L,x,y,f,fr,ex){
  if(hs==='bob'){P(hx+1,ht,hw-2,3,D);P(hx,ht+1,2,hh-3,D);P(hx+hw-2,ht+1,2,3,D)}
  if(hs==='cap'){P(hx+1,ht-1,hw-2,4,D);P(hx+hw-2,ht+2,4,1,D)}
  if(hs==='side'){P(hx,ht+3,2,4,D);P(hx+3,ht,4,1,D)}
+ if(hs==='gray'){P(hx+2,ht,hw-4,2,'d2');P(hx+1,ht+1,hw-2,2,'d2');P(hx,ht+2,2,3,'d2')}
  const ey=ht+(k?4:5),fe=hx+hw-3,be=hx+hw-6,my=ey+3;
  if(ex==='b'){P(be,ey+1,1,1);P(fe,ey+1,1,1)}
  else if(ex==='h'){for(const e of[be,fe]){P(e,ey,1,1);P(e-1,ey+1,1,1);P(e+1,ey+1,1,1)}}
@@ -705,6 +771,15 @@ function drawChar(L,x,y,f,fr,ex){
  else P(be+1,my,2,1);
  if(L.cute){P(fe+1,ey-1,1,1);P(be-1,ey-1,1,1);P(fe,ey+2,2,1,'d2');P(be-2,ey+2,2,1,'d2')}
  if(L.acc==='glasses'){for(const e of[be,fe]){P(e-1,ey-1,3,1);P(e-1,ey+2,3,1)}}
+}
+/* 會爬的妹妹（10 歲那一階） */
+function drawBaby(x,y,f,t,ex){
+ x=Math.round(x);const P=(dx,dy,w,h,c=C.ink)=>R(f>0?x+dx:x-dx-w+1,y+dy,w,h,c);
+ const st=reduce?0:Math.floor(t/260)%2;
+ P(-6,-7,10,5,C.bg);P(-6,-7,10,1);P(-6,-3,10,1);P(-6,-7,1,5);P(3,-7,1,5);P(-4,-5,3,1);
+ P(-5,-2,2,2-st);P(-1,-2,2,1+st);P(1,-2,2,2-st);P(-4,-2,1,2);
+ P(3,-12,8,7,C.bg);P(4,-12,6,1);P(4,-6,6,1);P(3,-11,1,5);P(10,-11,1,5);P(5,-13,3,1);P(6,-14,1,1);
+ if(ex==='b')P(8,-9,1,1);else P(8,-10,1,2);P(7,-7,2,1);
 }
 function bubble(x,y,ch){box(x-3,y,7,9,C.lite);txt(ch,x-1,y+2);R(x,y+9,1,2)}
 
@@ -820,6 +895,19 @@ function drawHome(w){
  if(owns('art')){box(204,72,42,30,C.bg);box(207,75,36,24,C.lite);line(208,96,220,82);line(220,82,228,90);line(228,90,234,84);line(234,84,242,96)}
  if(owns('chair')){box(280,110,30,22,C.bg);box(274,118,8,28,C.bg);box(308,118,8,28,C.bg);R(280,130,30,3);dith(281,111,28,18,4);R(276,146,2,4);R(312,146,2,4)}
  if(owns('record')){box(344,56,26,10,C.bg);R(346,54,18,2);R(366,50,1,6);R(360,49,6,1)}
+ /* 門框：臥室｜廚房｜客廳 */
+ for(const wx of[400,596]){box(wx,56,6,94,C.bg);dith(wx+1,57,4,92,4)}
+ /* 廚房 */
+ box(414,82,26,68,C.bg);R(414,108,26,1);R(436,90,2,10);R(436,114,2,12);
+ box(448,70,96,22,C.bg);for(const cx of[472,496,520])R(cx,70,1,22);R(466,80,2,3);R(490,80,2,3);R(514,80,2,3);R(538,80,2,3);
+ R(446,116,100,3);box(448,119,96,31,C.bg);for(const cx of[480,512])R(cx,119,1,31);dith(449,120,30,29,4);
+ box(452,111,14,5,C.bg);box(470,111,14,5,C.bg);R(458,108,2,3);
+ R(552,126,40,3);R(554,129,2,21);R(588,129,2,21);box(560,118,10,8,C.bg);box(576,121,8,5,C.lite);
+ /* 客廳 */
+ box(612,90,34,26,C.lite);R(613,91,32,24);box(615,94,28,18,C.lite);dith(616,95,26,16,2);R(624,116,10,2);box(608,118,42,32,C.bg);R(608,130,42,1);
+ box(620,146,58,4,C.bg);dith(621,147,56,2,4);
+ box(684,104,70,14,C.bg);dith(685,105,68,12,4);box(680,118,78,20,C.bg);box(678,110,8,28,C.bg);box(752,110,8,28,C.bg);R(682,138,2,12);R(754,138,2,12);R(716,118,1,20);
+ box(700,60,26,30,C.bg);box(703,63,20,24,C.lite);blob(713,76,6,6,2);
 }
 const CAT=['....#.#....','....###....','....###....','...####....','..######...','..######...','..#######..','..######...'];
 function drawCat(x,y,t){for(let j=0;j<CAT.length;j++)for(let i=0;i<11;i++)if(CAT[j][i]==='#')R(x+i,y-8+j,1,1);const up=Math.floor(t/600)%2;R(x+8,y-3,1,1);R(x+9,y-4-up,1,2)}
@@ -877,7 +965,7 @@ function drawTutor(w){
 }
 const SC={
  street:{w:1580,bg:drawStreet,items:[{t:'door',x:82,to:'home',zh:'回家'},{t:'door',x:277,to:'tutor',zh:'進入家教 Nina 的家'},{t:'door',x:463,to:'cafe',zh:'進入咖啡店'},{t:'door',x:665,to:'bank',zh:'銀行',need:18,why:'開戶、存打工的薪水'},{t:'door',x:870,to:'office',zh:'公司',need:22,why:'上班、跟主管溝通'},{t:'door',x:1111,to:'store',zh:'進入雜貨店（買道具和家具）'},{t:'door',x:1280,to:'school',zh:'進入學校'},{t:'bus',x:1506,zh:'公車站：出差'}],npcs:['okafor']},
- home:{w:400,bg:drawHome,items:[{t:'exit',x:21,zh:'回到街上'},{t:'sleep',x:226,zh:'床'},{t:'book',x:360,zh:'翻翻我的面板'}],npcs:['mom']},
+ home:{w:760,bg:drawHome,items:[{t:'exit',x:21,zh:'回到街上'},{t:'sleep',x:226,zh:'床'},{t:'book',x:360,zh:'翻翻我的面板'}],npcs:['mom']},
  tutor:{w:360,bg:drawTutor,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['nina']},
  store:{w:360,bg:drawStore,items:[{t:'exit',x:21,zh:'回到街上'},{t:'shop',x:262,zh:'在櫃台買道具和家具'}],npcs:[]},
  cafe:{w:360,bg:drawCafe,fg:cafeFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['jamie']},
@@ -885,21 +973,66 @@ const SC={
  office:{w:380,bg:drawOffice,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
  school:{w:380,bg:drawSchool,items:[{t:'exit',x:21,zh:'回到街上'},{t:'exam',x:92,zh:'考試布告欄'}],npcs:['rivera','grant','milo']}
 };
-/* ---------- time of day: 0 白天, 1 傍晚 (tasks done), 2 晚上 ---------- */
-/* 天色之後會跟著真實時間；現在一直是白天 */
-function phase(){return 0}
-const PHZH=['','傍晚','晚上'];
-const isOpen=(sc,ph=phase())=>sc==='school'?ph<1:sc==='cafe'?ph<2:true;
-const npcHere=(id,ph=phase())=>isOpen(NPC[id].scene,ph)&&!(id==='okafor'&&ph>=2);
-const npcsIn=s=>s.npcs.filter(id=>NPC[id].ages.includes(stage())&&npcHere(id));
-let lastPh=null,shade=-1;
-function checkPhase(){
- const ph=phase();if(ph===lastPh)return;const prev=lastPh;lastPh=ph;hud();nearKey='';
- if(prev!==null&&ph>prev){
-  if(ph===1)toast('今天的任務都完成了！天色慢慢暗下來，學校放學了');
-  if(ph===2)toast('天黑了，咖啡店打烊。回家睡覺吧');
- }
- if(!convo&&!EX&&!isOpen(cur,ph)){const from=cur;toast(placeZh(from)+(from==='school'?'放學關門了':'打烊了')+'，你回到街上');go('street')}
+/* ---------- 真實時間：一律用台灣時間 ----------
+   測試用的隱藏開關：網址加 ?at=2026-12-19T22:30 指定台灣時間（時鐘會從那裡繼續走），?at=off 取消 */
+let FAKE=null;
+(()=>{try{const q=new URLSearchParams(location.search).get('at');if(q==='off')sessionStorage.removeItem('fw-at');else if(q)sessionStorage.setItem('fw-at',q);
+ const v=sessionStorage.getItem('fw-at'),m=v&&v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{2})$/);if(m)FAKE={base:Date.UTC(+m[1],m[2]-1,+m[3],+m[4]-8,+m[5]),start:Date.now()}}catch(e){}})();
+const nowMs=()=>FAKE?FAKE.base+(Date.now()-FAKE.start):Date.now();
+function tpe(ms=nowMs()){const d=new Date(ms+8*3600e3);return{h:d.getUTCHours(),mi:d.getUTCMinutes(),wd:d.getUTCDay(),y:d.getUTCFullYear(),mo:d.getUTCMonth()+1,da:d.getUTCDate()}}
+const hm=()=>{const t=tpe();return t.h+t.mi/60};
+/* 遊戲的一天從早上 5 點開始：凌晨 2 點還算前一天 */
+const gday=()=>tpe(nowMs()-5*3600e3);
+const gWeekend=()=>{const w=gday().wd;return w===0||w===6};
+const PER=[['早上','morning'],['中午','midday'],['下午','afternoon'],['傍晚','early evening'],['晚上','evening'],['深夜','late night']];
+function period(){const h=hm();return h<5?5:h<11?0:h<14?1:h<17?2:h<19?3:h<23?4:5}
+const WDZH=['週日','週一','週二','週三','週四','週五','週六'],WDEN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const clockEn=()=>{const t=tpe(),h=t.h%12||12;return h+':'+String(t.mi).padStart(2,'0')+(t.h<12?' a.m.':' p.m.')};
+/* 天色：0 白天、1 黃昏或清晨、2 晚上 */
+function phase(){const h=hm();return h>=19||h<5?2:h>=17||h<6?1:0}
+/* 營業時間；家、家教家全天 */
+const HOURS={school:{o:8,c:17,wd:1},cafe:{o:7,c:21},store:{o:8,c:22},bank:{o:9,c:15.5,wd:1},office:{o:9,c:18,wd:1}};
+const fmtH=h=>Math.floor(h)+':'+String(Math.round(h%1*60)).padStart(2,'0');
+const hoursZh=sc=>{const h=HOURS[sc];return h?fmtH(h.o)+'–'+fmtH(h.c)+(h.wd?'，週末休息':''):'全天'};
+function isOpen(sc){const h=HOURS[sc];if(!h)return true;if(h.wd&&gWeekend())return false;const x=hm();return x>=h.o&&x<h.c}
+/* 媽媽一週上 3 天 12 小時班（7:00–19:30），哪 3 天每週輪替；玩家不用記。
+   只要玩家手上有跟媽媽的任務，她那天就請假在家。 */
+function momShiftDay(){const g=gday(),n=Math.floor(Date.UTC(g.y,g.mo-1,g.da)/864e5),wk=Math.floor((n+3)/7),dow=(n+3)%7;
+ let x=(wk*2654435761)>>>0;const days=[];while(days.length<3){x=(x*1103515245+12345)>>>0;const d=(x>>>8)%7;if(!days.includes(d))days.push(d)}return days.includes(dow)}
+const momLeave=()=>!!openTaskFor('mom');
+const momAtWork=()=>{const h=hm();return momShiftDay()&&!momLeave()&&h>=7&&h<19.5};
+const momTired=()=>{const h=hm();return momShiftDay()&&!momLeave()&&h>=19.5&&h<23};
+const FAMILY=['mom','dad','sis','baby'];
+const lateNow=()=>{const h=hm();return h>=23||h<6.5};
+/* 照作息現在在哪裡；null 表示不在小鎮看得到的地方 */
+function sched(id){
+ const h=hm(),we=gWeekend(),late=lateNow(),st=stage();
+ switch(id){
+  case 'mom':return late||momAtWork()?null:{scene:'home',x:480};
+  case 'dad':return late||(!we&&h>=7.5&&h<18)?null:{scene:'home',x:700};
+  case 'sis':return S.age+3>=19||late||(!we&&h>=7.5&&h<16.5)||(we&&h>=14&&h<17)?null:{scene:'home',x:570};
+  case 'baby':return late||(st===14&&!we&&h>=8&&h<15)?null:{scene:'home',x:650};
+  case 'joe':return !late&&momAtWork()?{scene:'home',x:735}:null;
+  case 'okafor':return h>=7&&h<19?{scene:'street',x:196}:null;
+  case 'jamie':return isOpen('cafe')?{scene:'cafe',x:226}:null;
+  case 'rivera':case 'grant':return isOpen('school')?{scene:'school',x:246}:null;
+  case 'milo':if(!we&&h>=8&&h<15.5)return{scene:'school',x:322};return (!we&&h>=15.5&&h<18.5)||(we&&h>=10&&h<18.5)?{scene:'street',x:1190}:null;
+  case 'nina':return{scene:'tutor',x:250};
+ }return null}
+/* 連續 3 天沒遇到的家人，會在你最常玩的時段出現 */
+function usualHour(){const a=S.hrs||[];let best=-1,bv=29;a.forEach((v,i)=>{if(v>bv){bv=v;best=i}});return best}
+function pulled(id){if(!FAMILY.includes(id))return false;const u=usualHour();if(u<0)return false;const h=tpe().h,dh=Math.min(Math.abs(h-u),24-Math.abs(h-u));return dh<=1&&S.day-((S.seen||{})[id]??S.day)>=3}
+/* 現在實際在哪裡：手上任務需要的人一律找得到（odd 表示照作息本來不在，AI 要自己合理解釋） */
+function loc(id){const n=NPC[id];if(!n||!n.ages.includes(stage()))return null;const s=sched(id);if(s)return s;
+ if(openTaskFor(id)||pulled(id))return{scene:n.scene,x:n.x,odd:1};return null}
+const npcsIn=sc=>Object.keys(NPC).filter(id=>{const l=loc(id);return l&&l.scene===sc});
+/* 打烊的地方，裡面有任務對象或可以考期中考時還是進得去 */
+const examReady=()=>playable()&&S.pg.unit>=3;
+const canEnter=sc=>isOpen(sc)||npcsIn(sc).length>0||(sc==='school'&&examReady());
+let lastPer=null,shade=-1,HERE=[];
+function checkTime(){
+ const p=period();if(p!==lastPer){lastPer=p;hud();nearKey=''}
+ if(!convo&&!EX&&$('#modal').hidden&&cur!=='street'&&!canEnter(cur)){const from=cur;toast(placeZh(from)+'打烊了（營業時間 '+hoursZh(from)+'），你回到街上');go('street')}
 }
 const DOORS={home:82,tutor:277,cafe:463,bank:665,office:870,store:1111,school:1280};
 const LAY={};
@@ -920,16 +1053,19 @@ new ResizeObserver(resize).observe($('#stage'));
 
 const uiBlock=()=>!!convo||!$('#modal').hidden;
 function update(dt){
- checkPhase();
+ checkTime();
  const s=SC[cur];
+ HERE=npcsIn(cur).map(id=>Object.assign({id},loc(id)));
+ if(S.age)for(const h of HERE)if(FAMILY.includes(h.id))(S.seen||(S.seen={}))[h.id]=S.day;
  if(uiBlock()){P.walk=false;return}
  let dir=(keys.r||hold.r?1:0)-(keys.l||hold.l?1:0);
  if(dir)P.tx=null;else if(P.tx!=null){const d=P.tx-P.x;if(Math.abs(d)>1.5)dir=Math.sign(d);else P.tx=null}
  if(dir){P.x=clamp(P.x+dir*72*dt,8,s.w-8);P.f=dir;P.walk=true;P.ft+=dt;if(P.ft>0.12){P.ft=0;P.frame=(P.frame+1)%4}}else{P.walk=false;P.frame=0}
- if(dismissed&&NPC[dismissed]&&Math.abs(NPC[dismissed].x-P.x)>34)dismissed=null;
+ {const dl=dismissed&&HERE.find(h=>h.id===dismissed);if(dismissed&&(!dl||Math.abs(dl.x-P.x)>34))dismissed=null}
  let best=null,bd=99;
  for(const it of s.items){const d=Math.abs(it.x-P.x);if(d<16&&d<bd){bd=d;best=it}}
- for(const id of npcsIn(s)){const n=NPC[id];if(dismissed===id)continue;const d=Math.abs(n.x-P.x);if(d<20&&d<bd){bd=d;best={t:'npc',id,x:n.x}}}
+ for(const h of HERE){if(dismissed===h.id)continue;const d=Math.abs(h.x-P.x);if(d<20&&d<bd){bd=d;best={t:'npc',id:h.id,x:h.x}}}
+ sayCheck();
  near=best;
 }
 function draw(t){
@@ -938,31 +1074,31 @@ function draw(t){
  g=ctx;g.setTransform(1,0,0,1,0,0);R(0,0,W,H,C.bg);g.translate(-camX,0);
  if(cur==='street'){const ci=cloudImg();[[80,24],[480,40],[900,18],[1180,34],[1420,26]].forEach(([bx,by],i)=>{const dx=reduce?0:(t*0.003*(i%2?1:0.7));g.drawImage(ci,Math.round(((bx+dx)%(s.w+60))-30),by)})}
  g.drawImage(layer(cur,'bg'),0,0);
- for(const id of npcsIn(s)){
-  const n=NPC[id],L=lookOf(id);const talking=convo&&convo.id===id;
-  let ex=talking?convo.expr:'n';if(!talking&&!reduce&&((t/1000+n.x*0.013)%4)<0.13)ex='b';
-  drawChar(L,n.x,GY,P.x<n.x?-1:1,0,ex);
-  const top=GY-(L.kid?20:26)-14;
-  if(talking&&convo.expr==='c')bubble(n.x,top,'?');
-  else if(!talking&&(openTaskFor(id)||(id==='nina'&&ninaWants())))bubble(n.x,top+(reduce?0:Math.round(Math.sin(t/300))),'!');
+ for(const h of HERE){
+  const id=h.id,L=lookOf(id);const talking=convo&&convo.id===id;
+  let ex=talking?convo.expr:'n';if(!talking&&!reduce&&((t/1000+h.x*0.013)%4)<0.13)ex='b';
+  if(L.baby)drawBaby(h.x,GY,P.x<h.x?-1:1,t,ex);else drawChar(L,h.x,GY,P.x<h.x?-1:1,0,ex);
+  const top=L.baby?GY-30:GY-(L.kid?20:26)-14;
+  if(talking&&convo.expr==='c')bubble(h.x,top,'?');
+  else if(!talking&&(openTaskFor(id)||(id==='nina'&&ninaWants())))bubble(h.x,top+(reduce?0:Math.round(Math.sin(t/300))),'!');
  }
  if(s.fg)g.drawImage(layer(cur,'fg'),0,0);
  if(cur==='home'&&owns('cat'))drawCat(146,146,t);
- if(cur==='school'&&playable()&&S.pg.unit>=3&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
+ if(cur==='school'&&examReady()&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
  drawChar(playerLook(),P.x,GY,P.f,P.walk?WALK[P.frame]:0,'n');
  drawNight(t);
  g.setTransform(1,0,0,1,0,0);
- placePrompt();
+ placePrompt();placeSay();
 }
 function drawNight(t){
  const ph=phase(),tgt=[0,cur==='street'?0.3:cur==='home'?0.1:0.2,cur==='street'?0.52:cur==='home'?0.2:0.35][ph];
  if(shade<0||reduce)shade=tgt;else shade+=(tgt-shade)*Math.min(1,0.02);
  if(shade<0.01)return;
  g.fillStyle=`rgba(42,33,29,${shade.toFixed(3)})`;g.fillRect(camX-2,0,W+4,H);
+ if(cur==='street')for(const [dx,sc] of[[451,'cafe'],[1099,'store'],[1267,'school']])if(!isOpen(sc)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
  if(cur==='street'&&ph>=1){
   for(const lx of[766,1400]){box(lx-3,92,8,6,C.lite);for(let y=99;y<150;y++){const hw=Math.round((y-99)*0.45);for(let x=lx-hw;x<=lx+1+hw;x++)if(((x+y)&3)===0)R(x,y,1,1,C.lite)}}
   if(ph>=2){for(const [sx,sy] of[[60,14],[150,30],[260,10],[420,22],[560,8],[700,6],[900,28],[1000,12],[1150,20],[1230,9],[1320,24],[1400,11]])if(reduce||((t/700+sx)%5)>0.6)R(sx,sy,1,1,C.lite)}
-  for(const [dx,sc] of[[451,'cafe'],[1267,'school']])if(!isOpen(sc,ph)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
   if(ph>=2){R(105,101,28,22,C.lite);R(118,101,1,22);R(105,111,28,1)}
  }
 }
@@ -972,7 +1108,7 @@ function loop(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;update(dt);draw
 /* ---------- prompt ---------- */
 const pr=$('#prompt');
 function placePrompt(){
- if(!near||uiBlock()){if(!pr.hidden){pr.hidden=true;nearKey=''}return}
+ if(!near||uiBlock()||(SAY&&near.t==='npc'&&near.id===SAY.id)){if(!pr.hidden){pr.hidden=true;nearKey=''}return}
  if(!S.age){const k0='noage|'+(near.t==='npc'?near.id:near.t+near.x);if(k0!==nearKey){nearKey=k0;
    pr.innerHTML=`<div>${near.t==='npc'?'先完成<b>程度測驗</b>，才能和 '+esc(NPC[near.id].name)+' 說話':'先完成<b>程度測驗</b>，才能開始'}</div><div class="yn"><button data-a="yes">開始測驗</button><button data-a="no">等一下</button></div>`;pr.hidden=false}}
  else{
@@ -980,7 +1116,7 @@ function placePrompt(){
  if(key!==nearKey){nearKey=key;
   if(near.t==='npc'){const n=NPC[near.id],tk=openTaskFor(near.id);if(window.FW)FW.warm(near.id);
    pr.innerHTML=`<div>和 <b>${esc(n.name)}</b>（${esc(n.zh)}）說話？</div>${near.id==='nina'&&ninaWants()?'<small>可以上家教補習了</small>':''}<div class="yn"><button data-a="yes">是</button><button data-a="no">否</button></div>`;}
-  else{let lab=near.zh;if(near.need&&S.age<near.need)lab+=`（${near.need} 歲解鎖）`;else if(near.t==='door'&&near.need)lab='進入'+lab;if(near.t==='exam'&&playable())lab+=S.pg.unit>=3?'（可以考期中考了）':`（單元 ${S.pg.unit}/3）`;if(near.t==='door'&&!isOpen(near.to))lab=near.zh.replace('進入','')+(near.to==='school'?'（放學了，明天早上開門）':'（打烊了，明天早上營業）');pr.innerHTML=`<button class="go" data-a="go">↑ ${esc(lab)}</button>`}
+  else{let lab=near.zh;if(near.need&&S.age<near.need)lab+=`（${near.need} 歲解鎖）`;else if(near.t==='door'&&near.need)lab='進入'+lab;if(near.t==='exam'&&playable())lab+=S.pg.unit>=3?'（可以考期中考了）':`（單元 ${S.pg.unit}/3）`;if(near.t==='door'&&!isOpen(near.to)&&!(near.need&&S.age<near.need)){const who=npcsIn(near.to).map(id=>NPC[id].name);lab=canEnter(near.to)?'進入'+near.zh.replace('進入','').replace(/（.*）/,'')+(who.length?'（打烊了，'+who.join('、')+' 還在）':'（打烊了，可以進去考期中考）'):near.zh.replace('進入','').replace(/（.*）/,'')+'（打烊了 · '+hoursZh(near.to)+'）'}pr.innerHTML=`<button class="go" data-a="go">↑ ${esc(lab)}</button>`}
   pr.hidden=false}}
  const st=$('#stage').getBoundingClientRect(),r=cv.getBoundingClientRect();
  let x=(near.x-camX)*scale+(r.left-st.left);x=clamp(x,pr.offsetWidth/2+6,st.width-pr.offsetWidth/2-6);
@@ -992,7 +1128,7 @@ function act(){
  if(!S.age){resumePlacement();return}
  const n=near;
  if(n.t==='npc'){const tk=openTaskFor(n.id);if(n.id==='nina')tutorMenu();else if(tk&&TASK[tk.tid].kind==='mid'&&!tk.prep)midPrep(tk);else openTalk(n.id)}
- else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!isOpen(n.to))toast(n.to==='school'?'學校已經放學了，明天早上再來':'咖啡店打烊了，明天早上再來');else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。每一歲完成 3 個單元、通過學校的期中考，就會長大一歲。</p>`);else go(n.to)}
+ else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!canEnter(n.to))toast(placeZh(n.to)+'打烊了，營業時間 '+hoursZh(n.to));else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。每一歲完成 3 個單元、通過學校的期中考，就會長大一歲。</p>`);else go(n.to)}
  else if(n.t==='exit')go('street');
  else if(n.t==='shop')openShop();
  else if(n.t==='sleep')askSleep();
@@ -1030,6 +1166,7 @@ function pickOne(cur){
  const have=new Set(cur.map(x=>x.tid)),npcs=new Set(cur.filter(x=>x.st!=='skip').map(x=>TASK[x.tid].npc)),a=stage();
  let pool=TASKS.filter(t=>t.age===a&&!have.has(t.id)&&!(S.hist||[]).includes(t.id));
  if(!pool.length)pool=TASKS.filter(t=>t.age===a&&!have.has(t.id));
+ const fit=pool.filter(t=>(!t.when||t.when.includes(period()))&&(!t.we||gWeekend())&&NPC[t.npc].ages.includes(a)&&sched(t.npc));if(fit.length)pool=fit;
  const diff=pool.filter(t=>!npcs.has(t.npc));if(diff.length)pool=diff;if(!pool.length)return null;
  const ws=pool.map(t=>1/(1+0.8*(S.skips[t.npc]||0)));let r=Math.random()*ws.reduce((a,b)=>a+b,0);
  for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i]}return pool[pool.length-1];
@@ -1057,7 +1194,7 @@ function renderDrawer(){
   <div class="row"><span>${PL&&PL.mc!=null?'選擇題已完成，接著做簡答':'還沒開始'}</span><button class="pri" data-a="quiz">${PL?'繼續測驗':'開始測驗'}</button></div></div>`;d.hidden=false;return}
  const list=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]),mids=list.filter(t=>TASK[t.tid].kind==='mid'),smalls=list.filter(t=>TASK[t.tid].kind!=='mid');
  const cardOf=tk=>{const t=TASK[tk.tid],n=NPC[t.npc],i=S.tasks.indexOf(tk),isMid=t.kind==='mid';return `<div class="card${isMid?' mid':''}">
-  <div class="wh">${isMid?'中任務 · ':''}${esc(n.name)} · ${esc(placeZh(n.scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
+  <div class="wh">${isMid?'中任務 · ':''}${esc(n.name)} · ${esc(placeZh((loc(t.npc)||n).scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
   <ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}${isMid?`<li class="${(tk.nok||0)>=3?'ok':''}">用對「${esc(nodeNames(midNodes(t)))}」${Math.min(3,tk.nok||0)}/3 次</li>`:''}</ul>
   <div class="row"><span>+$${t.money}</span>${tk.got.length?'<span>進行中</span>':isMid?'':`<button data-a="skip" data-i="${i}">不想做，換一個</button>`}</div></div>`};
  const u=curUnit();
@@ -1079,7 +1216,7 @@ function hud(){
  $('#hr').style.width=agePct()+'%';
  $('#hrt').textContent=!S.age?'先做程度測驗':!playable()?'新單元下一版開放':hudLine();
  $('#hage').classList.toggle('full',playable()&&S.pg.unit>=3);
- $('#hd').textContent='Day '+S.day;$('#place').textContent=placeZh(cur)+' · Day '+S.day;
+ const pz=WDZH[gday().wd]+PER[period()][0];$('#hd').textContent='Day '+S.day+' · '+pz;$('#place').textContent=placeZh(cur)+' · '+pz;
  $('#btc').textContent=S.age?String(S.tasks.filter(t=>t.st==='open').length):'1';
  $('#tfc').textContent=S.inv.frame||0;$('#trc').textContent=S.inv.rehearse||0;
 }
@@ -1260,15 +1397,78 @@ async function initDb(){
  }catch(e){}
 }
 function applyState(){
- if(convo||EX)return;migrate();applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
+ if(convo||EX)return;migrate();migrate4();applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
  if(S.age){refill();checkDay()}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  hud();if(drawerOpen)renderDrawer();if(dictOpen)renderDict();
  if(S.age&&!$('#modal').hidden&&$('#mc').dataset.intro){QZ=null;closeModal()}
 }
 
+/* ---------- 作息與時段：招呼語、AI 用的狀況說明 ---------- */
+const pet=()=>S.age<=12?'sweetie':'kiddo';
+const GREET={
+ mom:{m:'Good morning, {pet}! Did you sleep well?',d:'Hi, {pet}! How’s your day going?',e:'Hi, {pet}. How was your day?',l:'{Pet}? It’s so late! Why are you still up?',x:'Hi, {pet}! I took the day off today, so I’m home.',t:'Hi, {pet}... long day at the hospital. How was yours?'},
+ dad:{m:'Morning, buddy! Want some toast?',d:'Hey, buddy! What are you up to?',e:'Hey, buddy. How was your day?',l:'Hey... you’re up late too, huh? I’m just finishing a work report.',x:'Hey, buddy! I’m working from home today.'},
+ sis:{m:'Ugh, mornings. What do you want?',d:'Oh, hey. What’s up?',e:'Hey. Did you eat my chips again?',l:'Shh! Mom and Dad are asleep. Why are you up?',x:'Hey! I got out of school early today.'},
+ baby:{10:{m:'Hi-hi! Up!',d:'Ball! Ball!',e:'Hehe! Hi!',l:'Mama? ...hi.',x:'Hi-hi!'},14:{m:'Good morning! Can I come with you?',d:'Hi! Wanna play with me?',e:'Can you read me a story?',l:'I can’t sleep... can you stay with me?',x:'Hi! I stayed home today. Wanna play?'}},
+ joe:{m:'Good morning! Grandpa’s here to help today.',d:'Well, look who it is! Come sit with Grandpa.',e:'Hey there! I’m heading home soon.',l:'Can’t sleep either, huh? I’m staying in the guest room tonight.',x:'Surprise! I just dropped by with some fruit.'},
+ okafor:{m:'Good morning, neighbor! Lovely morning, isn’t it?',d:'Hello there! The tomatoes are doing great today.',e:'Evening, neighbor! I was just about to go in.',l:'Oh! You’re up late too? Pepper and I couldn’t sleep.',x:'Hello there! Pepper wanted one more walk.'},
+ jamie:{m:'Good morning! What can I get you to start your day?',d:'Hey there! What can I get you?',e:'Hey! We close soon. What’ll it be?',l:'Oh, hi! We’re closed, but I’m still here doing inventory. What’s up?',x:'Hi! We’re closed, but I’m still cleaning up. What’s up?'},
+ rivera:{m:'Good morning! Ready for class?',d:'Hi! How are you doing today?',e:'Oh, hi! I’m still here grading papers.',l:'Oh my, it’s so late! I’m still finishing report cards. What brings you here?',x:'Oh, hello! I’m just getting the classroom ready.'},
+ grant:{m:'Morning. You’re early. What can I do for you?',d:'Ah, good timing. What can I do for you?',e:'Still here? Me too. Grading lab reports.',l:'At this hour? I’m buried in grading. What do you need?',x:'Oh, hello. I came in to set up next week’s lab.'},
+ milo:{10:{m:'Hey! Morning!',d:'Hey! Wanna see my new dinosaur sticker?',e:'Hey! I have to go home for dinner soon.',l:'Whoa, you’re up too? I forgot my backpack here, so my dad drove me back.',x:'Hey! I came here to practice soccer.'},14:{m:'Yo, morning.',d:'Yo! What’s up?',e:'Hey! I gotta head home soon.',l:'Dude, you’re up too? I left my sketchbook here, so my dad drove me back.',x:'Hey! I came here to shoot some hoops.'}},
+ nina:{m:'Good morning! What would you like to ask me today?',d:'Hi there! What would you like to ask me today?',e:'Good evening! What would you like to work on?',l:'Hi! I’m a night owl, so no problem. What would you like to ask?',x:'Hi there! What would you like to ask me today?'}
+};
+const grp=()=>['m','d','d','e','e','l'][period()];
+function greet(id){const g=by(GREET[id]);if(!g)return by(NPC[id].hello);const L=loc(id)||{};
+ const k=id==='mom'&&momTired()?'t':L.odd?(period()===5?'l':'x'):grp();
+ return (g[k]||g.d).replace(/\{pet\}/g,pet()).replace(/\{Pet\}/g,pet()[0].toUpperCase()+pet().slice(1))}
+function persona(id){const sa=S.age+3,ba=S.age-8;return by(NPC[id].persona).replace(/\{age\}/g,S.age).replace(/\{sis\}/g,sa).replace(/\{baby\}/g,ba).replace(/\{babyGrade\}/g,ba<=5?'kindergarten':ba===6?'1st grade':'2nd grade')}
+/* 照作息本來不在的時候，給 AI 一個合理的理由 */
+function oddWhy(id){const late=period()===5||lateNow(),we=gWeekend(),h=hm();
+ return({
+  mom:late?'You just got up for a glass of water.':momShiftDay()?'Today was supposed to be a hospital work day, but you took the day off to be at home.':'You came home early today.',
+  dad:late?'You are up late finishing a work report at the kitchen table.':!we&&h<18?'You are working from home today.':'You came home early today.',
+  sis:late?'You are up late studying for a test.':!we&&h<16.5?'Your school had a half day today.':'Your plans with friends got cancelled.',
+  baby:stage()===10?'You woke up and crawled out of your crib; Mom or Dad will put you back to bed soon.':late?'You had a bad dream and can’t sleep.':'You stayed home from school today with a little cold, but you feel fine now.',
+  joe:late?'You are staying over tonight in the guest room and could not sleep.':'You dropped by to visit and brought some fruit.',
+  okafor:late?'You could not sleep, so you came out to check on your tomato plants and walk Pepper.':'Pepper wanted one more walk.',
+  jamie:h<7?'You came in early to bake muffins for the morning.':'The café is closed, but you stayed to clean up and do inventory.',
+  rivera:late?'You are working very late at school to finish report cards before the deadline.':we?'You came in on the weekend to get the classroom ready for next week.':'You stayed late at school to grade papers and plan tomorrow’s lesson.',
+  grant:late?'You are working very late at school, buried in grading.':we?'You came in on the weekend to set up next week’s science lab.':'You stayed late at school to grade lab reports.',
+  milo:late?'You forgot your '+(stage()===10?'backpack':'sketchbook')+' at school, so your dad drove you back to get it; he is waiting in the car.':we?'You came to school to practice on the field.':'You stayed after school to practice on the field.'
+ })[id]||'You happen to be here right now.'}
+function whereEn(id){const L=loc(id);if(L)return L.scene==='home'?'is at home':'is at '+({street:'Maple Street',cafe:'the café',school:'school',tutor:'Nina’s place'}[L.scene]||L.scene);
+ const late=lateNow(),we=gWeekend();
+ return({mom:momAtWork()?'is working a 12-hour shift at the hospital (home around 7:30 p.m.)':'is asleep',dad:late?'is asleep':'is at work at his office (home around 6 p.m.)',
+  sis:S.age+3>=19?'lives in her college dorm in another city':late?'is asleep':we?'is out with friends':'is at school (home around 4:30 p.m.)',baby:late?'is asleep':'is at school',joe:'is at his own home across town'})[id]||'is not around'}
+function timeCtx(id){const L=loc(id)||NPC[id];
+ const out=[`Right now it is ${WDEN[tpe().wd]}, ${clockEn()} (${PER[period()][1]}) in Fernwood. The game clock follows the player's real time in Taiwan.${gWeekend()?' It is the weekend.':''}`,
+  `You are in ${placeEn(L.scene,L.x)}.`];
+ if(L.odd)out.push(`Normally you would not be here at this hour. The reason you are: ${oddWhy(id)} If the player seems surprised or asks, explain it briefly and believably, in character. Never say this is a game.`);
+ if(id==='mom'&&momTired())out.push('You worked a 12-hour shift at the hospital today and just got home. You are tired, but still warm.');
+ if(id==='mom'&&momShiftDay()&&momLeave())out.push('Today was a hospital work day, but you took the day off to be at home.');
+ if(period()===5)out.push('It is very late at night and most people are asleep. React to the hour naturally (you may be sleepy, surprised the player is still up, or tell them to get some sleep), but still help with whatever they need.');
+ if(FAMILY.includes(id)||id==='joe')out.push('Where the rest of the family is right now: '+[...FAMILY,'joe'].filter(x=>x!==id&&NPC[x].ages.includes(stage())).map(x=>NPC[x].name+' '+whereEn(x)).join('; ')+'.');
+ return out.join('\n')}
+/* 家人在每個時段第一次見到你時，會主動打招呼：頭上冒泡泡、念出來，按「回應」才開始對話 */
+let SAY=null;
+function sayCheck(){
+ const el=$('#say');
+ if(SAY){const h=HERE.find(x=>x.id===SAY.id);if(!h||uiBlock()||Math.abs(h.x-P.x)>90||performance.now()-SAY.at>12000){SAY=null;el.hidden=true}return}
+ if(!S.age||uiBlock()||EX)return;
+ const key=dayKey()+'|'+grp();
+ for(const h of HERE){if(!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===key)continue;
+  (S.gr||(S.gr={}))[h.id]=key;const line=greet(h.id);SAY={id:h.id,line,x:h.x,at:performance.now()};
+  el.innerHTML=`<div><b>${esc(NPC[h.id].name)}</b>：${esc(line)}</div><div class="yn"><button data-a="reply" class="pri">回應</button><button data-a="skip">走開</button></div>`;el.hidden=false;speak(h.id,line);save();break}
+}
+function placeSay(){const el=$('#say');if(!SAY||el.hidden)return;const h=HERE.find(x=>x.id===SAY.id);if(!h)return;
+ const st=$('#stage').getBoundingClientRect(),r=cv.getBoundingClientRect();let x=(h.x-camX)*scale+(r.left-st.left);x=clamp(x,el.offsetWidth/2+6,st.width-el.offsetWidth/2-6);
+ el.style.left=x+'px';el.style.top=((lookOf(h.id).baby?112:96)*scale+(r.top-st.top))+'px'}
+$('#say').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a||!SAY)return;const s0=SAY;SAY=null;$('#say').hidden=true;if(a==='reply'){stopVoice();openTalk(s0.id,s0.line)}else dismissed=s0.id});
+
 /* ---------- conversation ---------- */
 const log=$('#log'),din=$('#din');
-function drawPortrait(){const pc=$('#pt'),pg=pc.getContext('2d'),prev=g;g=pg;R(0,0,28,36,C.bg);if(convo)drawChar(lookOf(convo.id),14,35,1,0,convo.expr);g=prev}
+function drawPortrait(){const pc=$('#pt'),pg=pc.getContext('2d'),prev=g;g=pg;R(0,0,28,36,C.bg);if(convo){const L=lookOf(convo.id);if(L.baby)drawBaby(10,30,1,0,convo.expr);else drawChar(L,14,35,1,0,convo.expr)}g=prev}
 function renderChecks(){
  const el=$('#dchk'),tk=convo.task;
  if(tk){const t=TASK[tk.tid],mid=t.kind==='mid';el.innerHTML=`<div class="tt">${mid?'中任務':'任務'}：${esc(t.title)}${tk.st==='done'?'（完成）':''}</div><ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}${mid?`<li class="${(tk.nok||0)>=3?'ok':''}">用對「${esc(nodeNames(midNodes(t)))}」${Math.min(3,tk.nok||0)}/3</li>`:''}</ul>`}
@@ -1286,16 +1486,16 @@ function addLine(who,t,cls='',zh=''){
 }
 function sysLine(t){if(convo){const d=document.createElement('div');d.className='ln sys';d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}else toast(t)}
 function card(cls,label,big,small){const h=document.createElement('div');h.className=cls;h.innerHTML='<span></span><b></b><small></small>';h.querySelector('span').textContent=label;h.querySelector('b').textContent=big;h.querySelector('small').textContent=small||'';log.appendChild(h);log.scrollTop=log.scrollHeight;return h}
-function openTalk(id){
- const n=NPC[id],task=openTaskFor(id)||null;
+function openTalk(id,said){
+ const n=NPC[id],task=openTaskFor(id)||null,L=loc(id)||n,td=task&&TASK[task.tid],off=td&&td.when&&!td.when.includes(period());
  convo={id,at:Date.now(),task,lines:[],issues:[],good:[],unclear:0,hints:0,helps:0,expr:'n',busy:false,turns:0,ready:0,inst:task?task.inst:'free-'+id+'-'+S.day,touched:new Set(),mastered:[],completed:false,money:0,await:null,idle:{t:performance.now(),st:0}};
  pr.hidden=true;nearKey='';keys.l=keys.r=hold.l=hold.r=0;P.tx=null;drawerOpen=false;renderDrawer();
- $('#dn').textContent=n.name;$('#dr').textContent=n.zh+' · '+placeZh(n.scene);
+ $('#dn').textContent=n.name;$('#dr').textContent=n.zh+' · '+placeZh(L.scene);
  renderChecks();log.innerHTML='';drawPortrait();$('#tools').classList.remove('glow');
  const past=document.createElement('div');past.id='past';log.appendChild(past);showPast(convo,past,null,true);
  $('#dlg').hidden=false;
- const op=(task&&TASK[task.tid].open)||by(n.hello);
- addLine('npc',op);speak(id,op);
+ const op=said||(td&&td.open&&!L.odd&&!off?td.open:greet(id));
+ addLine('npc',op);if(!said)speak(id,op);SAY=null;$('#say').hidden=true;
  if(!(window.FW&&FW.hasGemini()))sysLine('提示：AI 對話需要 Gemini 金鑰，請點右上角「設定」填入。');
  if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>din.focus(),50);
 }
@@ -1304,8 +1504,9 @@ function buildPrompt(text){
  const n=NPC[convo.id],a=AGES[S.age]||AGES[10],tk=convo.task&&convo.task.st==='open'?convo.task:null,t=tk&&TASK[tk.tid],zh=hasZh(text);
  return `You are the conversation engine of "Fernwood", an English-practice life-sim game. The learner is a Mandarin speaker from Taiwan whose English is fairly weak (about TOEIC 200-500). In the game, their character is ${S.age} years old, and their target level right now is CEFR ${a.cefr}.
 
-You play ${n.name}. ${by(n.persona).replace(/\{age\}/g,S.age)}
-Scene: ${placeEn(n.scene)}. In-game day ${S.day}.
+You play ${n.name}. ${persona(convo.id)}
+${timeCtx(convo.id)}
+In-game day ${S.day}.
 Speak to the player as you would to a ${S.age}-year-old. ${a.style}
 Long-term memory (what you remember about the player from earlier conversations): ${(S.mem[convo.id]||[]).join(' ')||'Nothing special yet.'}
 Use these memories naturally when they fit. If the player asked to be called by a nickname, always call them that.
@@ -1313,6 +1514,7 @@ Use these memories naturally when they fit. If the player asked to be called by 
 ${t&&t.kind==='mid'?`This is a bigger task for the player's current unit. While helping them reach the goal, ask questions that naturally make them use: ${midNodes(t).map(id=>SKM[id][3]).join(', ')}.
 `:curUnit()?`The player is currently studying: ${curUnit().n.map(id=>SKM[id][3]).join(', ')}. When it fits naturally, ask questions that invite them to use it.
 `:''}${t&&t.kind!=='mid'&&S.tc[t.id]?`The player has done this task ${S.tc[t.id]} time(s) before. Make it a little different this time: change one detail of the situation (a different item, time, place or reason), but keep the same goal and checklist.
+`:''}${t&&t.when&&!t.when.includes(period())?`This task was planned for the ${t.when.map(p=>PER[p][1]).join(' or ')}, but it is now ${PER[period()][1]}. Adapt the details naturally to the current time (for example, talk about tomorrow's breakfast).
 `:''}${t?`The player is trying to: ${t.goal}
 Facts only you know (share them when the player asks or when it is natural): ${t.secret}
 Secret checklist (never mention it): ${t.checks.map(c=>c[0]+' = the player '+c[2]).join('; ')}
@@ -1426,6 +1628,7 @@ function buildTutorPrompt(text){
  return `You are ${n.name}, the English tutor in "Fernwood", an English-practice life-sim game. ${n.persona}
 The learner is a Mandarin speaker from Taiwan. Their character is ${S.age} years old; their target level is CEFR ${a.cefr}. ${a.style}
 ${u?`Their current unit: "${u.t}" (${u.n.map(id=>SKM[id][3]).join(', ')}).`:''}
+${timeCtx('nina')}
 Their recent mistakes: ${errs.map(e=>`"${e.s||e.wrong}" → "${e.fix}"`).join('; ')||'none yet'}.
 
 Conversation so far:
@@ -1739,7 +1942,9 @@ function unitDone(){
 function trackVocab(text){const u=curUnit();if(!u||!u.v)return;const set=new Set(u.v.split(' ')),k=ukey(),have=new Set(S.vu[k]||[]);let add=0;
  for(const w of String(text).toLowerCase().replace(/’/g,"'").match(/[a-z']+/g)||[])if(set.has(w)&&!have.has(w)){have.add(w);add++}
  if(add)S.vu[k]=[...have]}
-const dayKey=()=>{const d=new Date(Date.now()-5*3600e3);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const dayKey=()=>{const d=gday();return d.y+'-'+d.mo+'-'+d.da};
+/* 記錄常玩的時段（每分鐘一格），給「連續 3 天沒遇到的家人」用 */
+setInterval(()=>{if(S&&S.age&&document.visibilityState==='visible'){const a=S.hrs||(S.hrs=Array(24).fill(0));a[tpe().h]=Math.min(9999,(a[tpe().h]||0)+1)}},60000);
 function checkDay(){
  if(!S.age)return;const k=dayKey();if(S.dk===k)return;const first=!S.dk;S.dk=k;
  if(!first){S.day++;const dc=document.createElement('div');dc.id='daycard';dc.textContent='Day '+S.day;$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900)}
@@ -1959,7 +2164,9 @@ $('#place').textContent=placeZh(cur);
 hud();resize();requestAnimationFrame(loop);
 if(!S.age)placementIntro();
 initCaps();
-window.fernwood={initCaps,state:()=>S};
+window.fernwood={initCaps,state:()=>S,
+ /* 測試用：檢查作息與時段 */
+ debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur}};
 }
 </script>
 </body>
