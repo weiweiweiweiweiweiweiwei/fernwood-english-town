@@ -104,9 +104,21 @@ Deno.serve(async (req) => {
         daily_calls: intIn(b.daily_calls, 0, 100000, 300),
         daily_chars: intIn(b.daily_chars, 0, 10000000, 20000),
       };
-      const { error } = await sb.from("fw_codes").insert(row);
+      const { data: ins, error } = await sb.from("fw_codes").insert(row).select("id").single();
       if (error) return fail(500, "db", error.message);
-      return json({ code: code.match(/.{4}/g)!.join("-") });
+      return json({ id: ins.id, code: code.match(/.{4}/g)!.join("-") });
+    }
+    if (a === "relink") {
+      /* 換新連結：同一列換一組新代碼，舊代碼立刻失效；存檔、對話、用量都掛在同一個 id 上，所以會保留 */
+      const id = Number(b.id);
+      const c = await cfg();
+      const code = newCode();
+      const { data: up, error } = await sb.from("fw_codes")
+        .update({ code_hash: await sha(c.pepper + ":" + code), tail: code.slice(12) })
+        .eq("id", id).select("id").maybeSingle();
+      if (error) return fail(500, "db", error.message);
+      if (!up) return fail(404, "not_found", "找不到這組代碼");
+      return json({ id, code: code.match(/.{4}/g)!.join("-") });
     }
     if (a === "update") {
       const p: Record<string, unknown> = {};

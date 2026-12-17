@@ -13,7 +13,7 @@
 <script src="config.js"></script>
 <script src="platform.js"></script>
 <script src="events.js"></script>
-<script>/* 沒有試玩代碼、也沒填自己的金鑰時，先到輸入代碼的頁面 */if(window.FW&&FW.FN&&!FW.getCode()&&!FW.settings().gemKey)location.replace('code.html');</script>
+<script>/* 邀請連結（網址後面的 #k=代碼）跟這台電腦記住的不同時，先到代碼頁確認；沒有代碼、也沒填自己的金鑰時，也先到代碼頁 */(function(){if(!window.FW||!FW.FN)return;const m=location.hash.match(/[#&]k=([A-Za-z0-9-]{16,24})/),k=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,''):'';if(k){if(k!==FW.getCode()){location.replace('code.html#k='+k);return}history.replaceState(null,'',location.pathname+location.search)}if(!FW.getCode()&&!FW.settings().gemKey)location.replace('code.html')})();</script>
 <style>
 :root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--f:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
