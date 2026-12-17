@@ -979,7 +979,7 @@ function placePrompt(){
  const key=(near.t==='npc'?near.id:near.t+near.x)+'|'+S.day+'|'+S.age+'|'+JSON.stringify(S.pg)+'|'+S.tasks.map(t=>t.tid+t.st).join('');
  if(key!==nearKey){nearKey=key;
   if(near.t==='npc'){const n=NPC[near.id],tk=openTaskFor(near.id);if(window.FW)FW.warm(near.id);
-   pr.innerHTML=`<div>和 <b>${esc(n.name)}</b>（${esc(n.zh)}）說話？</div>${tk?`<small>${TASK[tk.tid].kind==='mid'?'中任務':'任務'}：${esc(TASK[tk.tid].title)}</small>`:near.id==='nina'&&ninaWants()?'<small>可以上家教補習了</small>':''}<div class="yn"><button data-a="yes">是</button><button data-a="no">否</button></div>`;}
+   pr.innerHTML=`<div>和 <b>${esc(n.name)}</b>（${esc(n.zh)}）說話？</div>${near.id==='nina'&&ninaWants()?'<small>可以上家教補習了</small>':''}<div class="yn"><button data-a="yes">是</button><button data-a="no">否</button></div>`;}
   else{let lab=near.zh;if(near.need&&S.age<near.need)lab+=`（${near.need} 歲解鎖）`;else if(near.t==='door'&&near.need)lab='進入'+lab;if(near.t==='exam'&&playable())lab+=S.pg.unit>=3?'（可以考期中考了）':`（單元 ${S.pg.unit}/3）`;if(near.t==='door'&&!isOpen(near.to))lab=near.zh.replace('進入','')+(near.to==='school'?'（放學了，明天早上開門）':'（打烊了，明天早上營業）');pr.innerHTML=`<button class="go" data-a="go">↑ ${esc(lab)}</button>`}
   pr.hidden=false}}
  const st=$('#stage').getBoundingClientRect(),r=cv.getBoundingClientRect();
