@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <script src="platform.js"></script>
+<script src="events.js"></script>
 <script>/* 沒有試玩代碼、也沒填自己的金鑰時，先到輸入代碼的頁面 */if(window.FW&&FW.FN&&!FW.getCode()&&!FW.settings().gemKey)location.replace('code.html');</script>
 <style>
 :root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--f:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
@@ -642,6 +643,45 @@ const SPECIAL=[
 ];
 const TASK=Object.fromEntries([...TASKS,...MIDS,...SPECIAL].map(t=>[t.id,t]));
 const isSmall=t=>!!t&&!t.kind;
+/* ---------- 街頭事件：20 個角色 × 10 個事件（角色與種子在 events.js） ---------- */
+const ST=window.FW_STREET||{chars:{},ev:{}};
+for(const[id,c]of Object.entries(ST.chars))NPC[id]=Object.assign({scene:'street',ages:[10,14]},c);
+const evTid=(id,i)=>'ev-'+id+'-'+(i+1);
+for(const[id,L]of Object.entries(ST.ev))if(NPC[id])L.forEach((e,i)=>{const tid=evTid(id,i);TASK[tid]={id:tid,npc:id,kind:'ev',evi:i,title:e[0],brief:e[1],open:e[2],goal:e[3],secret:e[4],checks:e[5].map((c,j)=>['c'+j,c[0],c[1],c[2]]),money:e[6],a18:!!e[7]}});
+const EVIDS=Object.keys(ST.ev).filter(id=>NPC[id]),EVSPOTS=[140,330,390,540,600,800,950,1010,1340,1480,1550];
+const affV=id=>S.aff&&S.aff[id]?S.aff[id].v:(AFF0[id]||0),evCold=id=>!!(S.aff&&S.aff[id]&&S.aff[id].rift&&!S.aff[id].rift.sorry);
+/* 下一個還沒做過的事件；第 7、8 個要好感度 20，第 9、10 個要 30，不夠的話只出來閒聊 */
+function evNext(id){const d=(S.ev||{})[id]||[],L=ST.ev[id];
+ for(let i=0;i<L.length;i++){if(d.includes(i))continue;if(TASK[evTid(id,i)].a18&&S.age<18)continue;return{i,gated:affV(id)<(i>=8?30:i>=6?20:0)}}return null}
+/* 今天的街頭陣容：一個事件（做最少的人先輪），加上最多兩個出來閒聊的熟面孔 */
+function evToday(){
+ const k=dayKey();let d=S.evd;
+ if(!d||d.dk!==k){
+  let info=Object.fromEntries(EVIDS.map(id=>[id,evNext(id)]));
+  if(EVIDS.length&&EVIDS.every(id=>!info[id])){S.ev={};S.evCyc=(S.evCyc||0)+1;info=Object.fromEntries(EVIDS.map(id=>[id,evNext(id)]))}
+  const nd=id=>((S.ev||{})[id]||[]).length,lo=id=>(S.evo||{})[id]??-1,hs=id=>hstr(id+'|'+k),byH=(a,b)=>hs(a)-hs(b);
+  const ev=EVIDS.filter(id=>info[id]&&!info[id].gated&&!evCold(id)).sort((a,b)=>nd(a)-nd(b)||lo(a)-lo(b)||byH(a,b))[0]||null;
+  const gated=EVIDS.filter(id=>ST.chars[id]&&id!==ev&&info[id]&&info[id].gated&&!evCold(id)).sort(byH);
+  const met=EVIDS.filter(id=>ST.chars[id]&&id!==ev&&nd(id)>0&&!evCold(id)).sort(byH);
+  const cas=[...new Set([...gated,...met])].slice(0,2),pos={},used=[196,740,1060];
+  for(const id of[ev,...cas]){if(!id||!ST.chars[id])continue;let x=ST.chars[id].x;if(used.some(u=>Math.abs(u-x)<50))x=EVSPOTS.find(p=>!used.some(u=>Math.abs(u-p)<50))??x;pos[id]=x;used.push(x)}
+  if(ev)(S.evo||(S.evo={}))[ev]=S.day;
+  d=S.evd={dk:k,ev,i:ev?info[ev].i:-1,cas,pos,done:0};
+ }
+ for(const id in d.pos)if(NPC[id])NPC[id].x=d.pos[id];
+ return d}
+function evSched(id){const c=ST.chars[id];if(!c||!S.age)return null;const d=evToday();if(d.ev!==id&&!d.cas.includes(id))return null;
+ const h=hm();if(h<c.hrs[0]||h>=c.hrs[1])return null;if(c.kid&&!gWeekend()&&h>=7.5&&h<15.5)return null;
+ return{scene:'street',x:d.pos[id]??c.x}}
+function evRoll(){if(!S.age||!EVIDS.length)return;const d=evToday();if(!d.ev||d.done)return;const tid=evTid(d.ev,d.i);
+ if(TASK[tid]&&!S.tasks.some(t=>t.tid===tid&&t.dk===d.dk))S.tasks.push(Object.assign(mkTask(TASK[tid]),{dk:d.dk}))}
+function evDone(t){const a=(S.ev||(S.ev={}))[t.npc]||(S.ev[t.npc]=[]);if(!a.includes(t.evi))a.push(t.evi);if(S.evd&&S.evd.ev===t.npc)S.evd.done=1}
+/* 給 AI 的故事線：之前見過幾次、今天是第幾集 */
+function evCtx(id){if(!ST.ev[id])return '';const d=((S.ev||{})[id]||[]).slice().sort((a,b)=>a-b),tk=convo&&convo.task&&convo.task.st==='open'?TASK[convo.task.tid]:null,out=[];
+ if(d.length)out.push('Your earlier street encounters with the player, in order (they all went well, so you know each other a little): '+d.map((i,n)=>(n+1)+') '+TASK[evTid(id,i)].goal).join(' '));
+ if(tk&&tk.kind==='ev')out.push(`Today is encounter ${tk.evi+1} of 10 in your story with the player. It starts with the situation below, and your first line was: "${tk.open}" Do not replay earlier encounters.`);
+ else if(ST.chars[id])out.push('Today there is no special event: you are just out on Maple Street doing your usual thing, so chat casually.');
+ return out.length?'\n'+out.join('\n'):''}
 const ITEMS=[['plant','龜背芋盆栽','書桌旁添點綠意',20],['rug','編織地毯','鋪在窗戶下',35],['art','山景掛畫','掛在床的上方',45],['chair','扶手椅','窩著讀書剛好',70],['record','唱片機','放在書櫃頂上',90],['cat','貓咪 Mochi','會在地毯上搖尾巴',150]];
 const RIDES=[['bike','腳踏車','在街上騎，速度是走路的 3 倍；進門前會自動停好。',120]];
 const TOOLS=[['frame','錦囊','任務中卡住時，給你下一步的句型骨架。',10],['rehearse','預演卡','送出前先讓助理私下看你的句子，幫你改好。',15]];
@@ -773,6 +813,9 @@ function drawChar(L,x,y,f,fr,ex){
  else if(L.top==='uniform'){P(bx+1,ty+1,bw-2,tb-2,C.dark);P(bx+bw-3,ty+2,2,2,C.lite);P(bx+1,ty+tb-3,bw-2,1,C.bg)}
  else if(L.top==='hoodie'){P(bx+1,ty+1,bw-2,tb-2,'d2');P(1,ty+1,1,3,C.bg)}
  else if(L.top==='shirt'){for(let j=ty+2;j<ty+tb-1;j+=2)P(bx+1,j,bw-2,1)}
+ else if(L.top==='vest'){P(bx+1,ty+1,bw-2,tb-2,'d2');P(bx+1,ty+4,bw-2,1,C.lite);P(bx+1,ty+6,bw-2,1,C.lite)}
+ else if(L.top==='jacket'){P(bx+1,ty+1,bw-2,tb-2,C.dark);P(-1,ty+1,1,tb-2,C.bg)}
+ else if(L.top==='tee')P(bx+2,ty+3,bw-4,2,'d4');
  P(bx,ty,bw,1);P(bx,ty+tb-1,bw,1);P(bx,ty,1,tb);P(bx+bw-1,ty,1,tb);
  P(bx-1,ty+1,1,bh-3);P(bx+bw,ty+1,1,bh-3);
  if(L.skirt){const sy=ty+tb-3;P(bx-1,sy,bw+2,3,C.bg);P(bx-1,sy,bw+2,3,'d2');P(bx-1,sy+2,bw+2,1);P(bx-1,sy,1,3);P(bx+bw,sy,1,3)}
@@ -781,6 +824,14 @@ function drawChar(L,x,y,f,fr,ex){
  else if(L.top==='scrubs'){P(bx+1,ty+1,bw-2,tb-2,'d4');P(-1,ty+1,2,2,C.bg)}
  if(L.prop==='bag')P(bx-3,ty+1,3,5);
  if(L.prop==='cane'){P(bx+bw+2,ty+3,1,bh+lh-3);P(bx+bw+1,ty+3,2,1)}
+ if(L.prop==='mailbag'){P(bx-4,ty+4,4,6,C.bg);P(bx-4,ty+4,4,1);P(bx-4,ty+9,4,1);P(bx-4,ty+4,1,6);P(bx-1,ty+4,1,6);P(bx-4,ty+6,4,1);P(bx-1,ty,1,4)}
+ if(L.prop==='camera'){P(bx+2,ty+3,4,3,C.dark);P(bx+3,ty+4,2,1,C.lite);P(bx+1,ty,1,3);P(bx+bw-2,ty,1,3)}
+ if(L.prop==='map'){P(bx+bw,ty+2,5,4,C.lite);P(bx+bw,ty+2,5,1);P(bx+bw,ty+5,5,1);P(bx+bw+2,ty+2,1,4)}
+ if(L.prop==='box'){P(bx+bw-2,ty+3,8,3,C.bg);P(bx+bw-2,ty+3,8,1);P(bx+bw-2,ty+5,8,1);P(bx+bw+5,ty+3,1,3)}
+ if(L.prop==='clip'){P(bx+bw,ty+2,4,6,C.lite);P(bx+bw,ty+2,4,1);P(bx+bw,ty+7,4,1);P(bx+bw,ty+2,1,6);P(bx+bw+3,ty+2,1,6);P(bx+bw+1,ty+1,2,1)}
+ if(L.prop==='skate'){P(bx+bw+1,ty-1,2,bh+1,C.dark);P(bx+bw+3,ty,1,1);P(bx+bw+3,ty+bh-2,1,1)}
+ if(L.prop==='guitar'){P(bx-1,ty+4,6,5,C.lite);P(bx-1,ty+4,6,1);P(bx-1,ty+8,6,1);P(bx-1,ty+4,1,5);P(bx+4,ty+4,1,5);P(bx+1,ty+6,2,1);P(bx+5,ty+3,1,1);P(bx+6,ty+2,1,1);P(bx+7,ty+1,1,1);P(bx+8,ty,2,1)}
+ if(L.prop==='rake'){P(bx+bw+4,ty-13,1,bh+lh+13);P(bx+bw+2,ty-14,5,1);P(bx+bw+2,ty-15,1,1);P(bx+bw+4,ty-15,1,1);P(bx+bw+6,ty-15,1,1)}
  const hx=-(hw>>1),ht=ty-hh+1;
  P(hx+1,ht+1,hw-2,hh-2,C.bg);P(hx+2,ht,hw-4,hh,C.bg);
  P(hx+2,ht,hw-4,1);P(hx+2,ht+hh-1,hw-4,1);P(hx,ht+2,1,hh-4);P(hx+hw-1,ht+2,1,hh-4);
@@ -795,6 +846,11 @@ function drawChar(L,x,y,f,fr,ex){
  if(hs==='cap'){P(hx+1,ht-1,hw-2,4,D);P(hx+hw-2,ht+2,4,1,D)}
  if(hs==='side'){P(hx,ht+3,2,4,D);P(hx+3,ht,4,1,D)}
  if(hs==='gray'){P(hx+2,ht,hw-4,2,'d2');P(hx+1,ht+1,hw-2,2,'d2');P(hx,ht+2,2,3,'d2')}
+ if(hs==='gbun'){P(hx+2,ht,hw-4,2,'d2');P(hx+1,ht+1,hw-2,2,'d2');P(hx,ht+2,2,3,'d2');P(hx-1,ht-2,4,3,C.bg);P(hx-1,ht-2,4,3,'d2');P(hx-1,ht-2,4,1)}
+ if(L.hat==='sun'){P(hx+1,ht-3,hw-2,4,C.lite);P(hx+1,ht-3,hw-2,1);P(hx+1,ht-3,1,4);P(hx+hw-2,ht-3,1,4);P(hx-2,ht+1,hw+4,1)}
+ if(L.hat==='beanie'){P(hx+1,ht-2,hw-2,4,C.bg);P(hx+1,ht-2,hw-2,4,'d2');P(hx+1,ht+1,hw-2,1);P(-1,ht-4,2,2)}
+ if(L.hat==='hard'){P(hx+1,ht-3,hw-2,4,C.lite);P(hx+1,ht-3,hw-2,1);P(hx+1,ht-3,1,4);P(hx+hw-2,ht-3,1,4);P(hx-1,ht+1,hw+2,1)}
+ if(L.hat==='cap2'){P(hx+1,ht-1,hw-2,3,C.dark);P(hx+hw-2,ht+1,4,1,C.dark)}
  if(L.hat==='police'){P(hx+1,ht-2,hw-2,3,C.dark);P(hx+2,ht+1,hw+1,1);P(hx+hw-5,ht-1,2,1,C.lite)}
  const ey=ht+(k?4:5),fe=hx+hw-3,be=hx+hw-6,my=ey+3;
  if(ex==='b'){P(be,ey+1,1,1);P(fe,ey+1,1,1)}
@@ -811,6 +867,16 @@ function drawChar(L,x,y,f,fr,ex){
  if(L.acc==='glasses'){for(const e of[be,fe]){P(e-1,ey-1,3,1);P(e-1,ey+2,3,1)}}
 }
 /* 會爬的妹妹（10 歲那一階） */
+/* 街頭角色旁邊的東西：狗、檸檬汁攤、餐車、吉他盒、三角錐、行李箱、市集攤位 */
+function drawSide(k,x,t){x=Math.round(x);const y=GY,Q=(dx,dy,w,h,c)=>R(x+dx,y+dy,w,h,c),B=(dx,dy,w,h,c)=>box(x+dx,y+dy,w,h,c);
+ if(k==='dog'){const w=reduce?0:Math.floor(t/220)%2;B(12,-8,9,5,C.bg);B(19,-11,5,5,C.bg);Q(22,-9,1,1);Q(19,-12,2,1);Q(13,-3,1,3);Q(15,-3,1,3);Q(18,-3,1,3);Q(20,-3,1,3);Q(10,-9-w,2,1);Q(11,-8,1,1);for(let i=0;i<7;i++)Q(5+i*2,-16+i,1,1)}
+ else if(k==='stand'){Q(15,-30,1,17);Q(36,-30,1,17);B(13,-32,25,8,C.lite);txt('LEMON',x+16,y-30);Q(10,-13,30,2);B(11,-11,28,11,C.lite);dith(x+12,y-10,26,9,4);B(27,-19,6,6,C.lite);Q(28,-21,4,2);Q(17,-16,2,3);Q(21,-16,2,3)}
+ else if(k==='cart'){B(10,-34,42,28,C.lite);for(let i=0;i<7;i++)Q(10+i*6,-37,3,3,i%2?C.lite:C.acc);Q(10,-37,42,1);B(14,-30,20,9,C.dark);Q(12,-20,38,1);txt('TACOS',x+16,y-17);ring(x+19,y-4,3);ring(x+43,y-4,3)}
+ else if(k==='case'){B(9,-9,20,5,C.bg);B(9,-4,20,4,C.dark);Q(13,-3,1,1,C.lite);Q(17,-3,1,1,C.lite);Q(21,-3,1,1,C.lite);Q(24,-3,1,1,C.lite)}
+ else if(k==='cone'){for(const c of[16,28]){Q(c,-10,1,1);Q(c-1,-9,3,2);Q(c-2,-7,5,2,C.lite);Q(c-2,-7,1,2);Q(c+2,-7,1,2);Q(c-3,-5,7,4);Q(c-4,-1,9,1)}}
+ else if(k==='suitcase'){B(9,-14,10,14,C.bg);Q(10,-10,8,1);Q(10,-5,8,1);Q(12,-17,4,1);Q(12,-16,1,2);Q(15,-16,1,2)}
+ else if(k==='stall'){Q(25,-40,1,28);B(11,-43,30,4,C.lite);dith(x+12,y-42,28,2,2,C.acc);Q(9,-12,34,2);B(10,-10,32,10,C.lite);txt('JAM',x+20,y-8);B(13,-17,4,5,C.lite);B(19,-17,4,5,C.lite);Q(29,-15,3,3);Q(33,-15,3,3);Q(31,-17,3,2)}
+}
 function drawBaby(x,y,f,t,ex){
  x=Math.round(x);const P=(dx,dy,w,h,c=C.ink)=>R(f>0?x+dx:x-dx-w+1,y+dy,w,h,c);
  const st=reduce?0:Math.floor(t/260)%2;
@@ -1090,7 +1156,7 @@ function sched(id){
   case 'nurse':return{scene:'hospital',x:200};
   case 'doctor':return{scene:'hospital',x:300};
   case 'dan':if(S.pol)return{scene:'station',x:236};return h>=8&&h<18?{scene:'street',x:740}:null;
- }return null}
+ }return evSched(id)}
 /* 連續 3 天沒遇到的家人，會在你最常玩的時段出現 */
 function usualHour(){const a=S.hrs||[];let best=-1,bv=29;a.forEach((v,i)=>{if(v>bv){bv=v;best=i}});return best}
 function pulled(id){if(!FAMILY.includes(id))return false;const u=usualHour();if(u<0)return false;const h=tpe().h,dh=Math.min(Math.abs(h-u),24-Math.abs(h-u));return dh<=1&&S.day-((S.seen||{})[id]??S.day)>=3}
@@ -1164,6 +1230,7 @@ function draw(t){
  for(const h of HERE){
   const id=h.id,L=lookOf(id);const talking=convo&&convo.id===id;
   let ex=talking?convo.expr:moodOf(id).ex;if(!talking&&ex==='n'&&!reduce&&((t/1000+h.x*0.013)%4)<0.13)ex='b';
+  if(L.side)drawSide(L.side,h.x,t);
   if(L.baby)drawBaby(h.x,GY,P.x<h.x?-1:1,t,ex);else drawChar(L,h.x,GY,P.x<h.x?-1:1,0,ex);
   const top=L.baby?GY-30:GY-(L.kid?20:26)-14;
   if(talking&&convo.expr==='c')bubble(h.x,top,'?');
@@ -1477,6 +1544,7 @@ function refill(){
  let n=S.tasks.filter(t=>isSmall(TASK[t.tid])).length;
  while(n<3){const t=pickOne(S.tasks);if(!t)break;S.tasks.push(mkTask(t));n++}
  if(m&&!S.tasks.some(t=>t.tid===m.id))S.tasks.push(mkTask(m));
+ evRoll();
 }
 function skipTask(i){
  const old=S.tasks[i];if(!old||old.st!=='open'||old.got.length)return;
@@ -1736,7 +1804,7 @@ function oddWhy(id){const late=period()===5||lateNow(),we=gWeekend(),h=hm();
   rivera:late?'You are working very late at school to finish report cards before the deadline.':we?'You came in on the weekend to get the classroom ready for next week.':'You stayed late at school to grade papers and plan tomorrow’s lesson.',
   grant:late?'You are working very late at school, buried in grading.':we?'You came in on the weekend to set up next week’s science lab.':'You stayed late at school to grade lab reports.',
   milo:late?'You forgot your '+(stage()===10?'backpack':'sketchbook')+' at school, so your dad drove you back to get it; he is waiting in the car.':we?'You came to school to practice on the field.':'You stayed after school to practice on the field.'
- })[id]||'You happen to be here right now.'}
+ })[id]||NPC[id].odd||'You happen to be here right now.'}
 function whereEn(id){const L=loc(id);if(L)return L.scene==='home'?'is at home':'is at '+({street:'Maple Street',cafe:'the café',school:'school',tutor:'Nina’s place'}[L.scene]||L.scene);
  const late=lateNow(),we=gWeekend();
  return({mom:momAtWork()?'is working a 12-hour shift at the hospital (home around 7:30 p.m.)':'is asleep',dad:late?'is asleep':'is at work at his office (home around 6 p.m.)',
@@ -1752,15 +1820,16 @@ function timeCtx(id){const L=loc(id)||NPC[id];
  if(isFam(id)&&S.fev&&S.fev.k==='pol'&&S.day-S.fev.day<=1&&NPC[S.fev.who])out.push(`Recent news: ${S.day===S.fev.day?'Today':'Yesterday'} ${S.age<13||S.fev.who==='milo'?`${S.fev.who==='milo'?'Milo’s parents':NPC[S.fev.who].name} called home because the player said something very rude and threatening to ${S.fev.who==='milo'?'Milo':'them'}`:`the police called: the player said something threatening to ${NPC[S.fev.who].name} on the street and had to talk to Officer Dan at the police station`}. You are upset and disappointed and want to talk about it seriously (no yelling). If the player sincerely apologizes, you calm down.`);
  if(FAMILY.includes(id)||id==='joe')out.push('Where the rest of the family is right now: '+[...FAMILY,'joe'].filter(x=>x!==id&&NPC[x].ages.includes(stage())).map(x=>NPC[x].name+' '+whereEn(x)).join('; ')+'.');
  return out.join('\n')}
-/* 家人在每個時段第一次見到你時，會主動打招呼：頭上冒泡泡、念出來，按「回應」才開始對話 */
+/* 家人在每個時段第一次見到你時，會主動打招呼；今天有街頭事件的人也會先叫你一次。頭上冒泡泡、念出來，按「回應」才開始對話 */
 let SAY=null;
 function sayCheck(){
  const el=$('#say');
  if(SAY){const h=HERE.find(x=>x.id===SAY.id);if(!h||uiBlock()||Math.abs(h.x-P.x)>90||performance.now()-SAY.at>12000){SAY=null;el.hidden=true}return}
  if(!S.age||uiBlock()||EX)return;
  const key=dayKey()+'|'+grp();
- for(const h of HERE){if(!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===key||moodOf(h.id).k==='upset')continue;
-  (S.gr||(S.gr={}))[h.id]=key;const line=greet(h.id);SAY={id:h.id,line,x:h.x,at:performance.now()};
+ for(const h of HERE){const ot=S.evd&&S.evd.ev===h.id&&!S.evd.done?openTaskFor(h.id):null,ev=ot&&TASK[ot.tid].kind==='ev'&&!ot.got.length?TASK[ot.tid]:null,k=ev?'ev|'+dayKey():key;
+  if(!ev&&!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===k||['upset','cold'].includes(moodOf(h.id).k))continue;
+  (S.gr||(S.gr={}))[h.id]=k;const line=ev?ev.open:greet(h.id);SAY={id:h.id,line,x:h.x,at:performance.now()};
   el.innerHTML=`<div><b>${esc(NPC[h.id].name)}</b>：${esc(line)}</div><div class="yn"><button data-a="reply" class="pri">回應</button><button data-a="skip">走開</button></div>`;el.hidden=false;speak(h.id,line);save();break}
 }
 function placeSay(){const el=$('#say');if(!SAY||el.hidden)return;const h=HERE.find(x=>x.id===SAY.id);if(!h)return;
@@ -1797,7 +1866,7 @@ function openTalk(id,said){
  renderChecks();log.innerHTML='';drawPortrait();$('#tools').classList.remove('glow');
  const past=document.createElement('div');past.id='past';log.appendChild(past);showPast(convo,past,null,true);
  $('#dlg').hidden=false;din.disabled=false;$('#send').disabled=false;convo.expr=moodOf(id).ex;drawPortrait();
- const op=said||(td&&td.open&&!L.odd&&!off?td.open:greet(id));
+ const op=said||(td&&td.open&&(td.kind==='ev'||!L.odd&&!off)?td.open:greet(id));
  addLine('npc',op);if(!said)speak(id,op);SAY=null;$('#say').hidden=true;
  if(!(window.FW&&FW.hasGemini()))sysLine('提示：AI 對話需要 Gemini 金鑰，請點右上角「設定」填入。');
  if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>din.focus(),50);
@@ -1809,7 +1878,7 @@ function buildPrompt(text){
 
 You play ${n.name}. ${persona(convo.id)}
 ${timeCtx(convo.id)}
-${socialCtx(convo.id)}
+${socialCtx(convo.id)}${evCtx(convo.id)}
 In-game day ${S.day}.
 Speak to the player as you would to a ${S.age}-year-old. ${a.style}
 Long-term memory (what you remember about the player from earlier conversations): ${(S.mem[convo.id]||[]).join(' ')||'Nothing special yet.'}
@@ -2262,7 +2331,7 @@ const dayKey=()=>{const d=gday();return d.y+'-'+d.mo+'-'+d.da};
 setInterval(()=>{if(S&&S.age&&document.visibilityState==='visible'){const a=S.hrs||(S.hrs=Array(24).fill(0));a[tpe().h]=Math.min(9999,(a[tpe().h]||0)+1)}},60000);
 function checkDay(){
  if(!S.age)return;const k=dayKey();if(S.dk===k)return;const first=!S.dk;S.dk=k;
- if(!first){S.day++;const dc=document.createElement('div');dc.id='daycard';dc.textContent='Day '+S.day;$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900)}
+ if(!first){S.day++;refill();const dc=document.createElement('div');dc.id='daycard';dc.textContent='Day '+S.day;$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900)}
  save();hud();
 }
 setInterval(checkDay,60000);
@@ -2482,7 +2551,7 @@ if(!S.age)placementIntro();
 initCaps();
 window.fernwood={initCaps,state:()=>S,
  /* 測試用：檢查作息與時段 */
- debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur,peek:()=>({P,TL,ACC,ROUTE,ACARS,RCARS,keys,hold}),mood:moodOf,aff:affOf,police:callPolice,step:(n,dt=0.05)=>{for(let i=0;i<n;i++)update(dt)}}};
+ debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur,peek:()=>({P,TL,ACC,ROUTE,ACARS,RCARS,keys,hold}),mood:moodOf,aff:affOf,police:callPolice,evNext,evToday,state:()=>S,step:(n,dt=0.05)=>{for(let i=0;i<n;i++)update(dt)}}};
 }
 </script>
 </body>
