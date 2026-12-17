@@ -40,6 +40,9 @@ button:disabled{opacity:.5;cursor:default}
 #prompt{position:absolute;transform:translate(-50%,-100%);background:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:15px;text-align:center;max-width:min(320px,92vw)}
 #prompt::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
 #prompt .yn,#say .yn{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.rel{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;margin:6px 0}
+.rel span{font-size:13px;opacity:.75}.rel i{grid-column:1/3;height:8px;border:2px solid var(--ink);background:var(--lite);display:block}.rel i u{display:block;height:100%;background:var(--ink)}
+.rel em{font-style:normal;font-size:13px}.rel small{grid-column:1/4;color:var(--acc);font-size:13px}
 #acc{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;padding-bottom:22%;pointer-events:none}
 #acc p{color:#f3efe6;font-size:20px;margin:0;text-shadow:0 2px 0 #000}
 #acc button{pointer-events:auto}
@@ -392,6 +395,9 @@ const NPC={
   persona:'Raj Patel, 50, an emergency doctor at Fernwood Hospital. Calm and kind. He asks simple questions one at a time, explains things in short, clear sentences, and checks that the patient understood before letting them go home.',
   hello:'Hello there. I’m Dr. Patel. Can you tell me what happened?'},
  driver:{name:'Driver',zh:'司機',scene:'street',x:0,ages:[],voice:'glassy',look:{hair:'short',top:'shirt'},persona:'',hello:''},
+ dan:{name:'Officer Dan',zh:'巡警',scene:'street',x:740,ages:[10,14],voice:'glassy',temper:'patient',look:{hair:'short',top:'uniform',hat:'police'},
+  persona:'Dan Kowalski, 45, a friendly police officer who patrols Maple Street on foot. Calm, fair and warm with kids; he cares a lot about road safety and knows everyone in town. He has a fat orange cat named Biscuit.',
+  hello:'Hey there! Staying safe out here?'},
  joe:{name:'Grandpa Joe',zh:'爺爺',scene:'home',x:735,ages:[10,14],voice:'buttery',look:{hair:'gray',top:'shirt',prop:'cane'},
   persona:'Joe Carter, 72, the player’s grandpa (Mom’s father). A retired mail carrier who lives across town. On days when Mom works a 12-hour hospital shift, he comes over to babysit the youngest, Lily. Tells long stories about the old days, loves crossword puzzles and always has candy in his pocket. Sometimes picks the player up from school.',
   hello:'Well, look who it is! Come sit with Grandpa.'}
@@ -625,6 +631,10 @@ const MIDS=[
 MIDS.forEach(m=>m.kind='mid');
 const midNodes=t=>UNITS[t.age].u[t.unit].n;
 const SPECIAL=[
+ {id:'pol',npc:'dan',kind:'pol',title:'在警察局說明清楚',brief:'你在街上說了很過分的話，對方報警了。跟 Officer Dan 用英文說明發生了什麼事、道歉，並保證不會再犯，才能離開。',
+  goal:'Explain to Officer Dan what happened (using the past tense), apologize sincerely, and promise not to do it again.',
+  checks:[['c0','說明發生了什麼事','explained what happened','I ___ to ___ and I ___ .'],['c1','道歉','apologized sincerely','I’m sorry that I ___.'],['c2','保證不會再犯','promised not to do it again','I won’t ___ again.']],
+  get secret(){const p=S.pol||{},who=p.who&&NPC[p.who]?NPC[p.who].name:'someone';return `${who} called the police because the player said something threatening or harassing to them on Maple Street${p.q?` (they said: "${p.q}")`:''}. Be calm, fair and serious, like a kind police officer: ask them to explain what happened, and help them think about how ${who} felt. ${S.age>=18?'The player is an adult, so you are taking their statement. When all three checklist items are done, tell them this is a formal warning and they may go.':'The player is a minor, so this is only a warning. You called their parents, who are on their way. When all three checklist items are done, tell them their mom and dad are here to take them home.'}`},money:0},
  {id:'hosp',npc:'doctor',kind:'hosp',title:'跟醫生說明，才能出院',brief:'你闖紅燈被車撞了，剛在醫院醒來。用英文跟醫生說發生了什麼事、哪裡痛，再確認你聽懂醫生的交代。',
   goal:'Tell the doctor what happened (using the past tense), say where it hurts, and show that they understood the doctor’s instructions.',
   checks:[['c0','說明發生了什麼事','explained what happened (they crossed on a red light and a car hit them)','I ___ the street and a car ___ me.'],['c1','說哪裡痛','said where it hurts','My ___ hurts.'],['c2','確認聽懂交代','repeated back or confirmed the doctor’s instructions','So I need to ___ and ___?']],
@@ -760,6 +770,7 @@ function drawChar(L,x,y,f,fr,ex){
  if(L.top==='suit'){P(bx+1,ty+1,bw-2,tb-2,C.dark);P(-1,ty+1,2,4,C.bg);P(-1,ty+2,1,3)}
  else if(L.top==='apron'){P(bx+1,ty+4,bw-2,tb-5,'d4');P(bx+1,ty+1,1,3);P(bx+bw-2,ty+1,1,3)}
  else if(L.top==='cardigan'||dress)P(bx+1,ty+1,bw-2,tb-2,'d4');
+ else if(L.top==='uniform'){P(bx+1,ty+1,bw-2,tb-2,C.dark);P(bx+bw-3,ty+2,2,2,C.lite);P(bx+1,ty+tb-3,bw-2,1,C.bg)}
  else if(L.top==='hoodie'){P(bx+1,ty+1,bw-2,tb-2,'d2');P(1,ty+1,1,3,C.bg)}
  else if(L.top==='shirt'){for(let j=ty+2;j<ty+tb-1;j+=2)P(bx+1,j,bw-2,1)}
  P(bx,ty,bw,1);P(bx,ty+tb-1,bw,1);P(bx,ty,1,tb);P(bx+bw-1,ty,1,tb);
@@ -784,13 +795,17 @@ function drawChar(L,x,y,f,fr,ex){
  if(hs==='cap'){P(hx+1,ht-1,hw-2,4,D);P(hx+hw-2,ht+2,4,1,D)}
  if(hs==='side'){P(hx,ht+3,2,4,D);P(hx+3,ht,4,1,D)}
  if(hs==='gray'){P(hx+2,ht,hw-4,2,'d2');P(hx+1,ht+1,hw-2,2,'d2');P(hx,ht+2,2,3,'d2')}
+ if(L.hat==='police'){P(hx+1,ht-2,hw-2,3,C.dark);P(hx+2,ht+1,hw+1,1);P(hx+hw-5,ht-1,2,1,C.lite)}
  const ey=ht+(k?4:5),fe=hx+hw-3,be=hx+hw-6,my=ey+3;
  if(ex==='b'){P(be,ey+1,1,1);P(fe,ey+1,1,1)}
  else if(ex==='h'){for(const e of[be,fe]){P(e,ey,1,1);P(e-1,ey+1,1,1);P(e+1,ey+1,1,1)}}
+ else if(ex==='s'){P(be-1,ey+1,2,1);P(fe,ey+1,2,1)}
  else{P(be,ey,1,2);P(fe,ey,1,2)}
+ if(ex==='a'){P(be-1,ey-2,1,1);P(be,ey-1,1,1);P(fe+1,ey-2,1,1);P(fe,ey-1,1,1)}
  if(ex==='c'){P(fe-1,ey-2,2,1);P(be-1,ey-1,2,1)}
  if(ex==='h'){P(be,my-1,1,1);P(be+1,my,2,1);P(fe,my-1,1,1)}
  else if(ex==='c'){P(be+1,my,1,1);P(be+2,my-1,1,1)}
+ else if(ex==='a'){P(be,my,1,1);P(be+1,my-1,2,1);P(be+3,my,1,1)}
  else P(be+1,my,2,1);
  if(L.cute){P(fe+1,ey-1,1,1);P(be-1,ey-1,1,1);P(fe,ey+2,2,1,'d2');P(be-2,ey+2,2,1,'d2')}
  if(L.acc==='glasses'){for(const e of[be,fe]){P(e-1,ey-1,3,1);P(e-1,ey+2,3,1)}}
@@ -984,6 +999,14 @@ function drawHospital(w){
  box(180,118,10,32,C.bg);R(176,116,18,2);
  box(330,104,24,30,C.lite);R(334,110,16,1);R(334,114,12,1);R(334,118,14,1);
 }
+function drawStation(w){
+ room(w);
+ box(124,40,14,16,C.lite);R(130,43,2,10);R(126,47,10,2);box(144,40,100,16,C.lite);txt('FERNWOOD POLICE',150,46);
+ R(52,128,56,3);R(54,131,2,19);R(104,131,2,19);R(52,116,2,12);
+ box(262,54,62,42,C.lite);txt('NOTICE',276,58);box(268,68,20,16,C.bg);dith(269,69,18,14,2);box(294,68,24,10,C.bg);R(296,81,18,1);R(296,85,14,1);
+ R(256,110,104,4);box(260,114,96,36,C.bg);dith(262,116,92,32,4);box(300,100,14,10,C.lite);R(303,103,8,1);
+ R(352,40,2,70);box(354,42,16,10,C.lite);R(354,46,16,2,C.acc);
+}
 function drawSchool(w){
  room(w);
  txt('A B C D E F G H I J K',72,30);
@@ -1016,6 +1039,7 @@ const SC={
  bank:{w:360,bg:drawBank,fg:bankFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
  office:{w:380,bg:drawOffice,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
  hospital:{w:380,bg:drawHospital,items:[{t:'exit',x:21,zh:'出院'}],npcs:[]},
+ station:{w:380,bg:drawStation,items:[{t:'exit',x:21,zh:'離開警察局'}],npcs:[]},
  school:{w:380,bg:drawSchool,items:[{t:'exit',x:21,zh:'回到街上'},{t:'exam',x:92,zh:'考試布告欄'}],npcs:['rivera','grant','milo']}
 };
 /* ---------- 真實時間：一律用台灣時間 ----------
@@ -1065,6 +1089,7 @@ function sched(id){
   case 'nina':return{scene:'tutor',x:250};
   case 'nurse':return{scene:'hospital',x:200};
   case 'doctor':return{scene:'hospital',x:300};
+  case 'dan':if(S.pol)return{scene:'station',x:236};return h>=8&&h<18?{scene:'street',x:740}:null;
  }return null}
 /* 連續 3 天沒遇到的家人，會在你最常玩的時段出現 */
 function usualHour(){const a=S.hrs||[];let best=-1,bv=29;a.forEach((v,i)=>{if(v>bv){bv=v;best=i}});return best}
@@ -1138,7 +1163,7 @@ function draw(t){
  g.drawImage(layer(cur,'bg'),0,0);
  for(const h of HERE){
   const id=h.id,L=lookOf(id);const talking=convo&&convo.id===id;
-  let ex=talking?convo.expr:'n';if(!talking&&!reduce&&((t/1000+h.x*0.013)%4)<0.13)ex='b';
+  let ex=talking?convo.expr:moodOf(id).ex;if(!talking&&ex==='n'&&!reduce&&((t/1000+h.x*0.013)%4)<0.13)ex='b';
   if(L.baby)drawBaby(h.x,GY,P.x<h.x?-1:1,t,ex);else drawChar(L,h.x,GY,P.x<h.x?-1:1,0,ex);
   const top=L.baby?GY-30:GY-(L.kid?20:26)-14;
   if(talking&&convo.expr==='c')bubble(h.x,top,'?');
@@ -1234,6 +1259,97 @@ function drawAcc(t){
 /* 出院 */
 function discharge(){const fee=Math.min(20,S.money);S.money-=fee;S.tasks=S.tasks.filter(t=>t.tid!=='hosp');go('home');P.x=420;S.x=420;save();hud();
  modal(`<h2>出院了</h2><p>醫藥費 <b>$${fee}</b>。媽媽來接你回家了。</p><p class="note">家人這兩天會關心你的傷。過馬路記得等綠燈！</p>`,[{label:'回家',cls:'pri'}])}
+/* ---------- 人際關係：好感度（非家人）、心情（家人）、脾氣 ---------- */
+const hstr=t=>{let h=2166136261;for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const NOAFF=['nina','nurse','doctor','driver'],TEMPER={mom:'normal',okafor:'patient',jamie:'patient',rivera:'patient',grant:'normal',milo:'normal',nina:'patient',dad:'normal',sis:'fiery',baby:'patient',joe:'patient'};
+const AFF0={milo:80,okafor:30,rivera:25,grant:20,jamie:20};
+const isFam=id=>FAMILY.includes(id)||id==='joe';
+const hasAff=id=>!!NPC[id]&&!isFam(id)&&!NOAFF.includes(id);
+const isStaff=id=>NOAFF.includes(id)||(id==='dan'&&cur==='station');
+const temperOf=id=>NPC[id].temper||TEMPER[id]||'normal';
+function affOf(id){const A=S.aff||(S.aff={});return A[id]||(A[id]={v:AFF0[id]||0})}
+const LVS=[[100,'摯友'],[80,'好朋友'],[60,'朋友'],[40,'熟人'],[20,'認識'],[0,'還不熟']];
+const lvZh=v=>LVS.find(l=>v>=l[0])[1],lvN=v=>LVS.findIndex(l=>v>=l[0]);
+const affCap=v=>v<10?10:v<19?9:v<27?8:v<34?7:v<40?6:v<50?5:v<62?4:v<74?3:v<86?2:v<100?1:0;
+const relEn=v=>v<5?'you do not know the player yet; they are almost a stranger':v<20?'you have met a few times, but you do not really know them':v<40?'you know them by name; you are acquaintances':v<60?'you are friendly acquaintances and enjoy chatting':v<80?'you are friends':v<100?'you are good friends':'you are best friends';
+/* 20 分鐘內跟同一個人的對話算同一次：這一次能加的分數有上限，看目前分數決定 */
+function affGain(id,warm){
+ const a=affOf(id),now=Date.now();if(!a.ss||now-a.ss>20*60e3){a.ss=now;a.sv=a.v;a.sg=0}
+ const left=Math.max(0,affCap(a.sv)-(a.sg||0)),before=a.v;
+ let gain=warm>0?Math.round(left*Math.min(1,warm/12)):0;
+ if(a.rift)gain=a.rift.sorry?Math.ceil(gain/2):0;
+ a.v=Math.min(100,a.v+gain);a.sg=(a.sg||0)+gain;if(a.rift&&a.rift.sorry&&a.v>=a.rift.v0)a.rift=null;
+ return{gain,before,after:a.v}}
+function moodOf(id){
+ if(isFam(id)&&(S.upset||{})[id]>=S.day)return{k:'upset',ex:'a'};
+ if(hasAff(id)&&S.aff&&S.aff[id]&&S.aff[id].rift&&!S.aff[id].rift.sorry)return{k:'cold',ex:'a'};
+ if(id==='mom'&&momTired())return{k:'tired',ex:'s'};
+ if(id==='baby'||NOAFF.includes(id))return{k:'fine',ex:'n'};
+ const r=hstr(id+'|'+dayKey())%10;let k=r===0?'grumpy':r<=6?'fine':'happy';
+ if(id==='dad'&&!gWeekend()&&hm()>=18&&hm()<21&&r%3===0)k='tired';
+ if(tpe().wd===1&&period()<=1&&id!=='milo'&&r%2===0)k=k==='happy'?'fine':'grumpy';
+ return{k,ex:k==='grumpy'||k==='tired'?'s':'n'}}
+const MOODZH={upset:'生氣中',cold:'還在生氣',tired:'很累',grumpy:'心情不太好',fine:'還好',happy:'心情很好'};
+function socialCtx(id){
+ if(id==='nina')return '';
+ const out=[],m=moodOf(id);
+ out.push({patient:'Your temper: very patient. Even when the player is rude, you stay calm and kind and give them another chance.',normal:'Your temper: normal. If the player is rude, you show that you are hurt or annoyed, and say so.',fiery:'Your temper: quick. If the player is rude, you snap back right away (never swear), and you may walk away.'}[temperOf(id)]);
+ if(m.k==='grumpy')out.push('Your mood today: a little grumpy, for an ordinary reason of your own (you slept badly, a long day; make one up if asked). You are a bit short and less patient than usual, but not mean.');
+ else if(m.k==='tired'&&id!=='mom')out.push('Your mood right now: tired after work. You want some quiet, so your replies are shorter than usual, but you are not mean.');
+ else if(m.k==='happy')out.push('Your mood today: cheerful.');
+ if(hasAff(id)){const a=affOf(id);out.push(`How close you are to the player: ${relEn(a.v)} (closeness ${a.v}/100). Share personal things, and accept personal questions, only as much as this closeness allows.`);
+  if(a.rift)out.push(a.rift.sorry?`On day ${a.rift.day} the player insulted you, but they apologized later. You accepted, but you are still a little careful with them.`:`On day ${a.rift.day} the player insulted you (they said: "${a.rift.q}"). You have not forgotten it ("I haven’t forgotten what you said."). You are cold, and your answers are short and only just polite. If they sincerely apologize in English, accept it (a little stiffly) and set "apology" to true.`)}
+ if(m.k==='upset')out.push('You are upset with the player right now'+(S.fev&&S.fev.k==='pol'&&S.day-S.fev.day<=1?' (see the recent news)':' because they were rude to you')+'. Keep your replies short and a little cold until they sincerely apologize in English; then forgive them and set "apology" to true.');
+ return out.join('\n')}
+function setRift(id,text){const a=affOf(id),v0=Math.max(a.v,a.rift?a.rift.v0:0);a.v=Math.min(a.v,10);a.rift={day:S.day,v0,sorry:false,q:String(text).slice(0,80)};a.ss=0;
+ S.mem[id]=[...(S.mem[id]||[]),`On day ${S.day} the player insulted me: "${String(text).slice(0,60)}"`].slice(-20)}
+function apologyFrom(id){const n=NPC[id];
+ if(isFam(id)){if((S.upset||{})[id]>=S.day){delete S.upset[id];toast(n.name+' 原諒你了')}return}
+ if(!hasAff(id))return;const a=affOf(id);
+ if(a.rift&&!a.rift.sorry&&a.rift.day<S.day){a.rift.sorry=true;toast(n.name+' 接受了你的道歉');S.mem[id]=[...(S.mem[id]||[]),`On day ${S.day} the player apologized for insulting me.`].slice(-20)}}
+/* 每一句的關係判斷：AI 回傳 warmth 0–3、offense 0–3、polite、apology */
+function socialTurn(c,r){
+ if(c.id==='nina')return null;
+ const ci=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
+ const w=ci(r.warmth,0,3);let off=ci(r.offense,0,3);
+ if(off===1){c.off1=(c.off1||0)+1;c.warm=(c.warm||0)-2;if(c.off1>=3)off=2}else if(!off)c.warm=(c.warm||0)+w;
+ if(r.apology===true)apologyFrom(c.id);
+ const pol=off===1&&typeof r.polite==='string'&&r.polite.trim()&&!hasZh(r.polite)?r.polite.trim().slice(0,160):null;
+ return{off,pol}}
+function offended(c,off,text){
+ const id=c.id,n=NPC[id];
+ if(isStaff(id)){sysLine('說話請保持禮貌。');return}
+ c.ended=true;din.disabled=true;$('#send').disabled=true;
+ const bye=(ms,quiet,then)=>setTimeout(()=>{if(convo===c)endTalk(quiet);if(then)then()},ms);
+ if(isFam(id)){(S.upset||(S.upset={}))[id]=S.day+1;sysLine(n.name+' 生氣了，不想再說下去。之後用英文好好道歉，才會和好。');save();bye(2600);return}
+ const a=affOf(id),police=off>=3||(a.rift&&!a.rift.sorry);
+ setRift(id,text);save();
+ if(police){sysLine(S.age<13||id==='milo'?n.name+' 要打電話給你爸媽了。':n.name+' 報警了。');bye(2600,true,()=>callPolice(id,text))}
+ else{sysLine(n.name+' 生氣了，今天不想再跟你說話。之後要用英文真心道歉，才會和好。');bye(2600)}
+}
+/* 報警：10–12 歲打給爸媽；13 歲以上到警察局 */
+function callPolice(id,text){
+ const n=NPC[id];S.fev={k:'pol',day:S.day,who:id};
+ const up=S.upset||(S.upset={});up.mom=up.dad=S.day+1;
+ if(S.age<13||id==='milo'){go('home');P.x=480;S.x=480;save();hud();
+  modal(`<h2>${esc(n.name)} 打電話給你爸媽了</h2><p>你對 ${esc(n.name)} 說了很過分的話，${id==='milo'?'Milo 跟他爸媽說了，他們打電話到你家':'對方打電話到你家'}。</p><p>爸媽很生氣，叫你馬上回家。這兩天家人心情都不好；用英文好好道歉，他們才會原諒你。</p>`,[{label:'回家',cls:'pri'}]);return}
+ S.pol={day:S.day,who:id,q:String(text).slice(0,80)};go('station');S.tasks=S.tasks.filter(t=>t.tid!=='pol');S.tasks.push(mkTask(TASK.pol));save();hud();
+ modal(`<h2>${esc(n.name)} 報警了</h2><p>Officer Dan 帶你到警察局。用英文說明發生了什麼事、道歉，並保證不會再犯。</p><p class="note">${S.age>=18?'你已經成年了，警察要幫你做筆錄。':'你還未成年，警察會口頭勸導，並通知爸媽來接你。'}</p>`,[{label:'好',cls:'pri'}]);
+}
+function leaveStation(){S.pol=null;
+ if(S.age>=18){go('street');toast('做完筆錄了。以後說話要小心');return}
+ go('home');P.x=480;S.x=480;save();hud();modal('<h2>爸媽來接你了</h2><p>回家的路上，爸媽都沒說話。這兩天家人心情不好；用英文好好道歉，他們才會原諒你。</p>',[{label:'回家',cls:'pri'}])}
+function affAfter(c){
+ if(!hasAff(c.id))return null;const n=NPC[c.id],r=affGain(c.id,c.warm||0);
+ if(r.gain>0){toast(n.name+' ♥ ↑');if(lvN(r.after)<lvN(r.before))setTimeout(()=>toast('你和 '+n.name+' 的關係：'+lvZh(r.after)),1200)}
+ return r}
+function relHtml(){
+ const ids=[...new Set([...Object.keys(AFF0),...Object.keys(S.aff||{})])].filter(id=>hasAff(id)&&NPC[id].ages.includes(stage()));
+ ids.sort((a,b)=>affOf(b).v-affOf(a).v);
+ const fam=[...FAMILY,'joe'].filter(id=>NPC[id].ages.includes(stage())&&id!=='baby');
+ return `${ids.map(id=>{const a=affOf(id);return `<div class="rel"><b>${esc(NPC[id].name)}</b><span>${esc(NPC[id].zh)}</span><i><u style="width:${a.v}%"></u></i><em>${lvZh(a.v)} · ${a.v}</em>${a.rift?`<small>${a.rift.sorry?'和好中':'吵架了，還沒道歉'}</small>`:''}</div>`}).join('')}
+ <p class="note">好感度不看文法，看你聊天的內容和態度：關心對方、記得對方說過的事、有禮貌、有幽默感都會加分。20 分鐘內跟同一個人的對話算一次。</p>
+ <p>家人今天的心情：${fam.map(id=>esc(NPC[id].name)+' '+MOODZH[moodOf(id).k]).join('、')}</p>`}
 /* ---------- 前往：自動走到任務對象身邊（跨場景，遇到紅燈會停） ---------- */
 function routeStep(){
  if(!ROUTE)return;const L=loc(ROUTE.id);
@@ -1304,7 +1420,7 @@ function act(){
  const n=near;
  if(n.t==='npc'){const tk=openTaskFor(n.id);if(n.id==='nina')tutorMenu();else if(tk&&TASK[tk.tid].kind==='mid'&&!tk.prep)midPrep(tk);else openTalk(n.id)}
  else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!canEnter(n.to))toast(placeZh(n.to)+'打烊了，營業時間 '+hoursZh(n.to));else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。每一歲完成 3 個單元、通過學校的期中考，就會長大一歲。</p>`);else go(n.to)}
- else if(n.t==='exit'){if(cur==='hospital'){if(openTaskFor('doctor'))toast('醫生還沒讓你出院：先跟 Dr. Patel 說明發生了什麼事');else discharge()}else go('street')}
+ else if(n.t==='exit'){if(cur==='station'){if(openTaskFor('dan'))toast('先跟 Officer Dan 說明清楚，才能離開');else leaveStation()}else if(cur==='hospital'){if(openTaskFor('doctor'))toast('醫生還沒讓你出院：先跟 Dr. Patel 說明發生了什麼事');else discharge()}else go('street')}
  else if(n.t==='btn')pressBtn();
  else if(n.t==='shop')openShop();
  else if(n.t==='sleep')askSleep();
@@ -1633,6 +1749,7 @@ function timeCtx(id){const L=loc(id)||NPC[id];
  if(id==='mom'&&momShiftDay()&&momLeave())out.push('Today was a hospital work day, but you took the day off to be at home.');
  if(period()===5)out.push('It is very late at night and most people are asleep. React to the hour naturally (you may be sleepy, surprised the player is still up, or tell them to get some sleep), but still help with whatever they need.');
  if((FAMILY.includes(id)||id==='joe'||id==='milo')&&S.fev&&S.fev.k==='acc'&&S.day-S.fev.day<=2)out.push(`Recent news: ${S.day===S.fev.day?'Today':S.day-S.fev.day===1?'Yesterday':'Two days ago'} the player crossed the street on a red light, was hit by a car, and went to the hospital with a bruised knee. You are relieved they are OK; you may ask how they feel or remind them to wait for the green light.`);
+ if(isFam(id)&&S.fev&&S.fev.k==='pol'&&S.day-S.fev.day<=1&&NPC[S.fev.who])out.push(`Recent news: ${S.day===S.fev.day?'Today':'Yesterday'} ${S.age<13||S.fev.who==='milo'?`${S.fev.who==='milo'?'Milo’s parents':NPC[S.fev.who].name} called home because the player said something very rude and threatening to ${S.fev.who==='milo'?'Milo':'them'}`:`the police called: the player said something threatening to ${NPC[S.fev.who].name} on the street and had to talk to Officer Dan at the police station`}. You are upset and disappointed and want to talk about it seriously (no yelling). If the player sincerely apologizes, you calm down.`);
  if(FAMILY.includes(id)||id==='joe')out.push('Where the rest of the family is right now: '+[...FAMILY,'joe'].filter(x=>x!==id&&NPC[x].ages.includes(stage())).map(x=>NPC[x].name+' '+whereEn(x)).join('; ')+'.');
  return out.join('\n')}
 /* 家人在每個時段第一次見到你時，會主動打招呼：頭上冒泡泡、念出來，按「回應」才開始對話 */
@@ -1642,7 +1759,7 @@ function sayCheck(){
  if(SAY){const h=HERE.find(x=>x.id===SAY.id);if(!h||uiBlock()||Math.abs(h.x-P.x)>90||performance.now()-SAY.at>12000){SAY=null;el.hidden=true}return}
  if(!S.age||uiBlock()||EX)return;
  const key=dayKey()+'|'+grp();
- for(const h of HERE){if(!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===key)continue;
+ for(const h of HERE){if(!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===key||moodOf(h.id).k==='upset')continue;
   (S.gr||(S.gr={}))[h.id]=key;const line=greet(h.id);SAY={id:h.id,line,x:h.x,at:performance.now()};
   el.innerHTML=`<div><b>${esc(NPC[h.id].name)}</b>：${esc(line)}</div><div class="yn"><button data-a="reply" class="pri">回應</button><button data-a="skip">走開</button></div>`;el.hidden=false;speak(h.id,line);save();break}
 }
@@ -1672,13 +1789,14 @@ function addLine(who,t,cls='',zh=''){
 function sysLine(t){if(convo){const d=document.createElement('div');d.className='ln sys';d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}else toast(t)}
 function card(cls,label,big,small){const h=document.createElement('div');h.className=cls;h.innerHTML='<span></span><b></b><small></small>';h.querySelector('span').textContent=label;h.querySelector('b').textContent=big;h.querySelector('small').textContent=small||'';log.appendChild(h);log.scrollTop=log.scrollHeight;return h}
 function openTalk(id,said){
+ if(hasAff(id)){const a=affOf(id);if(a.rift&&!a.rift.sorry&&a.rift.day===S.day){const ln={patient:'I’m sorry, I don’t want to talk right now.',normal:'I don’t want to talk to you right now.',fiery:'Leave me alone.'}[temperOf(id)];toast(NPC[id].name+'：“'+ln+'”（今天先別去打擾）');speak(id,ln);dismissed=id;near=null;nearKey='';pr.hidden=true;return}}
  const n=NPC[id],task=openTaskFor(id)||null,L=loc(id)||n,td=task&&TASK[task.tid],off=td&&td.when&&!td.when.includes(period());
  convo={id,at:Date.now(),task,lines:[],issues:[],good:[],unclear:0,hints:0,helps:0,expr:'n',busy:false,turns:0,ready:0,inst:task?task.inst:'free-'+id+'-'+S.day,touched:new Set(),mastered:[],completed:false,money:0,await:null,idle:{t:performance.now(),st:0}};
  pr.hidden=true;nearKey='';keys.l=keys.r=hold.l=hold.r=0;P.tx=null;drawerOpen=false;renderDrawer();
  $('#dn').textContent=n.name;$('#dr').textContent=n.zh+' · '+placeZh(L.scene);
  renderChecks();log.innerHTML='';drawPortrait();$('#tools').classList.remove('glow');
  const past=document.createElement('div');past.id='past';log.appendChild(past);showPast(convo,past,null,true);
- $('#dlg').hidden=false;
+ $('#dlg').hidden=false;din.disabled=false;$('#send').disabled=false;convo.expr=moodOf(id).ex;drawPortrait();
  const op=said||(td&&td.open&&!L.odd&&!off?td.open:greet(id));
  addLine('npc',op);if(!said)speak(id,op);SAY=null;$('#say').hidden=true;
  if(!(window.FW&&FW.hasGemini()))sysLine('提示：AI 對話需要 Gemini 金鑰，請點右上角「設定」填入。');
@@ -1691,6 +1809,7 @@ function buildPrompt(text){
 
 You play ${n.name}. ${persona(convo.id)}
 ${timeCtx(convo.id)}
+${socialCtx(convo.id)}
 In-game day ${S.day}.
 Speak to the player as you would to a ${S.age}-year-old. ${a.style}
 Long-term memory (what you remember about the player from earlier conversations): ${(S.mem[convo.id]||[]).join(' ')||'Nothing special yet.'}
@@ -1724,11 +1843,17 @@ Write ONE turn as JSON. Rules:
 - "achieved": checklist ids completed so far, including earlier ones. [] if there is no task.
 - "done": true only when every checklist item is achieved.
 - "memory": null, or ONE short new fact for ${n.name}'s long-term memory, in English, third person, max 14 words (e.g. "The player wants to be called Spider-Man."). Only when the player's newest line reveals something worth remembering for a long time: what they want to be called, names of people or pets, strong likes or dislikes, plans, promises, important life events. null for ordinary small talk or task details. Never repeat something already in the long-term memory.
-- "expression": "happy", "normal" or "confused".
+- "expression": "happy", "normal", "confused" or "angry".
+- "warmth": 0-3, how much the player's newest line builds your relationship. Judge ONLY the content and attitude, never grammar or English level. 0 = neutral or just business; 1 = polite and friendly; 2 = shows real interest in you, remembers something you said, kindness, humor, or shares something about themself; 3 = a truly caring or memorable moment. Politely disagreeing is fine.
+- "offense": 0-3. 0 = not rude. 1 = it sounds rude, or too personal for how close you are (for example asking a near stranger about their age, salary or weight), but it may just be a language mistake. 2 = clearly on purpose: insulting you or your family. 3 = a threat, harassment, or insulting you again after you asked them to stop.
+- If "offense" is 1: do not get angry. Look puzzled and ask what they mean (e.g. "Wait, what do you mean?"), and put in "polite" ONE short, polite English sentence they probably meant (max 15 words). Otherwise "polite" is null.
+- If "offense" is 2: ${isStaff(convo.id)?'you are working, so stay calm and professional and ask them to speak politely.':'react according to your temper (hurt, cold, or snapping back; never swear) and end the conversation in this reply; "expression": "angry".'}
+- If "offense" is 3: ${isStaff(convo.id)?'stay calm and professional, and tell them firmly to stop.':isFam(convo.id)?'tell them firmly that this is not okay and that you are very upset; "expression": "angry".':`firmly tell them to stop, and say you are going to call ${S.age<13||convo.id==='milo'?'their parents':'the police'}; "expression": "angry".`}
+- "apology": true only if the newest line is a sincere apology to you, otherwise false.
 Grammar ids: ${SK.map(s=>s[0]+' = '+s[3]).join('; ')}
 
 Reply with JSON only, for example:
-{"understood":"full","expression":"normal","reply":"...","recast":null,"hint":null,"issues":[],"used_ok":[],"achieved":[],"done":false,"memory":null}`;
+{"understood":"full","expression":"normal","reply":"...","recast":null,"hint":null,"issues":[],"used_ok":[],"achieved":[],"done":false,"memory":null,"warmth":1,"offense":0,"polite":null,"apology":false}`;
 }
 $('#df').addEventListener('submit',e=>{e.preventDefault();send()});
 $('#dx').addEventListener('click',()=>endTalk());
@@ -1742,7 +1867,7 @@ setInterval(()=>{
  else if(el>60000&&c.idle.st<1){c.idle.st=1;addLine('npc','Take your time.','soft');glow()}
 },2000);
 async function send(){
- if(!convo||convo.busy)return;
+ if(!convo||convo.busy||convo.ended)return;
  const text=din.value.replace(/\s+/g,' ').trim().slice(0,240);if(!text)return;
  if(listening&&DICT)DICT.stop().catch(()=>{});
  const sm=await cap('sample');
@@ -1754,7 +1879,7 @@ async function send(){
  try{r=await sm.json(c.id==='nina'?buildTutorPrompt(text):buildPrompt(text),{modelTier:'default'})}
  catch(err){ty.remove();c.busy=false;$('#send').disabled=false;c.lines.pop();me.remove();c.turns--;din.value=text;
   const code=err&&err.code;sysLine(code==='not_granted'?'AI 存取沒有被允許。重新整理頁面後可以再允許一次。':code==='rate_limited'?'說太快了，等幾秒再送出一次。':'連線出了點問題，再送出一次試試。');return}
- ty.remove();c.busy=false;$('#send').disabled=false;c.idle.t=performance.now();
+ ty.remove();c.busy=false;$('#send').disabled=!!c.ended;c.idle.t=performance.now();
  if(convo!==c)return;
  if(c.id==='nina')handleTutor(r,text,me);else handle(r,text,me);
 }
@@ -1767,7 +1892,8 @@ function handle(r,text,me){
  const zh=hasZh(text);
  const u=zh?'full':['full','partial','no'].includes(r.understood)?r.understood:'partial';
  const reply=String(r.reply||'Sorry, could you say that again?').slice(0,400);
- c.expr=(r.expression==='confused'||u==='no')?'c':r.expression==='happy'?'h':'n';
+ c.expr=(r.expression==='confused'||u==='no')?'c':r.expression==='happy'?'h':r.expression==='angry'?'a':'n';if(c.expr==='n')c.expr=moodOf(c.id).ex;
+ const soc=zh?null:socialTurn(c,r);if(soc&&soc.off>=2)c.expr='a';else if(soc&&soc.off===1)c.expr='c';
  if(zh){
   addLine('npc',reply);speak(c.id,reply);drawPortrait();
   const rc=typeof r.recast==='string'&&r.recast.trim()&&!hasZh(r.recast)?r.recast.trim().slice(0,160):null;
@@ -1786,6 +1912,8 @@ function handle(r,text,me){
  if(r.hint&&typeof r.hint==='object'&&typeof r.hint.frame==='string'&&r.hint.frame.includes('___')&&(u==='partial'||(u==='no'&&c.unclear>=2)))hint=r.hint;
  addLine('npc',reply);speak(c.id,reply);drawPortrait();
  if(hint){card('hint',n.name+' 給你一點提示：可以這樣說',hint.frame.slice(0,140),String(hint.zh||'').slice(0,40));c.hints++;if(c.task)c.task.hints++}
+ if(soc&&soc.off===1&&soc.pol){card('hint','這句話聽起來可能很失禮，你是想說…？',soc.pol,'換你用這句再說一次');c.await=soc.pol}
+ if(soc&&soc.off>=2)offended(c,soc.off,text);
  const tk=c.task;
  if(tk&&tk.st==='open'){
   const ids=TASK[tk.tid].checks.map(x=>x[0]);
@@ -1923,7 +2051,8 @@ function endTalk(quiet){
  if(!convo)return;const c=convo;
  if(listening&&DICT)DICT.stop().catch(()=>{});
  stopVoice();
- convo=null;$('#dlg').hidden=true;din.blur();
+ convo=null;$('#dlg').hidden=true;din.blur();din.disabled=false;
+ if(c.turns>0&&!c.ended)affAfter(c);
  refill();save();hud();
  if(c.turns>0&&!quiet)summary(c);
  if(c.turns>0)saveSession(c,true);
@@ -2156,6 +2285,7 @@ function openPanel(){
  <p><b>${esc(a?a.zh:S.age+' 歲')}</b> · 等級 ${esc(a?a.cefr:'')}</p>
  ${playable()?`<div class="pbar">${bars}</div><p class="note">這一歲的進度：${p.unit>=3?'3 個單元都完成了 → 去學校考期中考':'單元 '+(p.unit+1)+'/3 → 期中考'}</p>`:''}
  ${u?`<h3>正在學</h3><p><b>單元 ${p.unit+1}：${esc(u.t)}</b>（${esc(u.s)}）</p>${flowHtml()}${vt?`<p class="note">這個單元的單字：用過 ${used.length}/${vt}${used.length?'（'+esc(used.join(', '))+'）':''}</p>`:''}`:''}
+ <h3>人際關係</h3>${relHtml()}
  <h3>最常錯</h3>${es.length?es.map(([id,b],i)=>`<div class="err"><b>${i+1}. ${esc(SKM[id][1])}　${b.n} 次${b.major?'（嚴重 '+b.major+' 次）':''}</b>${b.last?`<em>“${esc(b.last.s||b.last.wrong)}” → ${esc(fullFix(b.last))}</em>`:''}</div>`).join(''):'<p class="note">還沒有錯誤紀錄。</p>'}
  <h3>掌握得很好</h3><p>${st.m.length?esc(st.m.map(id=>SKM[id][1]).join('、')):'<span class="note">還沒有。同一個文法連續用對 5 次、出現在 3 個不同情境，就算掌握。</span>'}</p>
  <h3>還不熟</h3><p>${st.p.length?st.p.map(id=>esc(SKM[id][1])+'（'+Math.min(5,(S.sk[id]&&S.sk[id].st)||0)+'/5）').join('、'):'<span class="note">沒有</span>'}</p>
@@ -2352,7 +2482,7 @@ if(!S.age)placementIntro();
 initCaps();
 window.fernwood={initCaps,state:()=>S,
  /* 測試用：檢查作息與時段 */
- debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur,peek:()=>({P,TL,ACC,ROUTE,ACARS,RCARS,keys,hold}),step:(n,dt=0.05)=>{for(let i=0;i<n;i++)update(dt)}}};
+ debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur,peek:()=>({P,TL,ACC,ROUTE,ACARS,RCARS,keys,hold}),mood:moodOf,aff:affOf,police:callPolice,step:(n,dt=0.05)=>{for(let i=0;i<n;i++)update(dt)}}};
 }
 </script>
 </body>
