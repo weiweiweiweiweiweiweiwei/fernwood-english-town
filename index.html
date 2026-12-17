@@ -40,6 +40,10 @@ button:disabled{opacity:.5;cursor:default}
 #prompt{position:absolute;transform:translate(-50%,-100%);background:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:15px;text-align:center;max-width:min(320px,92vw)}
 #prompt::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
 #prompt .yn,#say .yn{display:flex;gap:8px;justify-content:center;margin-top:6px}
+#acc{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;padding-bottom:22%;pointer-events:none}
+#acc p{color:#f3efe6;font-size:20px;margin:0;text-shadow:0 2px 0 #000}
+#acc button{pointer-events:auto}
+.dsub{margin:14px 0 2px;font-size:15px}
 #say{position:absolute;transform:translate(-50%,-100%);background:#fffaf0;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:15px;text-align:center;max-width:min(300px,90vw);z-index:3}
 #prompt .yn button{min-width:64px}
 #prompt small{display:block;font-size:13px;margin-top:2px}
@@ -260,6 +264,7 @@ table.ages tr.off td{opacity:.6}
   <div id="place">Maple Street 楓樹街</div>
   <div id="prompt" hidden></div>
   <div id="say" hidden aria-live="polite"></div>
+  <div id="acc" hidden><p id="accT" aria-live="polite"></p><button id="accSkip" type="button" hidden>跳過</button></div>
   <div id="pad"><button id="pl" aria-label="向左走">←</button><button id="pa">動作</button><button id="pr" aria-label="向右走">→</button></div>
   <section id="dlg" hidden aria-label="對話">
    <div class="dh">
@@ -346,8 +351,8 @@ const playable=()=>!!S&&S.age>=10&&S.age<=PLAYMAX;
 const stage=()=>S&&S.age>=13?14:10;
 const by=v=>v&&typeof v==='object'&&!Array.isArray(v)&&(10 in v||14 in v)?v[stage()]:v;
 const schoolEn=()=>S.age>=16?'Fernwood High School':S.age>=13?'Fernwood Middle School':'Fernwood Elementary';
-const placeZh=s=>({street:'Maple Street 楓樹街',home:'你的家',tutor:'家教 Nina 的家',store:'Fernwood 雜貨店',cafe:'Little Fern 咖啡店',bank:'Fernwood 銀行',office:'Northwind & Co. 辦公室',school:S&&S.age>=16?'Fernwood 高中':stage()===10?'Fernwood 小學':'Fernwood 國中'})[s];
-const placeEn=(s,x)=>({street:'the sidewalk on Maple Street, right outside the player’s house',home:x>=600?'the living room of the player’s family house at 12 Maple Street':x>=400?'the kitchen of the player’s family house at 12 Maple Street':'the player’s bedroom in the family house at 12 Maple Street',tutor:'Nina’s small tutoring room in the cottage next door to the player’s house, with a whiteboard and bookshelves',cafe:'Little Fern Café, a small neighborhood coffee shop',school:`a ${S.age-6}th-grade classroom at ${schoolEn()}, ${isOpen('school')&&hm()<15?'during the school day':'after class, with no students around'}`})[s];
+const placeZh=s=>({hospital:'Fernwood 醫院',station:'Fernwood 警察局',street:'Maple Street 楓樹街',home:'你的家',tutor:'家教 Nina 的家',store:'Fernwood 雜貨店',cafe:'Little Fern 咖啡店',bank:'Fernwood 銀行',office:'Northwind & Co. 辦公室',school:S&&S.age>=16?'Fernwood 高中':stage()===10?'Fernwood 小學':'Fernwood 國中'})[s];
+const placeEn=(s,x)=>({hospital:'a room in the emergency department of Fernwood Hospital',station:'the front desk of the small Fernwood police station',street:'the sidewalk on Maple Street, right outside the player’s house',home:x>=600?'the living room of the player’s family house at 12 Maple Street':x>=400?'the kitchen of the player’s family house at 12 Maple Street':'the player’s bedroom in the family house at 12 Maple Street',tutor:'Nina’s small tutoring room in the cottage next door to the player’s house, with a whiteboard and bookshelves',cafe:'Little Fern Café, a small neighborhood coffee shop',school:`a ${S.age-6}th-grade classroom at ${schoolEn()}, ${isOpen('school')&&hm()<15?'during the school day':'after class, with no students around'}`})[s];
 
 const NPC={
  mom:{name:'Mom',zh:'媽媽',scene:'home',x:480,ages:[10,14],voice:'rounded',look:{hair:'long',top:'cardigan'},
@@ -380,6 +385,13 @@ const NPC={
  baby:{name:'Lily',zh:'妹妹',scene:'home',x:650,ages:[10,14],voice:'airy',look:{10:{baby:1},14:{kid:true,hair:'pony',top:'dress'}},
   persona:{10:'Lily Lin, 2, the player’s baby sister. She crawls around the living room and babbles. She only says single words or two-word phrases, like "Ball!", "Up!", "No!", "Mama", "More milk", "Bye-bye". She often repeats the last word she heard and giggles ("hehe") when she is happy. Every reply must be 1 to 4 very simple words.',14:'Lily Lin, {baby}, the player’s little sister, in {babyGrade}. Curious and chatty; asks lots of simple "why" questions and loves learning new English words from the player. Talks like a {baby}-year-old.'},
   hello:{10:'Hi-hi! Ball!',14:'Hi! Wanna play with me?'}},
+ nurse:{name:'Nurse Gomez',zh:'護理師',scene:'hospital',x:200,ages:[10,14],voice:'airy',temper:'patient',look:{hair:'bun',top:'scrubs'},
+  persona:'Maria Gomez, 35, a nurse in the emergency department of Fernwood Hospital. Gentle and cheerful; she checks on patients, brings water and ice packs, and keeps them calm. She knows the player’s mom Grace, who is also a nurse at this hospital. The player was just brought in after being hit by a car while crossing on a red light; they are not badly hurt. She can chat, but the doctor decides when the player can go home.',
+  hello:'Oh, you’re awake! How are you feeling?'},
+ doctor:{name:'Dr. Patel',zh:'醫生',scene:'hospital',x:300,ages:[10,14],voice:'glassy',temper:'patient',look:{hair:'short',top:'coat',acc:'glasses'},
+  persona:'Raj Patel, 50, an emergency doctor at Fernwood Hospital. Calm and kind. He asks simple questions one at a time, explains things in short, clear sentences, and checks that the patient understood before letting them go home.',
+  hello:'Hello there. I’m Dr. Patel. Can you tell me what happened?'},
+ driver:{name:'Driver',zh:'司機',scene:'street',x:0,ages:[],voice:'glassy',look:{hair:'short',top:'shirt'},persona:'',hello:''},
  joe:{name:'Grandpa Joe',zh:'爺爺',scene:'home',x:735,ages:[10,14],voice:'buttery',look:{hair:'gray',top:'shirt',prop:'cane'},
   persona:'Joe Carter, 72, the player’s grandpa (Mom’s father). A retired mail carrier who lives across town. On days when Mom works a 12-hour hospital shift, he comes over to babysit the youngest, Lily. Tells long stories about the old days, loves crossword puzzles and always has candy in his pocket. Sometimes picks the player up from school.',
   hello:'Well, look who it is! Come sit with Grandpa.'}
@@ -612,8 +624,16 @@ const MIDS=[
 ];
 MIDS.forEach(m=>m.kind='mid');
 const midNodes=t=>UNITS[t.age].u[t.unit].n;
-const TASK=Object.fromEntries([...TASKS,...MIDS].map(t=>[t.id,t]));
+const SPECIAL=[
+ {id:'hosp',npc:'doctor',kind:'hosp',title:'跟醫生說明，才能出院',brief:'你闖紅燈被車撞了，剛在醫院醒來。用英文跟醫生說發生了什麼事、哪裡痛，再確認你聽懂醫生的交代。',
+  goal:'Tell the doctor what happened (using the past tense), say where it hurts, and show that they understood the doctor’s instructions.',
+  checks:[['c0','說明發生了什麼事','explained what happened (they crossed on a red light and a car hit them)','I ___ the street and a car ___ me.'],['c1','說哪裡痛','said where it hurts','My ___ hurts.'],['c2','確認聽懂交代','repeated back or confirmed the doctor’s instructions','So I need to ___ and ___?']],
+  secret:'The player has a bruised knee and a small bump on the head; nothing is broken. Instructions: rest at home for two days, put ice on the knee for 15 minutes three times a day, and come back right away if they get a headache or feel dizzy. Their mom has been called and is on her way. Gently remind them to wait for the green light next time. When all three checklist items are done, tell them they can go home.',money:0}
+];
+const TASK=Object.fromEntries([...TASKS,...MIDS,...SPECIAL].map(t=>[t.id,t]));
+const isSmall=t=>!!t&&!t.kind;
 const ITEMS=[['plant','龜背芋盆栽','書桌旁添點綠意',20],['rug','編織地毯','鋪在窗戶下',35],['art','山景掛畫','掛在床的上方',45],['chair','扶手椅','窩著讀書剛好',70],['record','唱片機','放在書櫃頂上',90],['cat','貓咪 Mochi','會在地毯上搖尾巴',150]];
+const RIDES=[['bike','腳踏車','在街上騎，速度是走路的 3 倍；進門前會自動停好。',120]];
 const TOOLS=[['frame','錦囊','任務中卡住時，給你下一步的句型骨架。',10],['rehearse','預演卡','送出前先讓助理私下看你的句子，幫你改好。',15]];
 
 /* [程度, 分類, 句型, 中文, 例句] */
@@ -701,8 +721,9 @@ function migrate(){
  for(const k of['tc','vu'])if(!S[k]||typeof S[k]!=='object')S[k]={};
  S.pv=3;
 }
+function migrate5(){if((S.pv||0)>=5)return;if(S.scene==='street'&&S.x>=1150)S.x+=120;S.pv=5}
 function migrate4(){if((S.pv||0)>=4)return;S.seen=S.seen||{};S.hrs=Array.isArray(S.hrs)?S.hrs:Array(24).fill(0);S.gr=S.gr||{};S.pv=4}
-S=loadLocal();migrate();migrate4();
+S=loadLocal();migrate();migrate4();migrate5();
 /* 語音、音樂是這台電腦的偏好，在設定頁調整（存在 fw-settings），不跟著雲端存檔走 */
 function applyPrefs(){const d=window.FW?FW.settings():{};if(d.voice!=null)S.voice=d.voice;if(d.bgm!=null)S.bgm=d.bgm;if(d.useSys!=null)S.useSys=d.useSys;if(d.sysv!=null)S.sysv=d.sysv}
 function setPref(k,v){S[k]=v;if(window.FW){const d=FW.settings();d[k]=v;FW.saveSettings(d)}}
@@ -745,6 +766,8 @@ function drawChar(L,x,y,f,fr,ex){
  P(bx-1,ty+1,1,bh-3);P(bx+bw,ty+1,1,bh-3);
  if(L.skirt){const sy=ty+tb-3;P(bx-1,sy,bw+2,3,C.bg);P(bx-1,sy,bw+2,3,'d2');P(bx-1,sy+2,bw+2,1);P(bx-1,sy,1,3);P(bx+bw,sy,1,3)}
  if(L.prop==='can'){P(bx+bw+1,ty+5,4,3,C.bg);P(bx+bw+1,ty+5,4,1);P(bx+bw+1,ty+7,4,1);P(bx+bw+4,ty+5,1,3);P(bx+bw+5,ty+4,2,1)}
+ if(L.top==='coat'){P(bx+1,ty+1,bw-2,tb-2,C.lite);P(-1,ty+1,1,tb-2);P(bx+bw-3,ty+4,2,2)}
+ else if(L.top==='scrubs'){P(bx+1,ty+1,bw-2,tb-2,'d4');P(-1,ty+1,2,2,C.bg)}
  if(L.prop==='bag')P(bx-3,ty+1,3,5);
  if(L.prop==='cane'){P(bx+bw+2,ty+3,1,bh+lh-3);P(bx+bw+1,ty+3,2,1)}
  const hx=-(hw>>1),ht=ty-hh+1;
@@ -869,10 +892,21 @@ function busStop(x){
  R(x+10,138,32,2);R(x+12,140,1,10);R(x+39,140,1,10);
  R(x+62,98,2,52);box(x+55,90,16,9,C.bg);txt('BUS',x+58,92);
 }
+/* 路口：往畫面深處的小巷、斑馬線、行人號誌桿（燈號每一幀另外畫） */
+const ZL=1160,ZR=1280,AX=1220,AHY=94;
+const aEdge=(y,side)=>side<0?1152+(AX-14-1152)*(150-y)/(150-AHY):1288+(AX+14-1288)*(150-y)/(150-AHY);
+function alley(x){
+ box(x+30,70,22,25,C.bg);dith(x+31,71,20,23,4);box(x+88,62,26,33,C.bg);dith(x+89,63,24,31,4);
+ line(1152,150,AX-14,AHY);line(1288,150,AX+14,AHY);R(AX-14,AHY,29,1);
+ for(const f of[0.12,0.3,0.52,0.78]){const y=Math.round(AHY+(150-AHY)*f);R(AX,y,1,2+Math.round(f*5))}
+ {const y=128,l=Math.round(aEdge(y,-1)),r=Math.round(aEdge(y,1));R(l,y,r-l,1);R(l,y+1,r-l,1)}
+ for(let xx=x+12;xx<x+130;xx+=10)box(xx,142,6,8,C.lite);
+ for(const px of[x+4,x+134]){R(px,92,2,58);R(px-1,148,4,2);box(px-2,114,6,6,C.lite);R(px,116,2,2)}
+}
 function drawStreet(w){
  R(0,GY,w,2);R(0,157,w,1);for(let x=4;x<w;x+=24)R(x,167,10,1);for(let x=10;x<w;x+=37)R(x,153,1,1);
- house(30);tree(178);cottage(222);cafe(370);outTable(502);tree(550);bank(580);lamp(766);office(790);tree(980);store(1010);tree(1150);school(1180);lamp(1400);tree(1432);busStop(1480);
- R(1556,118,2,32);box(1546,110,22,9,C.bg);txt('>>',1551,112);
+ house(30);tree(178);cottage(222);cafe(370);outTable(502);tree(550);bank(580);lamp(766);office(790);tree(980);store(1010);alley(1150);school(1300);lamp(1520);tree(1552);busStop(1600);
+ R(1676,118,2,32);box(1666,110,22,9,C.bg);txt('>>',1671,112);
 }
 function exitDoor(){box(8,96,26,54,C.bg);box(12,100,18,22,C.lite);R(30,126,2,3);box(9,86,24,8,C.bg);txt('EXIT',13,88)}
 function room(w){R(0,GY,w,2);R(0,146,w,1);exitDoor()}
@@ -940,6 +974,16 @@ function drawOffice(w){
  R(282,124,50,3);R(284,127,2,23);R(328,127,2,23);box(300,106,18,12,C.lite);R(308,118,2,6);box(322,118,5,6,C.bg);
  plant(352);
 }
+function drawHospital(w){
+ room(w);
+ box(150,40,96,16,C.lite);txt('FERNWOOD HOSPITAL',156,46);box(128,40,16,16,C.lite);R(134,43,4,10,C.acc);R(131,46,10,4,C.acc);
+ box(250,62,44,30,C.lite);R(272,62,1,30);R(250,77,44,1);
+ R(52,128,68,3);R(54,131,2,19);R(116,131,2,19);box(52,116,10,12,C.bg);R(50,112,2,38);R(120,120,2,30);
+ R(132,52,1,96);for(let y=56;y<146;y+=2)R(133,y,6,1);dith(133,56,6,90,2);
+ R(148,96,2,54);R(144,148,10,2);box(144,90,10,12,C.lite);line(149,102,128,124);
+ box(180,118,10,32,C.bg);R(176,116,18,2);
+ box(330,104,24,30,C.lite);R(334,110,16,1);R(334,114,12,1);R(334,118,14,1);
+}
 function drawSchool(w){
  room(w);
  txt('A B C D E F G H I J K',72,30);
@@ -964,13 +1008,14 @@ function drawTutor(w){
  plant(52);
 }
 const SC={
- street:{w:1580,bg:drawStreet,items:[{t:'door',x:82,to:'home',zh:'回家'},{t:'door',x:277,to:'tutor',zh:'進入家教 Nina 的家'},{t:'door',x:463,to:'cafe',zh:'進入咖啡店'},{t:'door',x:665,to:'bank',zh:'銀行',need:18,why:'開戶、存打工的薪水'},{t:'door',x:870,to:'office',zh:'公司',need:22,why:'上班、跟主管溝通'},{t:'door',x:1111,to:'store',zh:'進入雜貨店（買道具和家具）'},{t:'door',x:1280,to:'school',zh:'進入學校'},{t:'bus',x:1506,zh:'公車站：出差'}],npcs:['okafor']},
+ street:{w:1700,bg:drawStreet,items:[{t:'door',x:82,to:'home',zh:'回家'},{t:'door',x:277,to:'tutor',zh:'進入家教 Nina 的家'},{t:'door',x:463,to:'cafe',zh:'進入咖啡店'},{t:'door',x:665,to:'bank',zh:'銀行',need:18,why:'開戶、存打工的薪水'},{t:'door',x:870,to:'office',zh:'公司',need:22,why:'上班、跟主管溝通'},{t:'door',x:1111,to:'store',zh:'進入雜貨店（買道具和家具）'},{t:'btn',x:1150,zh:'按行人按鈕'},{t:'btn',x:1290,zh:'按行人按鈕'},{t:'door',x:1400,to:'school',zh:'進入學校'},{t:'bus',x:1626,zh:'公車站：出差'}],npcs:['okafor']},
  home:{w:760,bg:drawHome,items:[{t:'exit',x:21,zh:'回到街上'},{t:'sleep',x:226,zh:'床'},{t:'book',x:360,zh:'翻翻我的面板'}],npcs:['mom']},
  tutor:{w:360,bg:drawTutor,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['nina']},
  store:{w:360,bg:drawStore,items:[{t:'exit',x:21,zh:'回到街上'},{t:'shop',x:262,zh:'在櫃台買道具和家具'}],npcs:[]},
  cafe:{w:360,bg:drawCafe,fg:cafeFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['jamie']},
  bank:{w:360,bg:drawBank,fg:bankFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
  office:{w:380,bg:drawOffice,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
+ hospital:{w:380,bg:drawHospital,items:[{t:'exit',x:21,zh:'出院'}],npcs:[]},
  school:{w:380,bg:drawSchool,items:[{t:'exit',x:21,zh:'回到街上'},{t:'exam',x:92,zh:'考試布告欄'}],npcs:['rivera','grant','milo']}
 };
 /* ---------- 真實時間：一律用台灣時間 ----------
@@ -1016,8 +1061,10 @@ function sched(id){
   case 'okafor':return h>=7&&h<19?{scene:'street',x:196}:null;
   case 'jamie':return isOpen('cafe')?{scene:'cafe',x:226}:null;
   case 'rivera':case 'grant':return isOpen('school')?{scene:'school',x:246}:null;
-  case 'milo':if(!we&&h>=8&&h<15.5)return{scene:'school',x:322};return (!we&&h>=15.5&&h<18.5)||(we&&h>=10&&h<18.5)?{scene:'street',x:1190}:null;
+  case 'milo':if(!we&&h>=8&&h<15.5)return{scene:'school',x:322};return (!we&&h>=15.5&&h<18.5)||(we&&h>=10&&h<18.5)?{scene:'street',x:1060}:null;
   case 'nina':return{scene:'tutor',x:250};
+  case 'nurse':return{scene:'hospital',x:200};
+  case 'doctor':return{scene:'hospital',x:300};
  }return null}
 /* 連續 3 天沒遇到的家人，會在你最常玩的時段出現 */
 function usualHour(){const a=S.hrs||[];let best=-1,bv=29;a.forEach((v,i)=>{if(v>bv){bv=v;best=i}});return best}
@@ -1034,7 +1081,7 @@ function checkTime(){
  const p=period();if(p!==lastPer){lastPer=p;hud();nearKey=''}
  if(!convo&&!EX&&$('#modal').hidden&&cur!=='street'&&!canEnter(cur)){const from=cur;toast(placeZh(from)+'打烊了（營業時間 '+hoursZh(from)+'），你回到街上');go('street')}
 }
-const DOORS={home:82,tutor:277,cafe:463,bank:665,office:870,store:1111,school:1280};
+const DOORS={home:82,tutor:277,cafe:463,bank:665,office:870,store:1111,school:1400};
 const LAY={};
 function layer(id,k){const key=id+'-'+k;if(LAY[key])return LAY[key];const s=SC[id],c=document.createElement('canvas');c.width=s.w;c.height=H;const prev=g;g=c.getContext('2d');(k==='bg'?s.bg:s.fg)(s.w);g=prev;return LAY[key]=c}
 let CLOUD=null;
@@ -1042,8 +1089,9 @@ function cloudImg(){if(CLOUD)return CLOUD;const c=document.createElement('canvas
 
 /* ---------- game state ---------- */
 let cur=SC[S.scene]?S.scene:'street';
-const P={x:clamp(S.x||60,10,SC[cur].w-10),f:1,walk:false,frame:0,ft:0,tx:null};
-const keys={l:0,r:0},hold={l:0,r:0};
+const P={x:clamp(S.x||60,10,SC[cur].w-10),f:1,walk:false,frame:0,ft:0,tx:null,run:false,trun:false,lie:false,cross:false,blocked:false};
+const keys={l:0,r:0,sh:0},hold={l:0,r:0};
+let ROUTE=null,ACC=null;
 let near=null,nearKey='',dismissed=null,convo=null,drawerOpen=false,dictOpen=false,EX=null,QZ=null,modalSticky=false;
 const WALK=[1,0,3,0];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1051,16 +1099,30 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){const st=$('#stage');const cw=st.clientWidth,ch=st.clientHeight;if(!cw||!ch)return;const coarse=matchMedia('(pointer:coarse)').matches,room=ch-(coarse?100:0);scale=Math.min(room/H,cw/(cw<520?160:200));W=Math.ceil(cw/scale);cv.width=W;cv.height=H;cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.style.top=Math.max(0,Math.round((room-H*scale)/2))+'px';ctx.imageSmoothingEnabled=false}
 new ResizeObserver(resize).observe($('#stage'));
 
-const uiBlock=()=>!!convo||!$('#modal').hidden;
+const uiBlock=()=>!!convo||!$('#modal').hidden||!!ACC;
 function update(dt){
  checkTime();
  const s=SC[cur];
  HERE=npcsIn(cur).map(id=>Object.assign({id},loc(id)));
  if(S.age)for(const h of HERE)if(FAMILY.includes(h.id))(S.seen||(S.seen={}))[h.id]=S.day;
+ trafficUpdate(dt);
+ if(ACC){accUpdate(dt);P.walk=false;return}
  if(uiBlock()){P.walk=false;return}
  let dir=(keys.r||hold.r?1:0)-(keys.l||hold.l?1:0);
- if(dir)P.tx=null;else if(P.tx!=null){const d=P.tx-P.x;if(Math.abs(d)>1.5)dir=Math.sign(d);else P.tx=null}
- if(dir){P.x=clamp(P.x+dir*72*dt,8,s.w-8);P.f=dir;P.walk=true;P.ft+=dt;if(P.ft>0.12){P.ft=0;P.frame=(P.frame+1)%4}}else{P.walk=false;P.frame=0}
+ if(dir&&P.lie){P.lie=false;P.x=132}
+ if(dir){P.tx=null;ROUTE=null;P.trun=false}else{routeStep();if(P.tx!=null){const d=P.tx-P.x;if(Math.abs(d)>1.5)dir=Math.sign(d);else{P.tx=null;P.trun=false}}}
+ if(!dir&&P.blocked){P.blocked=false;P.cross=true}
+ if(dir){
+  const bike=cur==='street'&&owns('bike'),manual=!!(keys.r||hold.r||keys.l||hold.l);
+  const mult=bike?3:manual?(P.run||keys.sh?1.8:1):(P.trun?1.8:ROUTE?1.5:1);
+  let nx=clamp(P.x+dir*72*mult*dt,8,s.w-8);
+  if(cur==='street'&&TL.ped==='red'&&!inZone(P.x)&&inZone(nx)){
+   if(!manual){nx=P.x;dir=0;if(!P.waitT||performance.now()-P.waitT>8000){P.waitT=performance.now();toast('紅燈，等綠燈再過馬路')}}
+   else if(!P.cross){nx=P.x;dir=0;if(!P.blocked){P.blocked=true;toast('紅燈！等綠燈再過（旁邊有行人按鈕）。放開再按一次方向鍵會闖過去')}}
+   else{jaywalk(dir);return}
+  }
+  if(dir){P.x=nx;P.f=dir;P.walk=true;P.ft+=dt*Math.sqrt(mult);if(P.ft>0.12){P.ft=0;P.frame=(P.frame+1)%4}}else{P.walk=false;P.frame=0}
+ }else{P.walk=false;P.frame=0}
  {const dl=dismissed&&HERE.find(h=>h.id===dismissed);if(dismissed&&(!dl||Math.abs(dl.x-P.x)>34))dismissed=null}
  let best=null,bd=99;
  for(const it of s.items){const d=Math.abs(it.x-P.x);if(d<16&&d<bd){bd=d;best=it}}
@@ -1072,7 +1134,7 @@ function draw(t){
  const s=SC[cur];
  camX=s.w<=W?Math.round((s.w-W)/2):Math.round(clamp(P.x-W/2,0,s.w-W));
  g=ctx;g.setTransform(1,0,0,1,0,0);R(0,0,W,H,C.bg);g.translate(-camX,0);
- if(cur==='street'){const ci=cloudImg();[[80,24],[480,40],[900,18],[1180,34],[1420,26]].forEach(([bx,by],i)=>{const dx=reduce?0:(t*0.003*(i%2?1:0.7));g.drawImage(ci,Math.round(((bx+dx)%(s.w+60))-30),by)})}
+ if(cur==='street'){const ci=cloudImg();[[80,24],[480,40],[900,18],[1180,34],[1420,26],[1620,30]].forEach(([bx,by],i)=>{const dx=reduce?0:(t*0.003*(i%2?1:0.7));g.drawImage(ci,Math.round(((bx+dx)%(s.w+60))-30),by)})}
  g.drawImage(layer(cur,'bg'),0,0);
  for(const h of HERE){
   const id=h.id,L=lookOf(id);const talking=convo&&convo.id===id;
@@ -1085,20 +1147,132 @@ function draw(t){
  if(s.fg)g.drawImage(layer(cur,'fg'),0,0);
  if(cur==='home'&&owns('cat'))drawCat(146,146,t);
  if(cur==='school'&&examReady()&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
- drawChar(playerLook(),P.x,GY,P.f,P.walk?WALK[P.frame]:0,'n');
+ if(cur==='street')drawTraffic(t,0);
+ if(cur==='hospital'&&P.lie){R(58,121,8,7,C.bg);box(58,121,8,7);R(62,124,1,1);box(66,123,48,6,C.bg);dith(67,124,46,4,4)}
+ else{const bike=cur==='street'&&owns('bike');if(bike)drawBike(P.x,P.f,P.walk?P.frame:0);drawChar(playerLook(),P.x,bike?GY-6:GY,P.f,bike?0:P.walk?WALK[P.frame]:0,'n')}
+ if(cur==='street')drawTraffic(t,1);
+ if(ACC)drawAcc(t);
  drawNight(t);
  g.setTransform(1,0,0,1,0,0);
+ drawGuide();
  placePrompt();placeSay();
 }
+/* ---------- 紅綠燈與車子 ---------- */
+const TL={ped:'red',t:6};
+const inZone=x=>x>=ZL&&x<=ZR;
+let ACARS=[],RCARS=[],acT=1,rcT=1;
+function trafficUpdate(dt){
+ TL.t-=dt;if(TL.t<=0){TL.ped=TL.ped==='red'?'green':'red';TL.t=TL.ped==='green'?8:6;P.cross=false;P.blocked=false}
+ const pIn=cur==='street'&&inZone(P.x),stopP=(126-98)/78;
+ ACARS.sort((a,b)=>b.p-a.p);
+ for(let i=0;i<ACARS.length;i++){const c=ACARS[i];if(c.brake){c.bt-=dt;if(c.bt<=0&&!pIn)c.brake=false;continue}
+  const ahead=ACARS[i-1],gap=ahead?ahead.p-0.14:9;let np=c.p+dt*0.42*(0.5+c.p);
+  if((TL.ped==='green'||pIn)&&c.p<=stopP&&np>stopP)np=stopP;if(np>gap)np=Math.max(c.p,gap);c.p=np}
+ ACARS=ACARS.filter(c=>c.p<1.05);
+ acT-=dt;if(acT<=0){acT=2+Math.random()*1.8;if(ACARS.length<3&&!ACARS.some(c=>c.p<0.15))ACARS.push({p:0,k:Math.floor(Math.random()*3)})}
+ rcT-=dt;if(rcT<=0&&cur==='street'){rcT=2.5+Math.random()*3.5;const d=Math.random()<0.5?1:-1;RCARS.push({x:d>0?camX-50:camX+W+50,d,v:60+Math.random()*40,k:Math.floor(Math.random()*3),y:d>0?172:162})}
+ for(const c of RCARS)c.x+=c.d*c.v*dt;RCARS=RCARS.filter(c=>c.x>camX-160&&c.x<camX+W+160);
+}
+function carFront(cx,y,sc,k){const w=Math.max(6,Math.round(26*sc)),h=Math.max(4,Math.round(16*sc)),x=Math.round(cx-w/2),yy=Math.round(y-h);
+ box(x,yy+Math.round(h*0.35),w,Math.ceil(h*0.65),k===1?C.lite:C.bg);if(k===2)dith(x+1,yy+Math.round(h*0.35)+1,w-2,Math.ceil(h*0.65)-2,4);
+ box(x+Math.round(w*0.18),yy,Math.round(w*0.64),Math.round(h*0.4),C.lite);
+ R(x+1,y-Math.max(2,Math.round(h*0.25)),Math.max(1,Math.round(w*0.16)),Math.max(1,Math.round(h*0.12)),C.lite);R(x+w-1-Math.max(1,Math.round(w*0.16)),y-Math.max(2,Math.round(h*0.25)),Math.max(1,Math.round(w*0.16)),Math.max(1,Math.round(h*0.12)),C.lite);
+ R(x+1,y,Math.max(2,Math.round(w*0.2)),Math.max(1,Math.round(2*sc)));R(x+w-1-Math.max(2,Math.round(w*0.2)),y,Math.max(2,Math.round(w*0.2)),Math.max(1,Math.round(2*sc)))}
+function carSide(x,y,d,k){x=Math.round(x);const fx=dx=>d>0?x+dx:x+36-dx;
+ box(x,y-9,36,7,k===1?C.lite:C.bg);if(k===2)dith(x+1,y-8,34,5,4);box(d>0?x+10:x+8,y-15,18,7,C.bg);R(d>0?x+12:x+10,y-14,6,5,C.lite);R(d>0?x+20:x+18,y-14,6,5,C.lite);
+ blob(fx(8),y-2,3,3,0);blob(fx(28),y-2,3,3,0);R(fx(34),y-7,2,2,C.lite)}
+function drawTraffic(t,front){
+ if(!front){
+  for(const px of[1154,1284]){box(px-3,78,8,13,C.bg);if(TL.ped==='red'){R(px-1,80,4,4,C.acc)}else box(px-1,80,4,4);if(TL.ped==='green'){R(px-1,85,4,4,C.ink);R(px,84,2,1)}else box(px-1,85,4,4);
+   if(TL.ped==='green'&&TL.t<4&&((t/250)|0)%2)R(px-1,85,4,4,C.bg);txt(String(Math.ceil(TL.t)),px+6,82)}
+  for(const c of ACARS){const y=98+78*c.p;if(y<=151)carFront(AX,y,0.25+0.75*c.p,c.k)}
+ }else{
+  for(const c of ACARS){const y=98+78*c.p;if(y>151)carFront(AX,y,0.25+0.75*c.p,c.k)}
+  for(const c of RCARS)carSide(c.x,c.y,c.d,c.k);
+ }
+}
+function ring(cx,cy,r){for(let a=0;a<28;a++){const t=a/28*Math.PI*2;R(Math.round(cx+Math.cos(t)*r),Math.round(cy+Math.sin(t)*r),1,1)}}
+function drawBike(x,f,fr){const X=dx=>f>0?x+dx:x-dx,y=GY-5;ring(X(-8),y,5);ring(X(8),y,5);R(X(-8),y,1,1);R(X(8),y,1,1);
+ line(X(-8),y,X(0),y);line(X(0),y,X(-3),y-8);line(X(-3),y-7,X(6),y-8);line(X(8),y,X(6),y-10);line(X(-8),y,X(-3),y-7);
+ R(Math.min(X(5),X(8)),y-10,3,1);R(Math.min(X(-6),X(-2)),y-9,4,1);const a=fr*Math.PI/2;R(Math.round(X(0)+Math.cos(a)*2),Math.round(y+Math.sin(a)*2),2,1)}
+/* 闖紅燈：第一次司機緊急煞車，之後發生意外 */
+function jaywalk(dir){
+ P.cross=false;P.blocked=false;P.tx=null;ROUTE=null;keys.l=keys.r=hold.l=hold.r=0;
+ if(!(S.jw>0)){
+  S.jw=1;save();ACARS.push({p:0.56,k:1,brake:true,bt:2.5});SFX.screech();
+  P.x=dir>0?ZL-8:ZR+8;const msg='Hey! Watch out, kid! The light is red!';toast('司機緊急煞車：“'+msg+'”');speak('driver',msg);
+  setTimeout(()=>modal('<h2>好險！</h2><p>行人號誌是紅燈，車子差點撞到你。</p><p>等小綠人亮了再過馬路；急的話可以按號誌桿上的<b>行人按鈕</b>，會快一點變綠燈。</p><p class="note">下次再闖紅燈，就會發生意外，被送到醫院。</p>',[{label:'知道了',cls:'pri'}]),900);
+  return}
+ startAcc();
+}
+function pressBtn(){if(TL.ped==='green'){toast('現在是綠燈，可以過馬路');return}if(TL.t>2){TL.t=2;toast('按了行人按鈕，馬上就變綠燈')}else toast('快變綠燈了，再等一下')}
+function startAcc(){
+ ACC={t:0,phase:0};S.accN=(S.accN||0)+1;S.jw=(S.jw||0)+1;save();
+ keys.l=keys.r=hold.l=hold.r=0;P.tx=null;ROUTE=null;near=null;pr.hidden=true;stopVoice();drawerOpen=false;renderDrawer();toggleDict(false);
+ $('#acc').hidden=false;$('#accT').textContent='';$('#accSkip').hidden=S.accN<2;
+}
+function accUpdate(dt){
+ const a=ACC;a.t+=dt;
+ if(a.phase===0&&a.t>=0.7){a.phase=1;SFX.thump()}
+ if(a.phase===1&&a.t>=2.4){a.phase=2;$('#accT').textContent='救護車趕來了……';SFX.siren(3)}
+ if(a.phase===2&&a.t>=5.6){a.phase=3;$('#accT').textContent='';toHospital()}
+ if(a.t>=7)endAcc();
+}
+function toHospital(){cur='hospital';P.x=132;P.f=1;P.lie=true;S.scene=cur;S.x=132;S.tasks=S.tasks.filter(t=>t.tid!=='hosp');S.tasks.push(mkTask(TASK.hosp));S.fev={k:'acc',day:S.day};save();hud()}
+function endAcc(){if(!ACC)return;if(ACC.phase<3)toHospital();ACC=null;$('#acc').hidden=true;SFX.stop();
+ modal('<h2>你在醫院醒來了</h2><p>闖紅燈被車撞了，還好只是擦傷。</p><p>跟 <b>Dr. Patel</b> 用英文說明發生了什麼事、哪裡痛，再確認你聽懂醫生的交代，醫生同意後才能出院。</p><p class="note">醫藥費 $20，出院時付。任務進度都還在。</p>',[{label:'好',cls:'pri'}])}
+$('#accSkip').addEventListener('click',()=>{if(ACC){if(ACC.phase<3){ACC.phase=3;toHospital()}endAcc()}});
+function drawAcc(t){
+ const a=ACC;if(!a)return;
+ if(a.t<0.7){const p=a.t/0.7;carFront(P.x+(AX-P.x)*(1-p),120+30*p,0.7+0.6*p,0)}
+ if(a.t>=0.7&&a.t<1.8){const k=a.t-0.7;if(k<0.15){g.fillStyle='rgba(255,250,240,.85)';g.fillRect(camX,0,W,H)}
+  box(P.x-14,84,30,9,C.lite);txt('BANG!',P.x-11,86,C.acc);for(let i=0;i<5;i++){const an=k*5+i*1.26,sx=P.x+Math.cos(an)*14,sy=112+Math.sin(an)*6;R(sx-1,sy,3,1);R(sx,sy-1,1,3)}}
+ let al=0;if(a.t>=1.6&&a.t<2.4)al=(a.t-1.6)/0.8;else if(a.t>=2.4&&a.t<5.6)al=1;else if(a.t>=5.6)al=Math.max(0,1-(a.t-5.6)/1.4);
+ if(al>0){g.fillStyle=`rgba(20,16,14,${al.toFixed(3)})`;g.fillRect(camX-2,0,W+4,H)}
+ if(a.t>=2.6&&a.t<5.5){const on=((a.t*3)|0)%2;R(camX+W/2-10,70,6,4,on?C.acc:C.lite);R(camX+W/2+4,70,6,4,on?C.lite:C.acc)}
+}
+/* 出院 */
+function discharge(){const fee=Math.min(20,S.money);S.money-=fee;S.tasks=S.tasks.filter(t=>t.tid!=='hosp');go('home');P.x=420;S.x=420;save();hud();
+ modal(`<h2>出院了</h2><p>醫藥費 <b>$${fee}</b>。媽媽來接你回家了。</p><p class="note">家人這兩天會關心你的傷。過馬路記得等綠燈！</p>`,[{label:'回家',cls:'pri'}])}
+/* ---------- 前往：自動走到任務對象身邊（跨場景，遇到紅燈會停） ---------- */
+function routeStep(){
+ if(!ROUTE)return;const L=loc(ROUTE.id);
+ if(!L){toast(NPC[ROUTE.id].name+' 現在不在');ROUTE=null;P.tx=null;return}
+ if(L.scene===cur){const tx=L.x+(L.x>P.x?-10:10);if(Math.abs(L.x-P.x)<=12){ROUTE=null;P.tx=null}else P.tx=tx;return}
+ if(cur!=='street'){const ex=SC[cur].items.find(i=>i.t==='exit');if(!ex||cur==='hospital'||cur==='station'){ROUTE=null;P.tx=null;toast('現在還不能離開這裡');return}if(Math.abs(ex.x-P.x)<=3)go('street');else P.tx=ex.x;return}
+ const dx=DOORS[L.scene];if(dx==null){ROUTE=null;return}
+ if(Math.abs(dx-P.x)<=3){if(canEnter(L.scene))go(L.scene);else{toast(placeZh(L.scene)+'打烊了');ROUTE=null}}else P.tx=dx;
+}
+/* 畫面邊緣的方向箭頭：指向「前往」的對象，或任務清單最上面的任務 */
+function guideId(){if(ROUTE)return ROUTE.id;const l=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]);const o=l.find(t=>['hosp','pol'].includes(TASK[t.tid].kind))||l.find(t=>TASK[t.tid].kind==='mid')||l.find(t=>isSmall(TASK[t.tid]));return o?TASK[o.tid].npc:null}
+function drawGuide(){
+ if(!S.age||uiBlock())return;const id=guideId();if(!id)return;const L=loc(id);if(!L)return;
+ const same=L.scene===cur;let tx;if(same)tx=L.x;else if(cur!=='street'){const ex=SC[cur].items.find(i=>i.t==='exit');tx=ex?ex.x:null}else tx=DOORS[L.scene];if(tx==null)return;
+ const sx=Math.round(tx-camX),lab=(NPC[id].name.toUpperCase().replace(/[^A-Z0-9 ]/g,'')+' '+Math.max(1,Math.round(Math.abs(tx-P.x)/10))+'M').trim();
+ if(sx>=10&&sx<=W-10){if(same)return;const y=62+(reduce?0:Math.round(Math.sin(performance.now()/300)*2));R(sx-3,y,7,1);R(sx-2,y+1,5,1);R(sx-1,y+2,3,1);R(sx,y+3,1,1);return}
+ const left=sx<10,w=lab.length*4+3,y=26;
+ if(left){box(10,y-1,w,9,C.lite);txt(lab,12,y+1);for(let i=0;i<4;i++)R(3+i,y+3-i,1,i*2+1)}else{box(W-10-w,y-1,w,9,C.lite);txt(lab,W-8-w,y+1);for(let i=0;i<4;i++)R(W-4-i,y+3-i,1,i*2+1)}
+}
+/* ---------- 音效：煞車、碰撞、救護車 ---------- */
+const SFX=(()=>{const AC=window.AudioContext||window.webkitAudioContext;let ctx=null,sir=null;
+ const ok=()=>{if(!AC||(S.bgm===0&&!S.voice))return null;try{if(!ctx)ctx=new AC();if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}};
+ function noise(c,d){const b=c.createBuffer(1,Math.max(1,c.sampleRate*d),c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;return s}
+ return{
+  thump(){const c=ok();if(!c)return;const t=c.currentTime,n=noise(c,0.3),f=c.createBiquadFilter(),gn=c.createGain();f.type='lowpass';f.frequency.value=500;gn.gain.setValueAtTime(0.5,t);gn.gain.exponentialRampToValueAtTime(0.001,t+0.3);n.connect(f);f.connect(gn);gn.connect(c.destination);n.start(t);
+   const o=c.createOscillator(),g2=c.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(40,t+0.25);g2.gain.setValueAtTime(0.4,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.3);o.connect(g2);g2.connect(c.destination);o.start(t);o.stop(t+0.32)},
+  screech(){const c=ok();if(!c)return;const t=c.currentTime,o=c.createOscillator(),f=c.createBiquadFilter(),gn=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1900,t);o.frequency.linearRampToValueAtTime(1300,t+0.7);f.type='bandpass';f.frequency.value=1600;f.Q.value=4;gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(0.06,t+0.05);gn.gain.exponentialRampToValueAtTime(0.0001,t+0.75);o.connect(f);f.connect(gn);gn.connect(c.destination);o.start(t);o.stop(t+0.8)},
+  siren(d){const c=ok();if(!c)return;const t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type='triangle';for(let k=0;k<d/0.45;k++)o.frequency.setValueAtTime(k%2?770:960,t+k*0.45);gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(0.05,t+0.4);gn.gain.setValueAtTime(0.05,t+d-0.5);gn.gain.linearRampToValueAtTime(0.0001,t+d);o.connect(gn);gn.connect(c.destination);o.start(t);o.stop(t+d+0.05);sir=o},
+  stop(){try{if(sir)sir.stop()}catch(e){}sir=null}
+ }})();
 function drawNight(t){
  const ph=phase(),tgt=[0,cur==='street'?0.3:cur==='home'?0.1:0.2,cur==='street'?0.52:cur==='home'?0.2:0.35][ph];
  if(shade<0||reduce)shade=tgt;else shade+=(tgt-shade)*Math.min(1,0.02);
  if(shade<0.01)return;
  g.fillStyle=`rgba(42,33,29,${shade.toFixed(3)})`;g.fillRect(camX-2,0,W+4,H);
- if(cur==='street')for(const [dx,sc] of[[451,'cafe'],[1099,'store'],[1267,'school']])if(!isOpen(sc)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
+ if(cur==='street')for(const [dx,sc] of[[451,'cafe'],[1099,'store'],[1387,'school']])if(!isOpen(sc)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
  if(cur==='street'&&ph>=1){
-  for(const lx of[766,1400]){box(lx-3,92,8,6,C.lite);for(let y=99;y<150;y++){const hw=Math.round((y-99)*0.45);for(let x=lx-hw;x<=lx+1+hw;x++)if(((x+y)&3)===0)R(x,y,1,1,C.lite)}}
-  if(ph>=2){for(const [sx,sy] of[[60,14],[150,30],[260,10],[420,22],[560,8],[700,6],[900,28],[1000,12],[1150,20],[1230,9],[1320,24],[1400,11]])if(reduce||((t/700+sx)%5)>0.6)R(sx,sy,1,1,C.lite)}
+  for(const lx of[766,1520]){box(lx-3,92,8,6,C.lite);for(let y=99;y<150;y++){const hw=Math.round((y-99)*0.45);for(let x=lx-hw;x<=lx+1+hw;x++)if(((x+y)&3)===0)R(x,y,1,1,C.lite)}}
+  if(ph>=2){for(const [sx,sy] of[[60,14],[150,30],[260,10],[420,22],[560,8],[700,6],[900,28],[1000,12],[1150,20],[1230,9],[1320,24],[1400,11],[1510,17],[1640,8]])if(reduce||((t/700+sx)%5)>0.6)R(sx,sy,1,1,C.lite)}
   if(ph>=2){R(105,101,28,22,C.lite);R(118,101,1,22);R(105,111,28,1)}
  }
 }
@@ -1124,12 +1298,14 @@ function placePrompt(){
 }
 pr.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;if(a==='no'){dismissed=near?.id||null;near=null;nearKey='';pr.hidden=true}else act()});
 function act(){
+ if(P.lie&&!uiBlock()){P.lie=false;P.x=132;return}
  if(!near||uiBlock())return;
  if(!S.age){resumePlacement();return}
  const n=near;
  if(n.t==='npc'){const tk=openTaskFor(n.id);if(n.id==='nina')tutorMenu();else if(tk&&TASK[tk.tid].kind==='mid'&&!tk.prep)midPrep(tk);else openTalk(n.id)}
  else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!canEnter(n.to))toast(placeZh(n.to)+'打烊了，營業時間 '+hoursZh(n.to));else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。每一歲完成 3 個單元、通過學校的期中考，就會長大一歲。</p>`);else go(n.to)}
- else if(n.t==='exit')go('street');
+ else if(n.t==='exit'){if(cur==='hospital'){if(openTaskFor('doctor'))toast('醫生還沒讓你出院：先跟 Dr. Patel 說明發生了什麼事');else discharge()}else go('street')}
+ else if(n.t==='btn')pressBtn();
  else if(n.t==='shop')openShop();
  else if(n.t==='sleep')askSleep();
  else if(n.t==='book')openPanel();
@@ -1138,7 +1314,7 @@ function act(){
 }
 function go(to){
  const from=cur;cur=to;
- P.x=to==='street'?DOORS[from]:46;P.f=1;P.tx=null;near=null;nearKey='';
+ P.x=to==='street'?(DOORS[from]||60):46;P.f=1;P.tx=null;P.lie=false;near=null;nearKey='';
  S.scene=cur;S.x=Math.round(P.x);save();hud();
  if(!reduce)cv.animate([{opacity:.2},{opacity:1}],{duration:220});
 }
@@ -1150,18 +1326,23 @@ addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape'&&!modalSticky)closeModal();return}
  if(convo){if(e.key==='Escape')endTalk();return}
  const k=e.key;
- if(isL(k)){keys.l=1;e.preventDefault()}else if(isR(k)){keys.r=1;e.preventDefault()}
+ if(k==='Shift'){keys.sh=1;return}
+ if(isL(k)||isR(k)){const d=isL(k)?'l':'r';if(!e.repeat){const now=performance.now();P.run=now-(lastTap[d]||0)<280;lastTap[d]=now}keys[d]=1;e.preventDefault()}
  else if(['ArrowUp','w','W','e','E','y','Y','Enter',' '].includes(k)){if(e.target.closest&&e.target.closest('button')&&(k==='Enter'||k===' '))return;e.preventDefault();act()}
  else if((k==='n'||k==='N'||k==='Escape')&&near&&near.t==='npc'){dismissed=near.id;near=null}
 });
-addEventListener('keyup',e=>{if(isL(e.key))keys.l=0;if(isR(e.key))keys.r=0});
-addEventListener('blur',()=>{keys.l=keys.r=hold.l=hold.r=0});
-cv.addEventListener('pointerdown',e=>{if(uiBlock())return;const r=cv.getBoundingClientRect();P.tx=clamp((e.clientX-r.left)/scale+camX,8,SC[cur].w-8)});
-for(const [id,k] of[['pl','l'],['pr','r']]){const b=$('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();hold[k]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>hold[k]=0)}
+const lastTap={};
+addEventListener('keyup',e=>{if(e.key==='Shift')keys.sh=0;if(isL(e.key))keys.l=0;if(isR(e.key))keys.r=0;if(!keys.l&&!keys.r)P.run=false});
+addEventListener('blur',()=>{keys.l=keys.r=keys.sh=hold.l=hold.r=0;P.run=false});
+let lastCv=0;
+cv.addEventListener('pointerdown',e=>{if(uiBlock())return;const r=cv.getBoundingClientRect();let x=clamp((e.clientX-r.left)/scale+camX,8,SC[cur].w-8);
+ let bd=14;for(const it of SC[cur].items){const d=Math.abs(it.x-x);if(d<bd){bd=d;x=it.x}}for(const h of HERE){const d=Math.abs(h.x-x);if(d<bd){bd=d;x=h.x+(h.x>P.x?-10:10)}}
+ const now=performance.now();P.trun=now-lastCv<320;lastCv=now;P.tx=x;ROUTE=null;if(P.lie){P.lie=false;P.x=132}});
+for(const [id,k] of[['pl','l'],['pr','r']]){const b=$('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();const now=performance.now();P.run=now-(lastTap[k]||0)<320;lastTap[k]=now;hold[k]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{hold[k]=0;if(!hold.l&&!hold.r)P.run=false})}
 $('#pa').addEventListener('click',act);
 
 /* ---------- tasks ---------- */
-function openTaskFor(id){const l=S.tasks.filter(x=>x.st==='open'&&TASK[x.tid]&&TASK[x.tid].npc===id);return l.find(x=>TASK[x.tid].kind==='mid')||l[0]}
+function openTaskFor(id){const l=S.tasks.filter(x=>x.st==='open'&&TASK[x.tid]&&TASK[x.tid].npc===id);return l.find(x=>['hosp','pol'].includes(TASK[x.tid].kind))||l.find(x=>TASK[x.tid].kind==='mid')||l[0]}
 function pickOne(cur){
  const have=new Set(cur.map(x=>x.tid)),npcs=new Set(cur.filter(x=>x.st!=='skip').map(x=>TASK[x.tid].npc)),a=stage();
  let pool=TASKS.filter(t=>t.age===a&&!have.has(t.id)&&!(S.hist||[]).includes(t.id));
@@ -1176,8 +1357,8 @@ const mkTask=t=>({tid:t.id,st:'open',got:[],hints:0,inst:t.id+'@'+S.day});
 function refill(){
  if(!S.age)return;
  const m=playable()&&S.pg.mid===1?midFor(S.age,S.pg.unit):null;
- S.tasks=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]&&(TASK[t.tid].kind!=='mid'||(m&&t.tid===m.id)));
- let n=S.tasks.filter(t=>TASK[t.tid].kind!=='mid').length;
+ S.tasks=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]&&(TASK[t.tid].kind!=='mid'||(m&&t.tid===m.id))&&(TASK[t.tid].kind!=='ev'||t.dk===dayKey()));
+ let n=S.tasks.filter(t=>isSmall(TASK[t.tid])).length;
  while(n<3){const t=pickOne(S.tasks);if(!t)break;S.tasks.push(mkTask(t));n++}
  if(m&&!S.tasks.some(t=>t.tid===m.id))S.tasks.push(mkTask(m));
 }
@@ -1192,21 +1373,23 @@ function renderDrawer(){
  if(!S.age){d.innerHTML=`<div class="dhd"><h2>第一個任務</h2><button data-a="close">關閉</button></div>
   <div class="card"><div class="wh">開始之前</div><h3>完成程度測驗</h3><p>大約 5 分鐘：8 題選擇題，再用英文簡單回答幾題。測驗結果決定你從幾歲開始，完成後才能和鎮上的人說話。</p>
   <div class="row"><span>${PL&&PL.mc!=null?'選擇題已完成，接著做簡答':'還沒開始'}</span><button class="pri" data-a="quiz">${PL?'繼續測驗':'開始測驗'}</button></div></div>`;d.hidden=false;return}
- const list=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]),mids=list.filter(t=>TASK[t.tid].kind==='mid'),smalls=list.filter(t=>TASK[t.tid].kind!=='mid');
+ const list=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]),mids=list.filter(t=>TASK[t.tid].kind==='mid'),smalls=list.filter(t=>isSmall(TASK[t.tid])),sps=list.filter(t=>['hosp','pol'].includes(TASK[t.tid].kind)),evs=list.filter(t=>TASK[t.tid].kind==='ev');
  const cardOf=tk=>{const t=TASK[tk.tid],n=NPC[t.npc],i=S.tasks.indexOf(tk),isMid=t.kind==='mid';return `<div class="card${isMid?' mid':''}">
-  <div class="wh">${isMid?'中任務 · ':''}${esc(n.name)} · ${esc(placeZh((loc(t.npc)||n).scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
+  <div class="wh">${isMid?'中任務 · ':t.kind==='ev'?'街頭事件 · ':''}${esc(n.name)} · ${esc(placeZh((loc(t.npc)||n).scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
   <ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}${isMid?`<li class="${(tk.nok||0)>=3?'ok':''}">用對「${esc(nodeNames(midNodes(t)))}」${Math.min(3,tk.nok||0)}/3 次</li>`:''}</ul>
-  <div class="row"><span>+$${t.money}</span>${tk.got.length?'<span>進行中</span>':isMid?'':`<button data-a="skip" data-i="${i}">不想做，換一個</button>`}</div></div>`};
+  <div class="row"><span>${t.money?'+$'+t.money:''}</span>${tk.got.length?'<span>進行中</span>':isSmall(t)?`<button data-a="skip" data-i="${i}">不想做，換一個</button>`:''}${loc(t.npc)?`<button class="pri" data-a="goto" data-npc="${t.npc}">前往</button>`:''}</div></div>`};
  const u=curUnit();
  d.innerHTML=`<div class="dhd"><h2>任務</h2><button data-a="close">關閉</button></div>
  ${unitBox()}
  ${ninaWants()?`<div class="card mid"><div class="wh">家教 Nina · 你家隔壁</div><h3>家教補習：${esc(u.t)}</h3><p>這個單元的小任務做完了！到隔壁找 Nina 上課，上完就會解鎖中任務。</p></div>`:''}
+ ${sps.map(cardOf).join('')}
  ${mids.map(cardOf).join('')}
  <p class="note">走到頭上有「!」的人旁邊，選「是」開始對話，用英文達成目標就完成了。做完一個會補上新的；不想做的可以換掉。</p>
- ${smalls.map(cardOf).join('')}`;
+ ${smalls.map(cardOf).join('')}
+ ${evs.length?'<h3 class="dsub">今天的街頭事件</h3><p class="note">不做也沒關係，明天會換一個。</p>'+evs.map(cardOf).join(''):''}`;
  d.hidden=false;
 }
-$('#drawer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close'){drawerOpen=false;renderDrawer()}if(b.dataset.a==='quiz'){drawerOpen=false;renderDrawer();resumePlacement()}if(b.dataset.a==='skip')skipTask(+b.dataset.i)});
+$('#drawer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close'){drawerOpen=false;renderDrawer()}if(b.dataset.a==='quiz'){drawerOpen=false;renderDrawer();resumePlacement()}if(b.dataset.a==='skip')skipTask(+b.dataset.i);if(b.dataset.a==='goto'){const id=b.dataset.npc;if(!loc(id)){toast(NPC[id].name+' 現在不在');return}ROUTE={id};drawerOpen=false;renderDrawer();toast('前往：'+NPC[id].name+'（按方向鍵可以取消）')}});
 $('#bt').addEventListener('click',()=>{if(EX)return;drawerOpen=!drawerOpen;if(drawerOpen)toggleDict(false);renderDrawer()});
 
 /* ---------- progress ---------- */
@@ -1250,11 +1433,12 @@ $('#bn').addEventListener('click',()=>{if(!EX)openLog()});
 function openShop(){
  modal(`<h2>道具與家具</h2><p class="note">你有 <b>$${S.money}</b>。用中文求助、查詞典、重聽語音都免費；道具是額外的幫手。</p>
  <h3>學習道具</h3><div class="shop">${TOOLS.map(([id,n,d,p])=>`<div class="card"><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="row"><b>$${p}</b><span>擁有 ${S.inv[id]||0}</span></div><button data-tool="${id}" ${S.money<p?'disabled':''}>購買</button></div>`).join('')}</div>
+ <h3>交通工具</h3><div class="shop">${RIDES.map(([id,n,d,p])=>`<div class="card"><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="row"><b>$${p}</b></div>${owns(id)?'<button disabled>已擁有</button>':`<button data-buy="${id}" ${S.money<p?'disabled':''}>購買</button>`}</div>`).join('')}</div>
  <h3>家具（會出現在家裡）</h3><div class="shop">${ITEMS.map(([id,n,d,p])=>`<div class="card"><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="row"><b>$${p}</b></div>${owns(id)?'<button disabled>已擁有</button>':`<button data-buy="${id}" ${S.money<p?'disabled':''}>購買</button>`}</div>`).join('')}</div>`);
 }
 $('#mc').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.buy){const it=ITEMS.find(i=>i[0]===b.dataset.buy);if(!it||owns(it[0])||S.money<it[3])return;S.money-=it[3];S.own.push(it[0]);delete LAY['home-bg'];save();hud();toast('買了 '+it[1]+'！');openShop()}
+ if(b.dataset.buy){const it=[...ITEMS,...RIDES].find(i=>i[0]===b.dataset.buy);if(!it||owns(it[0])||S.money<it[3])return;S.money-=it[3];S.own.push(it[0]);delete LAY['home-bg'];save();hud();toast('買了 '+it[1]+'！');openShop()}
  else if(b.dataset.tool){const it=TOOLS.find(i=>i[0]===b.dataset.tool);if(!it||S.money<it[3])return;S.money-=it[3];S.inv[it[0]]=(S.inv[it[0]]||0)+1;save();hud();toast('買了 '+it[1]+'！');openShop()}
  else if(b.dataset.o!=null&&QZ){const q=+b.dataset.q;QZ.ans[q]=+b.dataset.o;b.parentNode.querySelectorAll('button').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b)})}
  else if(b.dataset.ex){const a=+b.dataset.ex;closeModal();startExam(a,true)}
@@ -1262,7 +1446,7 @@ $('#mc').addEventListener('click',e=>{
 $('#mc').addEventListener('paste',e=>{if(EX||QZ){e.preventDefault();toast('測驗時不能貼上文字')}});
 $('#mc').addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.min){const n=words(t.value),el=$('#wc');if(el)el.textContent=`${n} / ${t.dataset.min} 字`}});
 function askSleep(){
- const h=new Date().getHours(),night=h>=21||h<5;
+ const h=tpe().h,night=h>=21||h<5;
  modal(`<h2>${night?'晚安':'躺一下'}</h2><p>${night?'今天辛苦了。':'這是你的床。'}遊戲裡的一天跟著真實時間走：每天早上 5 點換新的一天。</p><p class="note">任務沒有每天的上限，想玩多久都可以；累了就休息，明天再來。</p>`,[{label:'起來',cls:'pri'}]);
 }
 function busInfo(){modal(`<h2>公車站 → 機場</h2><p>長到 <b>22 歲</b>開始上班後，就能出差去波士頓、舊金山、多倫多和倫敦。</p><p>現在你 ${S.age} 歲，先在小鎮長大吧。</p>`)}
@@ -1397,7 +1581,7 @@ async function initDb(){
  }catch(e){}
 }
 function applyState(){
- if(convo||EX)return;migrate();migrate4();applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
+ if(convo||EX||ACC)return;migrate();migrate4();migrate5();applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
  if(S.age){refill();checkDay()}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  hud();if(drawerOpen)renderDrawer();if(dictOpen)renderDict();
  if(S.age&&!$('#modal').hidden&&$('#mc').dataset.intro){QZ=null;closeModal()}
@@ -1448,6 +1632,7 @@ function timeCtx(id){const L=loc(id)||NPC[id];
  if(id==='mom'&&momTired())out.push('You worked a 12-hour shift at the hospital today and just got home. You are tired, but still warm.');
  if(id==='mom'&&momShiftDay()&&momLeave())out.push('Today was a hospital work day, but you took the day off to be at home.');
  if(period()===5)out.push('It is very late at night and most people are asleep. React to the hour naturally (you may be sleepy, surprised the player is still up, or tell them to get some sleep), but still help with whatever they need.');
+ if((FAMILY.includes(id)||id==='joe'||id==='milo')&&S.fev&&S.fev.k==='acc'&&S.day-S.fev.day<=2)out.push(`Recent news: ${S.day===S.fev.day?'Today':S.day-S.fev.day===1?'Yesterday':'Two days ago'} the player crossed the street on a red light, was hit by a car, and went to the hospital with a bruised knee. You are relieved they are OK; you may ask how they feel or remind them to wait for the green light.`);
  if(FAMILY.includes(id)||id==='joe')out.push('Where the rest of the family is right now: '+[...FAMILY,'joe'].filter(x=>x!==id&&NPC[x].ages.includes(stage())).map(x=>NPC[x].name+' '+whereEn(x)).join('; ')+'.');
  return out.join('\n')}
 /* 家人在每個時段第一次見到你時，會主動打招呼：頭上冒泡泡、念出來，按「回應」才開始對話 */
@@ -1697,10 +1882,11 @@ async function showPast(c,box,before,first){
  if(first)log.scrollTop=log.scrollHeight;else log.scrollTop=log.scrollHeight-h;
 }
 function completeTask(tk){
- const t=TASK[tk.tid],c=convo,isMid=t.kind==='mid';tk.st='done';S.done=(S.done||0)+1;S.tc[t.id]=(S.tc[t.id]||0)+1;
- if(!isMid){S.hist=[...(S.hist||[]).filter(x=>x!==t.id),t.id].slice(-4);if(curUnit()){S.pg.small++;if(S.pg.small===SMALL_N&&!S.pg.tut)setTimeout(()=>toast('這個單元的 '+SMALL_N+' 個小任務都做完了！到隔壁找家教 Nina 上課'),1500)}}
+ const t=TASK[tk.tid],c=convo,isMid=t.kind==='mid',sp=t.kind==='hosp'||t.kind==='pol';tk.st='done';S.done=(S.done||0)+1;S.tc[t.id]=(S.tc[t.id]||0)+1;
+ if(t.kind==='ev')evDone(t);
+ if(isSmall(t)){S.hist=[...(S.hist||[]).filter(x=>x!==t.id),t.id].slice(-4);if(curUnit()){S.pg.small++;if(S.pg.small===SMALL_N&&!S.pg.tut)setTimeout(()=>toast('這個單元的 '+SMALL_N+' 個小任務都做完了！到隔壁找家教 Nina 上課'),1500)}}
  S.money+=t.money;c.completed=true;c.money=t.money;
- const d=document.createElement('div');d.className='done';d.innerHTML=`<div><b>${isMid?'中任務完成！':'任務完成！'}</b> +$${t.money}<br><small>可以繼續聊，或</small></div><button type="button">看結算並離開</button>`;
+ const d=document.createElement('div');d.className='done';d.innerHTML=sp?`<div><b>${t.kind==='hosp'?'醫生同意你出院了！':'說明完了，可以回家了'}</b><br><small>可以繼續聊，或</small></div><button type="button">看結算並離開</button>`:`<div><b>${isMid?'中任務完成！':t.kind==='ev'?'街頭事件完成！':'任務完成！'}</b> +$${t.money}<br><small>可以繼續聊，或</small></div><button type="button">看結算並離開</button>`;
  d.querySelector('button').addEventListener('click',()=>endTalk());log.appendChild(d);
  if(isMid&&playable()&&t.age===S.age&&t.unit===S.pg.unit&&S.pg.mid===1){S.pg.mid=2;unitDone()}
  nearKey='';hud();
@@ -2166,7 +2352,7 @@ if(!S.age)placementIntro();
 initCaps();
 window.fernwood={initCaps,state:()=>S,
  /* 測試用：檢查作息與時段 */
- debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur}};
+ debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur,peek:()=>({P,TL,ACC,ROUTE,ACARS,RCARS,keys,hold}),step:(n,dt=0.05)=>{for(let i=0;i<n;i++)update(dt)}}};
 }
 </script>
 </body>
