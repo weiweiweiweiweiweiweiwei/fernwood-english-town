@@ -5,11 +5,11 @@
 (function(){
 'use strict';
 const SKEY='fw-settings';
-const NPCS=[['mom','媽媽 Mom'],['okafor','隔壁鄰居 Mr. Okafor'],['jamie','咖啡師 Jamie'],['rivera','四年級導師 Ms. Rivera'],['grant','八年級導師 Mr. Grant'],['milo','好朋友 Milo']];
+const NPCS=[['mom','媽媽 Mom'],['okafor','隔壁鄰居 Mr. Okafor'],['jamie','咖啡師 Jamie'],['rivera','小學導師 Ms. Rivera'],['grant','國中導師 Mr. Grant'],['milo','好朋友 Milo'],['nina','家教 Nina']];
 /* 每個角色一開始的聲音（ElevenLabs 內建聲音，任何金鑰都能用）；玩家可在設定頁改 */
-const DEF_VOICES={mom:'EXAVITQu4vr4xnSDxMaL',okafor:'nPczCjzI2devNBz1zQrb',jamie:'FGY2WhTYpPnrIDTdsKH5',rivera:'cgSgspJ2msm6clMCkdW9',grant:'cjVigY5qzO86Huf0OWal',milo:'bIHbv24MWmeRgasZH58o'};
+const DEF_VOICES={mom:'EXAVITQu4vr4xnSDxMaL',okafor:'nPczCjzI2devNBz1zQrb',jamie:'FGY2WhTYpPnrIDTdsKH5',rivera:'cgSgspJ2msm6clMCkdW9',grant:'cjVigY5qzO86Huf0OWal',milo:'bIHbv24MWmeRgasZH58o',nina:'XrExE9yKIg1WjnnlVkGX'};
 const DEF_VOICE='cgSgspJ2msm6clMCkdW9';
-const VOICE_NAMES={EXAVITQu4vr4xnSDxMaL:'Sarah（女，溫暖安心）',nPczCjzI2devNBz1zQrb:'Brian（男，低沉溫和）',TX3LPaxmHKxFdv7VOQHJ:'Liam（男，年輕有活力）',cgSgspJ2msm6clMCkdW9:'Jessica（女，年輕明亮）',FGY2WhTYpPnrIDTdsKH5:'Laura（女，開朗有個性）',cjVigY5qzO86Huf0OWal:'Eric（男，沉穩可靠）',bIHbv24MWmeRgasZH58o:'Will（男，輕鬆隨和）'};
+const VOICE_NAMES={EXAVITQu4vr4xnSDxMaL:'Sarah（女，溫暖安心）',nPczCjzI2devNBz1zQrb:'Brian（男，低沉溫和）',TX3LPaxmHKxFdv7VOQHJ:'Liam（男，年輕有活力）',cgSgspJ2msm6clMCkdW9:'Jessica（女，年輕明亮）',FGY2WhTYpPnrIDTdsKH5:'Laura（女，開朗有個性）',cjVigY5qzO86Huf0OWal:'Eric（男，沉穩可靠）',bIHbv24MWmeRgasZH58o:'Will（男，輕鬆隨和）',XrExE9yKIg1WjnnlVkGX:'Matilda（女，專業溫和）'};
 const DEF={gemSrc:'',elSrc:'',gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0,font:'pixel'};
 function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});return Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)})}
 function saveSettings(s){localStorage.setItem(SKEY,JSON.stringify(s))}

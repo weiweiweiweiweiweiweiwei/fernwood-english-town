@@ -181,7 +181,53 @@ table.ages tr.off td{opacity:.6}
 @keyframes tin{from{transform:translateY(-8px);opacity:0}}
 #daycard{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);color:var(--lite);font-size:48px;font-weight:600;z-index:7;animation:dc 1.8s ease forwards;pointer-events:none;text-align:center}
 @keyframes dc{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.toast,#daycard,#tools.glow button{animation:none}#daycard{opacity:1}.bar i{transition:none}}
+.unit{border:2px solid var(--ink);background:var(--bg);padding:8px 12px;margin:0 0 12px;box-shadow:3px 3px 0 var(--ink)}
+.unit small{display:block;font-size:13px}
+.unit b{display:block;font-size:19px;line-height:1.2;margin:2px 0}
+.flow{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 2px}
+.flow span{border:2px solid var(--ink);padding:1px 6px;font-size:13px;background:var(--lite)}
+.flow span.on{background:var(--ink);color:var(--lite)}
+.flow span.ok{text-decoration:line-through;opacity:.7}
+.card.mid{box-shadow:3px 3px 0 var(--acc);border-width:3px}
+.pbar{display:flex;gap:4px;margin:8px 0 4px}
+.pbar i{flex:1;height:12px;border:2px solid var(--ink);background:var(--lite)}
+.pbar i.on{background:var(--ink)}
+.pbar i.half{background:repeating-linear-gradient(90deg,var(--ink) 0 2px,var(--lite) 2px 4px)}
+.err{border-bottom:1px solid rgba(63,51,46,.3);padding:6px 0}
+.err b{display:block;font-size:15px}
+.err em{display:block;font-style:normal;font-size:14px;opacity:.85}
+.notecard{border:2px dashed var(--ink);background:#eef2ea;padding:8px 12px;margin:8px 0}
+.notecard b{font-size:17px}
+.notecard ul{margin:4px 0;padding-left:18px;font-size:15px}
+.notecard ul.fix{padding-left:0}
+.notecard small{display:block;font-size:12px;opacity:.8}
+.pn details{border-top:2px solid var(--ink);margin-top:14px;padding-top:6px}
+.pn details.nt{border-top:1px dashed var(--ink);margin-top:4px}
+.pn summary{cursor:pointer;font-weight:600;font-size:16px;min-height:32px}
+.ul3{padding-left:22px;margin:4px 0}
+.ul3 li{margin:6px 0}
+.ul3 small{display:block;font-size:13px}
+.res .ex{font-size:17px;margin:4px 0 2px}
+.res .ex b{color:var(--acc)}
+.anim{border:2px solid var(--ink);background:var(--bg);padding:10px 12px;margin:12px 0 4px;position:relative;min-height:70px}
+.anim small{display:block;font-size:13px;padding-right:56px}
+.anim .replay{position:absolute;right:6px;top:6px;min-height:28px;padding:0 8px;font-size:12px;box-shadow:none}
+.morph{font-size:19px;margin:6px 0 0}
+.morph s{opacity:.6;color:var(--acc)}
+.morph b{display:inline-block;color:var(--acc);animation:pop .5s both}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.blocks{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.blocks span{border:2px solid var(--ink);background:var(--lite);padding:2px 8px;font-size:18px;transition:transform .7s ease}
+.blocks span.k{background:var(--ink);color:var(--lite)}
+.tl{position:relative;height:44px;margin:4px 30px 0}
+.tl .ax{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--ink)}
+.tl .tick{position:absolute;top:6px;width:2px;height:14px;background:var(--ink)}
+.tl .mk{position:absolute;top:24px;transform:translateX(-50%);font-size:13px}
+.tl .dot{position:absolute;top:5px;left:50%;width:14px;height:14px;margin-left:-7px;background:var(--acc);border:2px solid var(--ink);transition:left .6s ease}
+.ln .tr{min-height:24px;padding:0 6px;font-size:12px;box-shadow:none}
+.ln .zh{font-size:14px;padding:2px 4px}
+.ln.lesson{max-width:100%;margin:8px 0}
+@media (prefers-reduced-motion:reduce){.toast,#daycard,#tools.glow button,.morph b{animation:none}#daycard{opacity:1}.bar i,.blocks span,.tl .dot{transition:none}}
 @media (max-width:600px){
  .money{font-size:20px}.bar{width:64px}.day{display:none}
  claude-header,#hud{gap:6px 10px;padding:6px 8px}
@@ -198,12 +244,12 @@ table.ages tr.off td{opacity:.6}
 <div id="app">
  <claude-header id="hud">
   <div class="money" id="hm">$0</div>
-  <div class="age" id="hage"><b id="ha">10 歲</b><div class="bar" title="考試準備度"><i id="hr" style="width:0"></i></div><span id="hrt">準備度 0%</span></div>
+  <div class="age" id="hage"><b id="ha">10 歲</b><div class="bar" title="這一歲的進度"><i id="hr" style="width:0"></i></div><span id="hrt">先做程度測驗</span></div>
   <div class="day" id="hd">Day 1</div>
   <div class="sp"></div>
   <button id="bt">任務 <b id="btc">0/3</b></button>
   <button id="bd">詞典</button>
-  <button id="bg">成就</button>
+  <button id="bg">我的面板</button>
   <button id="bn">對話紀錄</button>
   <button id="bset">設定</button>
   <button id="bi" hidden>安裝到桌面</button>
@@ -272,40 +318,57 @@ const SK=[
  ['sva','主詞動詞一致',"he has / she doesn't",'subject-verb agreement'],
  ['ger','動名詞與不定詞','enjoy doing / want to do','gerunds and infinitives'],
  ['prn','代名詞','he / him / his / it','pronouns'],
- ['thx','禮貌回應','Thanks so much / No problem','polite responses: thanking, apologizing, small talk replies']
+ ['thx','禮貌回應','Thanks so much / No problem','polite responses: thanking, apologizing, small talk replies'],
+ ['comp','比較級和最高級','bigger than / the best','comparatives and superlatives'],
+ ['pastc','過去進行式','I was walking when …','past continuous']
 ];
 const SKM=Object.fromEntries(SK.map(s=>[s[0],s]));
 const AGES={
- 10:{zh:'10 歲 · 小學四年級',cefr:'A1+',toeic:'220–300',style:'Use very simple, high-frequency A1 words and short sentences (under 12 words), like you would with a 10-year-old.'},
- 14:{zh:'14 歲 · 國中二年級',cefr:'A2',toeic:'300–450',style:'Use simple everyday A2 words and short sentences (under 15 words), like you would with a 14-year-old.'},
- 18:{zh:'18 歲 · 高中畢業',cefr:'A2+',toeic:'450–550',style:'Use simple everyday A2 words and short sentences (under 15 words).'}
+ 10:{zh:'10 歲 · 小學四年級',cefr:'A1+',style:'Use very simple, high-frequency A1 words and short sentences (under 10 words), like you would with a 10-year-old.'},
+ 11:{zh:'11 歲 · 小學五年級',cefr:'A1+',style:'Use very simple, high-frequency A1 words and short sentences (under 12 words), like you would with an 11-year-old.'},
+ 12:{zh:'12 歲 · 小學六年級',cefr:'A2',style:'Use simple everyday A2 words and short sentences (under 12 words), like you would with a 12-year-old.'},
+ 13:{zh:'13 歲 · 國中一年級',cefr:'A2',style:'Use simple everyday A2 words and short sentences (under 14 words), like you would with a 13-year-old.'},
+ 14:{zh:'14 歲 · 國中二年級',cefr:'A2',style:'Use simple everyday A2 words and short sentences (under 15 words), like you would with a 14-year-old.'},
+ 15:{zh:'15 歲 · 國中三年級',cefr:'A2+',style:'Use everyday A2+ words and natural sentences (under 16 words), like you would with a 15-year-old.'},
+ 16:{zh:'16 歲 · 高中一年級',cefr:'A2+',style:'Use everyday A2+ words and natural sentences (under 16 words), like you would with a 16-year-old.'},
+ 17:{zh:'17 歲 · 高中二年級',cefr:'A2+',style:'Use everyday A2+ words and natural sentences (under 18 words), like you would with a 17-year-old.'},
+ 18:{zh:'18 歲 · 高中三年級',cefr:'B1',style:'Use clear B1 English and natural sentences (under 20 words), like you would with an 18-year-old.'},
+ 19:{zh:'19 歲 · 大學一年級',cefr:'B1',style:'Use clear B1 English and natural sentences (under 20 words), like you would with a 19-year-old.'},
+ 20:{zh:'20 歲 · 大學二年級',cefr:'B1+',style:'Use clear B1+ English and natural sentences, like you would with a 20-year-old.'}
 };
-const LADDER=[[6,'A1','120–220','家裡、點東西、自我介紹',0],[10,'A1+','220–300','學校、朋友、零用錢',1],[14,'A2','300–450','社團、約朋友、跟老師溝通',1],[18,'A2+','450–550','打工、搭車、看醫生',0],[22,'B1','550–700','面試、租房子、銀行',0],[30,'B2','785+','工作會議、出差、協商',0]];
+/* 每一歲一階：每歲 3 個單元，每個單元 6 個小任務 → 家教補習 → 中任務；這一版開放到 15 歲 */
+const PLAYMAX=15,SMALL_N=6;
+const BANDS=[[6,'A1','家裡、點東西、自我介紹',0],[10,'A1+','小學：家人、零用錢、週末',1],[13,'A2','國中：新朋友、校規、社團',1],[16,'A2+','高中：新聞、打工、幫忙傳話',0],[18,'B1','看醫生、選科系、租房子',0],[20,'B1+','面試、銀行開戶',0]];
 let S;
-const stage=()=>S&&S.age>=14?14:10;
+const playable=()=>!!S&&S.age>=10&&S.age<=PLAYMAX;
+const stage=()=>S&&S.age>=13?14:10;
 const by=v=>v&&typeof v==='object'&&!Array.isArray(v)&&(10 in v||14 in v)?v[stage()]:v;
-const placeZh=s=>({street:'Maple Street 楓樹街',home:'你的家',store:'Fernwood 雜貨店',cafe:'Little Fern 咖啡店',bank:'Fernwood 銀行',office:'Northwind & Co. 辦公室',school:stage()===10?'Fernwood 小學':'Fernwood 國中'})[s];
-const placeEn=s=>({street:'the sidewalk on Maple Street, right outside the player’s house',home:'the kitchen of the player’s family house at 12 Maple Street',cafe:'Little Fern Café, a small neighborhood coffee shop',school:stage()===10?'a 4th-grade classroom at Fernwood Elementary, after class':'an 8th-grade classroom at Fernwood Middle School, after class'})[s];
+const schoolEn=()=>S.age>=16?'Fernwood High School':S.age>=13?'Fernwood Middle School':'Fernwood Elementary';
+const placeZh=s=>({street:'Maple Street 楓樹街',home:'你的家',tutor:'家教 Nina 的家',store:'Fernwood 雜貨店',cafe:'Little Fern 咖啡店',bank:'Fernwood 銀行',office:'Northwind & Co. 辦公室',school:S&&S.age>=16?'Fernwood 高中':stage()===10?'Fernwood 小學':'Fernwood 國中'})[s];
+const placeEn=s=>({street:'the sidewalk on Maple Street, right outside the player’s house',home:'the kitchen of the player’s family house at 12 Maple Street',tutor:'Nina’s small tutoring room in the cottage next door to the player’s house, with a whiteboard and bookshelves',cafe:'Little Fern Café, a small neighborhood coffee shop',school:`a ${S.age-6}th-grade classroom at ${schoolEn()}, after class`})[s];
 
 const NPC={
  mom:{name:'Mom',zh:'媽媽',scene:'home',x:300,ages:[10,14],voice:'rounded',look:{hair:'long',top:'cardigan'},
-  persona:'Grace Lin, 41, the player’s mom. A nurse who sometimes works late shifts. Warm and funny, but strict about homework and bedtime. Calls the player "sweetie" (when they are 10) or "kiddo" (when they are 14).',
+  persona:'Grace Lin, 41, the player’s mom. A nurse who works three 12-hour shifts a week, so some days she is tired. Warm and funny, but strict about homework and bedtime. The player is {age}. She calls the player "sweetie" (until 12) or "kiddo" (13 and older).',
   hello:{10:'Good morning, sweetie! Did you sleep well?',14:'Hey, kiddo. How was your day?'}},
  okafor:{name:'Mr. Okafor',zh:'隔壁鄰居',scene:'street',x:196,ages:[10,14],voice:'buttery',look:{hair:'side',top:'cardigan',acc:'glasses',prop:'can'},
   persona:'Ben Okafor, 68, the retired science teacher next door, originally from Lagos. He has known the player since they were a baby. Warm and chatty; loves his tomato plants and his old dog Pepper.',
   hello:{10:'Well, hello there, little neighbor! Off to school?',14:'Look who it is! You get taller every week.'}},
- jamie:{name:'Jamie',zh:'咖啡師',scene:'cafe',x:226,ages:[10,14],voice:'airy',look:{hair:'bun',top:'apron'},
-  persona:'Jamie, 24, a young woman who works as a barista at Little Fern Café and studies art. Upbeat and casual ("awesome", "no worries"). Menu: hot chocolate small $2.50, large $3.50 (whipped cream free for kids), cookies $1, iced tea $2.75, lemonade $2.50.',
+ jamie:{name:'Jamie',zh:'咖啡師',scene:'cafe',x:226,ages:[10,14],voice:'airy',look:{hair:'pony',top:'apron',cute:1,skirt:1},
+  persona:'Jamie, 22, a cheerful, bubbly young woman who works as a barista at Little Fern Café and studies art. Sweet, a little goofy, upbeat and casual ("awesome", "no worries"). Menu: hot chocolate small $2.50, large $3.50 (whipped cream free for kids), cookies $1, iced tea $2.75, lemonade $2.50.',
   hello:{10:'Hey there, buddy! What can I get you today?',14:'Hey! Good to see you. What’ll it be?'}},
- rivera:{name:'Ms. Rivera',zh:'四年級導師',scene:'school',x:246,ages:[10],voice:'airy',look:{hair:'bob',top:'dress'},
-  persona:'Elena Rivera, 30, the player’s 4th-grade teacher at Fernwood Elementary. Kind and patient; speaks slowly and clearly.',
+ rivera:{name:'Ms. Rivera',zh:'小學導師',scene:'school',x:246,ages:[10],voice:'airy',look:{hair:'bob',top:'dress'},
+  persona:'Elena Rivera, 30, the player’s homeroom teacher at Fernwood Elementary (she teaches grades 4 to 6). Kind and patient; speaks slowly and clearly.',
   hello:'Hi! How are you doing today?'},
- grant:{name:'Mr. Grant',zh:'八年級導師',scene:'school',x:246,ages:[14],voice:'glassy',look:{hair:'short',top:'suit',acc:'glasses'},
-  persona:'David Grant, 45, the player’s 8th-grade homeroom and science teacher at Fernwood Middle School, and adviser of the photography club. Fair, a little dry humor, likes students to explain their thinking.',
+ grant:{name:'Mr. Grant',zh:'國中導師',scene:'school',x:246,ages:[14],voice:'glassy',look:{hair:'short',top:'suit',acc:'glasses'},
+  persona:'David Grant, 45, the player’s homeroom and science teacher at Fernwood Middle School (grades 7 to 9), and adviser of the photography club. Fair, a little dry humor, likes students to explain their thinking.',
   hello:'Ah, good timing. What can I do for you?'},
  milo:{name:'Milo',zh:'好朋友',scene:'school',x:322,ages:[10,14],voice:'airy',look:{10:{kid:true,hair:'cap',top:'shirt',prop:'bag'},14:{hair:'cap',top:'shirt'}},
-  persona:{10:'Milo Park, 10, the player’s best friend and classmate. Funny and full of energy; loves dinosaurs and soccer. Talks like a 10-year-old kid.',14:'Milo Park, 14, the player’s best friend since 4th grade. Into space movies, drawing and basketball. Casual teen talk ("cool", "for real", "no way").'},
-  hello:{10:'Hey! Wanna see my new dinosaur sticker?',14:'Yo! What’s up?'}}
+  persona:{10:'Milo Park, {age}, the player’s best friend and classmate at Fernwood Elementary. Funny and full of energy; loves dinosaurs and soccer. Talks like a {age}-year-old kid.',14:'Milo Park, {age}, the player’s best friend since 4th grade, now at Fernwood Middle School. Into space movies, drawing and basketball. Casual teen talk ("cool", "for real", "no way").'},
+  hello:{10:'Hey! Wanna see my new dinosaur sticker?',14:'Yo! What’s up?'}},
+ nina:{name:'Nina',zh:'家教老師',scene:'tutor',x:250,ages:[10,14],voice:'glassy',look:{hair:'curly',top:'shirt',acc:'glasses'},
+  persona:'Nina Hart, 27, a friendly English tutor who lives in the cottage next door to the player and gives lessons there. Patient, encouraging and clear. She lived in Taipei for a year, so she understands some Mandarin, but she always answers in English.',
+  hello:'Hi there! What would you like to ask me today?'}
 };
 const lookOf=id=>by(NPC[id].look);
 const playerLook=()=>by({10:{kid:true,hair:'short',top:'hoodie',prop:'bag'},14:{hair:'short',top:'hoodie'}});
@@ -377,7 +440,116 @@ const TASKS=[
   checks:[['c0','委婉地指出問題','politely pointed out the problem','Sorry, I think ___ is ___.'],['c1','說明原本點的是什麼','said what they originally ordered','I ordered an ___ ___.'],['c2','接受重做或補償','accepted the remake or the offer','That’s ___, thank you!']],
   secret:'A new barista mixed up the orders. You apologize, make a new iced tea right away and offer a free cookie.',money:25}
 ];
-const TASK=Object.fromEntries(TASKS.map(t=>[t.id,t]));
+/* 每一歲 3 個單元：t 主題, s 情境, n 文法節點, v 主題單字（空白分隔），w 期中考寫作題 */
+const UNITS={
+ 10:{u:[{t:'主詞動詞一致',s:'介紹家人和喜好',n:['sva'],v:'mom dad sister brother baby grandpa grandma family cousin aunt uncle pet cat dog favorite'},
+  {t:'禮貌請求和道謝',s:'在家、在學校開口',n:['req','thx'],v:'please thanks thank could may sorry excuse help borrow welcome problem kind sure wonderful mind'},
+  {t:'數字、金額、時間',s:'零用錢、點餐',n:['num'],v:'dollars cents price change total cheap expensive clock half quarter minutes hour afternoon allowance save'}],
+  w:{q:'Write about your family: who is in your family, what each person likes, and one thing you like to do together.',zh:'寫寫你的家人：家裡有誰、每個人喜歡什麼、你們喜歡一起做的一件事。',min:40}},
+ 11:{u:[{t:'過去式',s:'週末做了什麼',n:['past'],v:'yesterday last weekend went saw played ate visited watched bought fun beach park movie trip'},
+  {t:'疑問句（是非／Wh）',s:'認識新朋友',n:['q','wh'],v:'name where when what who how why favorite hobby live from old school class team'},
+  {t:'in / on / at',s:'約時間、東西在哪',n:['prep'],v:'in on at under next behind between front shelf desk table box monday weekend noon'}],
+  w:{q:'Write about your last weekend: where you went, who you were with, what you did, and how you felt.',zh:'寫寫你上個週末：去了哪裡、跟誰、做了什麼、心情如何。',min:45}},
+ 12:{u:[{t:'未來式 will / going to',s:'畢業旅行的計畫',n:['fut'],v:'will going tomorrow next plan trip bus aquarium bring pack ticket camera souvenir excited weather'},
+  {t:'冠詞＋可數和不可數',s:'買東西、做菜',n:['art','cnt'],v:'some any much many flour eggs milk sugar butter cup bowl pan rice list recipe'},
+  {t:'比較級和最高級',s:'選禮物',n:['comp'],v:'bigger smaller cheaper better best worse than more most gift choose cute warm useful expensive'}],
+  w:{q:'Write about your plans for the summer before junior high: what you are going to do, who you will see, and what you are most excited about.',zh:'寫寫上國中前的暑假計畫：打算做什麼、會見到誰、最期待什麼。',min:55}},
+ 13:{u:[{t:'代名詞',s:'談論朋友',n:['prn'],v:'classmate friendly funny shy kind smart quiet together lunch team new nice them their friend'},
+  {t:'情態動詞 can / should / have to',s:'校規、建議',n:['modal'],v:"rule rules allowed phone uniform late locker office pass should must have can't lab clothes"},
+  {t:'because / so',s:'解釋原因',n:['why'],v:'because so window ball accident sorry fix pay fault careful kicked broke happened honest yard'}],
+  w:{q:'Write a message to a new student at your school: tell them about two of your friends, three school rules, and give them some advice.',zh:'寫給新同學的一段話：介紹你的兩個朋友、三條校規，再給他一些建議。',min:60}},
+ 14:{u:[{t:'現在完成式',s:'說說經驗',n:['perf'],v:'ever never already yet been tried visited flown traveled seen eaten country plane abroad japan'},
+  {t:'過去進行式',s:'說故事',n:['pastc'],v:'was were walking raining suddenly when while lost owner street corner noticed finally collar scared'},
+  {t:'動名詞和不定詞',s:'興趣、社團',n:['ger'],v:'enjoy hope decide join club drawing playing reading practice sign interested try team art music'}],
+  w:{q:'Write about an interesting experience: something that happened to you, what you were doing when it happened, and what you have learned from it.',zh:'寫一段有趣的經驗：發生了什麼事、事情發生時你正在做什麼、你從中學到什麼。',min:70}},
+ 15:{u:[{t:'條件句 If…, I will…',s:'考試和計畫',n:['cond'],v:'if unless pass fail exam study plan concert promise score prepare deal nervous result future'},
+  {t:'片語動詞',s:'日常生活',n:['phr'],v:'pick put throw clean give look find set take away up back out after garage'},
+  {t:'委婉語氣',s:'跟老師溝通',n:['soft'],v:'wondering possible mind would extension deadline report appreciate understand reason sick extra time sorry monday'}],
+  w:{q:'Write about your plans after the big exam at the end of junior high: what you will do if it goes well, what you will do if it does not, and what you are going to try in high school.',zh:'寫寫國中會考後的計畫：考得好會做什麼、考不好會怎麼辦、上高中想嘗試什麼。',min:80}},
+ 16:{u:[{t:'被動語態',s:'描述物品、新聞',n:[]},{t:'關係子句 who / which',s:'描述人和東西',n:[]},{t:'used to',s:'以前和現在',n:[]}]},
+ 17:{u:[{t:'現在完成進行式',s:'打工經驗',n:[]},{t:'間接問句',s:'問路、詢問資訊',n:[]},{t:'轉述 He said that…',s:'幫忙傳話',n:[]}]},
+ 18:{u:[{t:'假設語氣 If I were…',s:'夢想、選科系',n:[]},{t:'表達意見、同意和不同意',s:'討論',n:[]},{t:'綜合：看醫生',s:'描述症狀',n:[]}]},
+ 19:{u:[{t:'連接詞 however / although',s:'寫報告',n:[]},{t:'正式語氣',s:'寫 email 給教授',n:[]},{t:'綜合：租房子',s:'跟室友相處',n:[]}]},
+ 20:{u:[{t:'should have',s:'表達後悔',n:[]},{t:'綜合：打工面試',s:'面試',n:[]},{t:'綜合：銀行',s:'開戶',n:[]}]}
+};
+/* 中任務：每個單元 1 個，5 個檢查點，而且要用對這個單元的文法 3 次 */
+const MIDS=[
+ {id:'m10-0',age:10,unit:0,npc:'rivera',title:'「我的家人」海報',brief:'Ms. Rivera 要大家做「我的家人」海報。跟她介紹你的家人：家裡有誰、他們做什麼、喜歡什麼，也問問她的家人。',
+  goal:'Tell Ms. Rivera about their family for the "My Family" poster: who is in the family, what family members do and like, and ask about her family.',
+  checks:[['c0','說家裡有誰','said who is in their family','There are ___ people in my family: ___.'],['c1','說一位家人做什麼','described what one family member does (he/she + verb-s)','My ___ works at ___. / She ___ every day.'],['c2','說一位家人喜歡什麼','said what one family member likes','My ___ likes ___.'],['c3','說喜歡和家人一起做什麼','said what they like doing with their family','We like to ___ together.'],['c4','問老師的家人','asked Ms. Rivera about her family','Do you have a ___? / What does your ___ like?']],
+  secret:'You have a younger brother, Tomás, who plays the guitar, and a fat orange cat named Taco who sleeps all day. You love the poster idea and say the best posters have drawings.',money:40},
+ {id:'m10-1',age:10,unit:1,npc:'jamie',title:'幫媽媽訂生日蛋糕',brief:'媽媽下週生日！你想偷偷在咖啡店訂一個蛋糕。禮貌地請 Jamie 幫忙：選口味、寫字、要蠟燭，問價錢，最後好好道謝。',
+  goal:'Politely order a secret birthday cake for Mom from Jamie: choose a flavor, ask her to write a message, ask for candles, find out the price, and thank her properly.',
+  checks:[['c0','禮貌地說要訂蛋糕','politely asked to order a birthday cake','Could I ___ a birthday ___, please?'],['c1','選好口味','chose a flavor','Can I have the ___ one, please?'],['c2','請她在蛋糕上寫字','politely asked her to write a message on the cake','Could you ___ "Happy Birthday, ___" on it?'],['c3','要蠟燭並問價錢','asked for candles and found out the total price','Can I have some ___? How much is it all?'],['c4','好好道謝','thanked Jamie properly at the end','Thank you so ___ for your ___!']],
+  secret:'Chocolate cake is $18, vanilla is $16. Writing on it is free. Candles: 10 for $1. It will be ready on Friday after 3 p.m. You promise to keep it a secret.',money:40},
+ {id:'m10-2',age:10,unit:2,npc:'milo',title:'跟 Milo 合開二手玩具攤',brief:'週六公園有跳蚤市場，你和 Milo 要一起擺攤賣舊玩具。訂價錢、算全部賣掉能賺多少、約時間地點、說好錢怎麼分。',
+  goal:'Plan a toy stall at Saturday’s flea market with Milo: set prices, work out the total money, agree on a time and place, and decide how to share the money.',
+  checks:[['c0','幫兩樣玩具訂價錢','set prices for two toys','How about ___ dollars for the ___?'],['c1','算出全部賣掉能賺多少','worked out the total if they sell everything','If we sell everything, we get ___ dollars.'],['c2','約好幾點碰面','agreed what time to meet','Let’s meet at ___ o’clock.'],['c3','約好在哪裡碰面','agreed where to meet','We can meet at the ___.'],['c4','說好錢怎麼分','agreed how to share the money','We get ___ dollars ___.']],
+  secret:'You bring 3 dinosaur toys and a soccer ball. You think the dinosaurs are $2 each and the ball is $5. The market opens at 9:30 on Saturday at Fernwood Park. You want to split the money 50/50 and buy ice cream with some of it.',money:40},
+ {id:'m11-0',age:11,unit:0,npc:'rivera',title:'週一分享時間',brief:'星期一早上是分享時間。跟 Ms. Rivera 說你週末去了哪裡、跟誰、做了什麼、吃了什麼、最好玩的是什麼，也問她週末做了什麼。',
+  goal:'Share with Ms. Rivera what they did last weekend: where they went, who with, what they did and ate, the best part, and ask what she did.',
+  checks:[['c0','說週末去了哪裡','said where they went last weekend (past tense)','I ___ to the ___ on Saturday.'],['c1','說跟誰一起','said who they went with','I went with my ___.'],['c2','說做了什麼、吃了什麼','said what they did or ate (past tense)','We ___ and ___.'],['c3','說最好玩的部分','said the best part','The best part ___ when we ___.'],['c4','問老師週末做了什麼','asked what Ms. Rivera did on the weekend','What did you ___ on the weekend?']],
+  secret:'Last weekend you went hiking with your brother Tomás and saw a deer. You also baked banana bread, but you burned it a little.',money:40},
+ {id:'m11-1',age:11,unit:1,npc:'jamie',title:'訪問 Jamie 做校刊',brief:'你在幫校刊寫「鎮上的人」專欄。訪問 Jamie：問她的工作、她在學什麼、她喜歡什麼，最後問能不能拍照。',
+  goal:'Interview Jamie for the school newspaper: ask yes/no and wh-questions about her job, her studies and her favorites, then ask if they can take a photo.',
+  checks:[['c0','用是非問句問一個問題','asked a yes/no question (Do you…? / Are you…? / Is it…?)','Do you ___ your job?'],['c1','問她的工作','asked about her job with a wh-question','How long have you ___ here? / What do you ___?'],['c2','問她在學什麼','asked what she studies','What do you ___ at school?'],['c3','問她最喜歡的東西','asked about her favorite drink or thing','What is your favorite ___?'],['c4','問能不能拍照並道謝','asked if they can take a photo and thanked her','Can I ___ a photo of you?']],
+  secret:'You have worked at the café for 2 years. You study art at the community college. Your favorite drink is an iced oat latte. You draw the chalk menu board every Monday. Yes, a photo is okay, but only with your best smile.',money:40},
+ {id:'m11-2',age:11,unit:2,npc:'mom',title:'找足球鞋、約練球時間',brief:'足球鞋不見了！問媽媽鞋子在哪裡，再跟她確認練球是哪天幾點、在哪裡，約好幾點出門。',
+  goal:'Ask Mom where their soccer shoes are, say when and where soccer practice is, and agree on a time to leave.',
+  checks:[['c0','問鞋子在哪裡','asked where their soccer shoes are','Where are my ___ ___?'],['c1','說出鞋子的位置','repeated or confirmed where the shoes are (in / on / next to…)','They’re ___ the ___, right?'],['c2','說練球是哪天幾點','said the day and time of practice (on Saturday / at 10)','Practice is ___ Saturday ___ 10.'],['c3','說練球的地點','said where practice is','It’s ___ Fernwood Park.'],['c4','約好幾點出門','agreed on a time to leave','Can we leave ___ ___?']],
+  secret:'The shoes are in the garage, on the top shelf, next to Dad’s toolbox. You can drive them to practice, but you want to leave at 9:40 because you need to buy coffee on the way.',money:40},
+ {id:'m12-0',age:12,unit:0,npc:'milo',title:'規劃畢業旅行',brief:'六年級畢業旅行要去水族館！跟 Milo 討論你們打算看什麼、要帶什麼、坐車要不要坐一起、要買什麼紀念品。',
+  goal:'Plan the sixth-grade trip to the aquarium with Milo: what they are going to see, what they will bring, sitting together on the bus, and what they will buy.',
+  checks:[['c0','說打算去看什麼','said what they are going to see','I’m going to ___ the ___.'],['c1','說會帶什麼','said what they will bring','I will ___ my ___.'],['c2','問 Milo 的計畫','asked about Milo’s plans (Are you going to…? / What will you…?)','What are you going to ___?'],['c3','約好坐車坐在一起','agreed to sit together on the bus','Will you ___ with me on the bus?'],['c4','說要買什麼紀念品','said what souvenir they are going to buy','I’m going to ___ a ___ for my ___.']],
+  secret:'You are going to see the sharks first because you love them. You will bring your new camera. You are a little worried about getting bus-sick. You want to buy a penguin key chain for your sister.',money:45},
+ {id:'m12-1',age:12,unit:1,npc:'mom',title:'一起做鬆餅',brief:'星期天早上要跟媽媽做鬆餅。問材料要用多少、家裡還有沒有，列一張購物清單，自告奮勇去買。',
+  goal:'Make pancakes with Mom: ask how much or how many of each ingredient they need, check what they have, make a short shopping list, and offer to go buy it.',
+  checks:[['c0','問材料要多少','asked how much or how many of an ingredient they need','How ___ flour do we need? / How ___ eggs?'],['c1','問家裡還有沒有','asked if there is any of something at home','Do we have ___ milk?'],['c2','說出要買的東西（用對 a / some）','listed things to buy with a / an / some','We need ___ eggs and ___ milk.'],['c3','自告奮勇去買','offered to go to the store','I can ___ to the ___.'],['c4','問一個做法的問題','asked about a cooking step (the pan, the batter…)','How ___ do I ___ the batter?']],
+  secret:'The recipe: 2 cups of flour, 2 eggs, 1 cup of milk and a little sugar. You have flour and sugar, but no eggs and only a little milk. Mix the batter slowly; you will handle the hot pan yourself.',money:45},
+ {id:'m12-2',age:12,unit:2,npc:'jamie',title:'幫 Jamie 挑禮物',brief:'Jamie 要送妹妹生日禮物，三個選項挑不出來：大馬克杯、小素描本、紅圍巾。幫她比較、選出最好的，再說原因。',
+  goal:'Help Jamie choose a birthday gift for her sister: compare the mug, the sketchbook and the scarf (size, price, usefulness), pick the best one, and give a reason.',
+  checks:[['c0','比較兩個禮物','compared two gifts (bigger, more useful…)','The ___ is ___ than the ___.'],['c1','比較價錢','compared prices (cheaper / more expensive)','The ___ is ___ than the ___.'],['c2','選出最好的','chose the best one (the best / the most…)','I think the ___ is the ___.'],['c3','說原因','gave a reason for the choice','Because she ___.'],['c4','建議卡片上寫什麼','suggested a message for the card','You can write "___".']],
+  secret:'The options: a big blue mug for $12, a small sketchbook for $15 (your sister loves drawing), and a warm red scarf for $25 (winter is coming). Your budget is $20.',money:45},
+ {id:'m13-0',age:13,unit:0,npc:'mom',title:'跟媽媽聊新同學',brief:'上國中交了兩個新朋友。跟媽媽介紹他們，說你們一起做了什麼，回答媽媽的問題，再問能不能請他們來家裡玩。',
+  goal:'Tell Mom about two new classmates (what he/she is like), what they did together, answer her questions, and ask if the friends can come over.',
+  checks:[['c0','介紹一位同學','described one classmate (he / she / his / her)','___ is really ___. He/She likes ___.'],['c1','介紹另一位同學','described another classmate','My other friend is ___. ___ is good at ___.'],['c2','說你們一起做了什麼','said what they did together (we / us)','We ___ together at lunch.'],['c3','回答媽媽的問題','answered Mom’s question about them','Yes, ___ is ___.'],['c4','問能不能請他們來家裡','asked if the friends can come over (them)','Can I invite ___ to our house?']],
+  secret:'You are tired after a 12-hour shift, but you are happy to hear about the friends. You ask if they are nice and what they like. They can come over on Friday if their parents say it’s okay.',money:45},
+ {id:'m13-1',age:13,unit:1,npc:'grant',title:'新生問校規',brief:'剛上國中，很多規定還不清楚。問 Mr. Grant：手機可以用嗎？一定要做什麼？遲到該怎麼辦？最後把規定說一遍確認。',
+  goal:'Ask Mr. Grant about the school rules (what students can, can’t, have to and should do), including what to do if late, then repeat a rule back to check.',
+  checks:[['c0','問可以或不可以做什麼','asked what students can or can’t do (phones)','Can we ___ our phones in class?'],['c1','問一定要做什麼','asked what students have to do','Do we have to ___?'],['c2','問遲到應該怎麼辦','asked what they should do if they are late','What should I ___ if I’m late?'],['c3','再問一條規定','asked about one more rule','Are we allowed to ___?'],['c4','把規定說一遍確認','repeated a rule back to check (We have to… / We can’t…)','So we have to ___, right?']],
+  secret:'Phones stay in lockers during class. There is no uniform, but students have to wear PE clothes on Tuesdays and Thursdays. If you are late, you should go to the front office first and get a pass. No food in the science lab.',money:45},
+ {id:'m13-2',age:13,unit:2,npc:'okafor',title:'打破 Okafor 先生的窗戶',brief:'你踢足球不小心把球踢進 Okafor 先生的窗戶，玻璃破了。誠實說明發生什麼事、為什麼，道歉，並提出補救辦法。',
+  goal:'Explain to Mr. Okafor how the soccer ball broke his window, give reasons and results (because / so), apologize, and agree on a way to make it right.',
+  checks:[['c0','說發生了什麼事','told what happened','I ___ the ball and it ___ your window.'],['c1','用 because 說原因','explained why it happened (because…)','It happened because ___.'],['c2','用 so 說結果','said a result with so','The wind was strong, so ___.'],['c3','誠心道歉','apologized sincerely','I’m really ___. It was my ___.'],['c4','提出補救並說好','offered a solution and agreed on it','I can ___ to pay for it.']],
+  secret:'You saw it happen. You are not angry, but you value honesty. The new glass costs $40. You would happily accept help in the garden for two Saturdays instead of money.',money:45},
+ {id:'m14-0',age:14,unit:0,npc:'jamie',title:'跟 Jamie 聊旅行經驗',brief:'Jamie 在計畫第一次出國旅行。跟她分享你去過的地方、從來沒做過的事，也問問她的經驗，推薦一個你試過的東西。',
+  goal:'Talk with Jamie about travel experiences: places they have been, things they have never done, ask about her experiences, and recommend something they have tried.',
+  checks:[['c0','說一個去過的地方','said a place they have been to','I’ve ___ to ___.'],['c1','說一件從沒做過的事','said something they have never done','I’ve never ___.'],['c2','用 Have you ever 問她','asked Jamie a "Have you ever…?" question','Have you ever ___?'],['c3','用 already 或 yet','used already or yet correctly','Have you ___ your ticket ___?'],['c4','推薦一個試過的東西','recommended something they have tried','You should try ___. I’ve ___ it and it’s great.']],
+  secret:'You have been to Mexico and Canada, but you have never been on a long flight. You are going to Japan next spring. You have already booked the hotel, but you haven’t bought the plane tickets yet. You are a little scared of flying.',money:50},
+ {id:'m14-1',age:14,unit:1,npc:'grant',title:'說明遲到的經過',brief:'你今天遲到了，因為路上發生了一件事。跟 Mr. Grant 說明：那時你正在做什麼、當時的情況、發生了什麼、最後怎麼解決。',
+  goal:'Explain to Mr. Grant why they were late: what they were doing when something happened, the situation, what happened next, and how it ended.',
+  checks:[['c0','說事情發生時你正在做什麼','said what they were doing when it happened (was/were + -ing)','I was ___ to school when ___.'],['c1','描述當時的情況','described the situation (It was raining… / People were…)','It was ___ and ___.'],['c2','說接下來發生什麼','said what happened next','Then I ___.'],['c3','說最後怎麼結束','said how it ended','Finally, ___.'],['c4','道歉或問可不可以','apologized or asked if it is okay','I’m sorry I was ___.']],
+  secret:'You listen carefully and believe the player. If the story involves helping someone or an animal, you say they did the right thing and suggest writing the story for the school newspaper. Next time they should call the school office.',money:50},
+ {id:'m14-2',age:14,unit:2,npc:'milo',title:'跟 Milo 決定參加哪個社團',brief:'社團報名星期五截止。跟 Milo 聊你們喜歡做什麼、想嘗試什麼，決定要參加哪個社團、為什麼，約好一起去報名。',
+  goal:'Choose a club with Milo: say what they enjoy doing and want to try, ask what he likes doing, decide on a club with a reason, and plan to sign up.',
+  checks:[['c0','說喜歡做什麼（enjoy + -ing）','said what they enjoy doing','I enjoy ___ing.'],['c1','說想嘗試什麼（want to）','said what they want to try','I want to ___.'],['c2','問 Milo 喜歡做什麼','asked what Milo likes doing','What do you like ___?'],['c3','決定社團並說原因','decided on a club and gave a reason','Let’s join the ___ club because ___.'],['c4','約好去報名','planned when to sign up','We need to ___ up before ___.']],
+  secret:'You love drawing and playing basketball. You are thinking about the art club, but you also want to try the film club. The sign-up deadline is Friday at lunch, in Room 105.',money:50},
+ {id:'m15-0',age:15,unit:0,npc:'mom',title:'跟媽媽談會考後的計畫',brief:'會考快到了，媽媽想跟你談計畫。說考得好要做什麼、考不好怎麼辦，再跟媽媽談條件，最後說好。',
+  goal:'Talk with Mom about plans around the big exam: what they will do if they pass or if not, ask her something with if, make a deal, and agree.',
+  checks:[['c0','說考得好要做什麼','said what they will do if the exam goes well','If I ___, I will ___.'],['c1','說考不好怎麼辦','said what they will do if it doesn’t go well','If I don’t ___, I’ll ___.'],['c2','用 if 問媽媽','asked Mom a question with if','If I ___, can I ___?'],['c3','提出交換條件','proposed a deal','If I study ___ every night, will you ___?'],['c4','說好','agreed on the deal','Okay, I ___. Deal!']],
+  secret:'You are worried they play too many games. You want a study plan. If they study two hours every weeknight until the exam, you will take them to the concert they want to see.',money:50},
+ {id:'m15-1',age:15,unit:1,npc:'okafor',title:'幫 Okafor 先生整理車庫',brief:'Okafor 先生的車庫亂成一團。主動幫忙，問東西要收到哪裡、哪些要丟掉，找到東西時問怎麼處理，最後約下次的時間。',
+  goal:'Help Mr. Okafor clean up his garage using phrasal verbs: offer help, ask where to put things away, what to throw away, what to do with something they find, and when to come back.',
+  checks:[['c0','主動說要幫忙整理','offered to help clean up the garage','Can I help you ___ up the garage?'],['c1','問東西要收到哪裡','asked where to put things away','Where should I ___ these ___?'],['c2','問要不要丟掉','asked if something should be thrown away','Should I ___ this ___?'],['c3','找到東西時問怎麼處理','found something and asked what to do with it (give back / look after…)','I found ___. Should I ___ it ___?'],['c4','約下次的時間','agreed when to come back','I can ___ back on ___.']],
+  secret:'Tools go on the wall. Old newspapers go in the recycling. You find an old science trophy from your teaching days and are happy. A neighbor’s ladder is in there; you ask the player to give it back to the house across the street. Saturday morning is good for round two.',money:50},
+ {id:'m15-2',age:15,unit:2,npc:'grant',title:'請老師延後交報告',brief:'你生病了兩天，報告來不及在星期五交。委婉地跟 Mr. Grant 說明，請他延後期限，回應他的條件，最後禮貌地道謝。',
+  goal:'Politely ask Mr. Grant for an extension on the report: open politely, explain the reason, ask for a new deadline softly, respond to his condition, and thank him.',
+  checks:[['c0','委婉地開口','opened politely (I was wondering if… / Do you have a minute?)','I was wondering if I ___ ask you something.'],['c1','說明原因','explained the reason','I was ___ for two days, so ___.'],['c2','委婉地請求新期限','asked for a new deadline politely (Would it be possible… / Would you mind…)','Would it be ___ to hand it in on ___?'],['c3','回應老師的條件','responded to the teacher’s condition','That’s ___. I will ___.'],['c4','禮貌地道謝','thanked him politely','Thank you, I really ___ it.']],
+  secret:'You are fair. You give an extension to Monday if the player emails you the outline by Saturday. You appreciate it when students ask early and politely.',money:50}
+];
+MIDS.forEach(m=>m.kind='mid');
+const midNodes=t=>UNITS[t.age].u[t.unit].n;
+const TASK=Object.fromEntries([...TASKS,...MIDS].map(t=>[t.id,t]));
 const ITEMS=[['plant','龜背芋盆栽','書桌旁添點綠意',20],['rug','編織地毯','鋪在窗戶下',35],['art','山景掛畫','掛在床的上方',45],['chair','扶手椅','窩著讀書剛好',70],['record','唱片機','放在書櫃頂上',90],['cat','貓咪 Mochi','會在地毯上搖尾巴',150]];
 const TOOLS=[['frame','錦囊','任務中卡住時，給你下一步的句型骨架。',10],['rehearse','預演卡','送出前先讓助理私下看你的句子，幫你改好。',15]];
 
@@ -418,8 +590,8 @@ const DICTN=[
  ['中級','興趣與意見','It depends on ___.','看情況','It depends on the weather.']
 ];
 
-/* exams: mc = [題目, 選項, 正解, 解析] */
-const EXAM={
+/* 期中考 AI 出題失敗時用的備用題：mc = [題目, 選項, 正解, 解析] */
+const EXAM_FB={
  10:{title:'小學畢業考',event:'寫給未來的自己',next:14,mcPass:4,
   mc:[['___ you help me, please?',['Can','Are','Does'],0,'請別人幫忙：Can you + 原形動詞。'],
    ['Yesterday I ___ to the park.',['go','went','going'],1,'yesterday 是過去，用過去式 went。'],
@@ -453,9 +625,20 @@ const PLACE_SA=[['Hi! Nice to meet you. Can you tell me a little about yourself?
 
 /* ---------- state ---------- */
 const KEY='fernwood-v2';
-const fresh=()=>({v:2,rev:0,day:1,money:0,age:0,ready:0,passed:[],inv:{frame:3,rehearse:3},tasks:[],recent:{},skips:{},sk:{},mem:{},own:[],log:[],voice:1,scene:'street',x:60,done:0,duskAt:0,duskTalks:0});
+const fresh=()=>({v:2,pv:0,rev:0,day:1,dk:'',money:0,age:0,passed:[],inv:{frame:3,rehearse:3},tasks:[],hist:[],tc:{},skips:{},sk:{},mem:{},own:[],log:[],notes:[],vu:{},ud:[],asks:[],pg:{unit:0,small:0,tut:0,mid:0},voice:1,scene:'street',x:60,done:0});
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===2)return Object.assign(fresh(),j)}catch(e){}return fresh()}
-S=loadLocal();
+/* 舊存檔（10/14/18 三階）轉成每一歲一階；街上咖啡店以後的店都往右移了 150 */
+function migrate(){
+ if((S.pv||0)>=3)return;
+ if(S.age>PLAYMAX)S.age=16;
+ if(S.scene==='street'&&S.x>=200)S.x+=150;
+ S.tasks=(Array.isArray(S.tasks)?S.tasks:[]).filter(t=>t&&t.st==='open'&&TASK[t.tid]);
+ S.pg=Object.assign({unit:0,small:0,tut:0,mid:0},S.pg);
+ for(const k of['hist','notes','ud','asks','passed'])if(!Array.isArray(S[k]))S[k]=[];
+ for(const k of['tc','vu'])if(!S[k]||typeof S[k]!=='object')S[k]={};
+ S.pv=3;
+}
+S=loadLocal();migrate();
 /* 語音、音樂是這台電腦的偏好，在設定頁調整（存在 fw-settings），不跟著雲端存檔走 */
 function applyPrefs(){const d=window.FW?FW.settings():{};if(d.voice!=null)S.voice=d.voice;if(d.bgm!=null)S.bgm=d.bgm;if(d.useSys!=null)S.useSys=d.useSys;if(d.sysv!=null)S.sysv=d.sysv}
 function setPref(k,v){S[k]=v;if(window.FW){const d=FW.settings();d[k]=v;FW.saveSettings(d)}}
@@ -496,6 +679,7 @@ function drawChar(L,x,y,f,fr,ex){
  else if(L.top==='shirt'){for(let j=ty+2;j<ty+tb-1;j+=2)P(bx+1,j,bw-2,1)}
  P(bx,ty,bw,1);P(bx,ty+tb-1,bw,1);P(bx,ty,1,tb);P(bx+bw-1,ty,1,tb);
  P(bx-1,ty+1,1,bh-3);P(bx+bw,ty+1,1,bh-3);
+ if(L.skirt){const sy=ty+tb-3;P(bx-1,sy,bw+2,3,C.bg);P(bx-1,sy,bw+2,3,'d2');P(bx-1,sy+2,bw+2,1);P(bx-1,sy,1,3);P(bx+bw,sy,1,3)}
  if(L.prop==='can'){P(bx+bw+1,ty+5,4,3,C.bg);P(bx+bw+1,ty+5,4,1);P(bx+bw+1,ty+7,4,1);P(bx+bw+4,ty+5,1,3);P(bx+bw+5,ty+4,2,1)}
  if(L.prop==='bag')P(bx-3,ty+1,3,5);
  const hx=-(hw>>1),ht=ty-hh+1;
@@ -503,8 +687,9 @@ function drawChar(L,x,y,f,fr,ex){
  P(hx+2,ht,hw-4,1);P(hx+2,ht+hh-1,hw-4,1);P(hx,ht+2,1,hh-4);P(hx+hw-1,ht+2,1,hh-4);
  P(hx+1,ht+1,1,1);P(hx+hw-2,ht+1,1,1);P(hx+1,ht+hh-2,1,1);P(hx+hw-2,ht+hh-2,1,1);
  const D=C.dark,hs=L.hair;
- if(hs==='short'||hs==='bun'||hs==='long'){P(hx+2,ht,hw-4,2,D);P(hx+1,ht+1,hw-2,2,D);P(hx,ht+2,3,3,D);P(hx+hw-3,ht+3,2,1,D)}
+ if(hs==='short'||hs==='bun'||hs==='long'||hs==='pony'){P(hx+2,ht,hw-4,2,D);P(hx+1,ht+1,hw-2,2,D);P(hx,ht+2,3,3,D);P(hx+hw-3,ht+3,2,1,D)}
  if(hs==='bun')P(hx-1,ht-2,4,3,D);
+ if(hs==='pony'){P(hx-1,ht+1,2,2,D);P(hx-3,ht+2,3,6,D);P(hx-2,ht+8,2,1,D);P(hx-3,ht-3,1,4);P(hx-2,ht-2,1,2);P(hx-1,ht-1,1,1);P(hx,ht-2,1,2);P(hx+1,ht-3,1,4)}
  if(hs==='long')P(hx-1,ht+2,3,hh+2,D);
  if(hs==='curly'){P(hx-1,ht-1,hw+2,4,C.bg);P(hx-1,ht-1,hw+2,4,'d2');P(hx-1,ht+2,3,4,'d2');P(hx,ht-1,hw,1)}
  if(hs==='bob'){P(hx+1,ht,hw-2,3,D);P(hx,ht+1,2,hh-3,D);P(hx+hw-2,ht+1,2,3,D)}
@@ -518,6 +703,7 @@ function drawChar(L,x,y,f,fr,ex){
  if(ex==='h'){P(be,my-1,1,1);P(be+1,my,2,1);P(fe,my-1,1,1)}
  else if(ex==='c'){P(be+1,my,1,1);P(be+2,my-1,1,1)}
  else P(be+1,my,2,1);
+ if(L.cute){P(fe+1,ey-1,1,1);P(be-1,ey-1,1,1);P(fe,ey+2,2,1,'d2');P(be-2,ey+2,2,1,'d2')}
  if(L.acc==='glasses'){for(const e of[be,fe]){P(e-1,ey-1,3,1);P(e-1,ey+2,3,1)}}
 }
 function bubble(x,y,ch){box(x-3,y,7,9,C.lite);txt(ch,x-1,y+2);R(x,y+9,1,2)}
@@ -536,6 +722,18 @@ function house(x){
  R(x+12,128,1,22);box(x+7,120,11,8,C.bg);R(x+38,148,28,2);
  blob(x+22,144,9,5,2);blob(x+110,145,8,4,2);
  for(let i=0;i<6;i++){const fx=x+132+i*5;R(fx,144,1,6);R(fx-1,143,3,1);R(fx,142,1,1)}
+}
+function cottage(x){
+ const cx=x+55;
+ box(x+76,58,9,18,C.bg);R(x+75,57,11,2);
+ for(let y=60;y<=88;y++){const hw=Math.min(60,3+Math.round((y-60)*2.1));R(cx-hw,y,hw*2+1,1,C.bg);R(cx-hw,y,1,1);R(cx+hw,y,1,1);if(y===60||(y-60)%6===5)R(cx-hw,y,hw*2+1,1)}
+ R(x-5,88,121,2);
+ box(x,90,110,60,C.bg);
+ box(x+8,104,26,20,C.lite);R(x+21,104,1,20);R(x+8,114,26,1);R(x+7,124,28,2);for(let i=0;i<5;i++)R(x+10+i*5,121,2,3);
+ box(x+76,104,26,20,C.lite);R(x+89,104,1,20);R(x+76,114,26,1);R(x+75,124,28,2);for(let i=0;i<5;i++)R(x+78+i*5,121,2,3);
+ box(x+36,95,38,11,C.lite);R(x+42,92,1,3);R(x+68,92,1,3);txt('TUTOR',x+46,98);
+ box(x+45,112,20,38,C.bg);box(x+49,116,12,10,C.lite);R(x+52,120,6,1);R(x+52,123,4,1);R(x+60,132,2,2);R(x+41,148,28,2);
+ blob(x+116,145,7,4,2);
 }
 function cafe(x){
  box(x,68,120,82,C.bg);R(x-3,66,126,3);
@@ -598,8 +796,8 @@ function busStop(x){
 }
 function drawStreet(w){
  R(0,GY,w,2);R(0,157,w,1);for(let x=4;x<w;x+=24)R(x,167,10,1);for(let x=10;x<w;x+=37)R(x,153,1,1);
- house(30);tree(178);cafe(220);outTable(352);tree(400);bank(430);lamp(616);office(640);tree(830);store(860);tree(1000);school(1030);lamp(1250);tree(1282);busStop(1330);
- R(1406,118,2,32);box(1396,110,22,9,C.bg);txt('>>',1401,112);
+ house(30);tree(178);cottage(222);cafe(370);outTable(502);tree(550);bank(580);lamp(766);office(790);tree(980);store(1010);tree(1150);school(1180);lamp(1400);tree(1432);busStop(1480);
+ R(1556,118,2,32);box(1546,110,22,9,C.bg);txt('>>',1551,112);
 }
 function exitDoor(){box(8,96,26,54,C.bg);box(12,100,18,22,C.lite);R(30,126,2,3);box(9,86,24,8,C.bg);txt('EXIT',13,88)}
 function room(w){R(0,GY,w,2);R(0,146,w,1);exitDoor()}
@@ -665,9 +863,22 @@ function drawSchool(w){
  R(212,126,30,3);R(214,129,2,21);R(238,129,2,21);blob(228,123,2,2,2);
  box(78,100,28,22,C.lite);txt('EXAM',84,104);R(81,111,22,1);R(81,114,16,1);R(81,117,19,1);R(91,122,2,28);
 }
+function drawTutor(w){
+ room(w);
+ box(92,50,132,54,C.lite);R(90,104,136,2);R(100,106,2,2);R(108,106,3,2);
+ txt('TODAY',100,56);R(100,62,19,1);txt('I GO > I WENT',100,68);txt('HE GO > HE GOES',100,78);txt('A+',196,56,C.acc);
+ blob(205,90,6,6,0);R(203,89,1,1);R(207,89,1,1);R(203,92,5,1);
+ box(244,58,30,24,C.bg);txt('ABC',250,62);txt('123',250,71);
+ R(150,124,80,3);R(152,127,2,23);R(226,127,2,23);box(160,116,16,8,C.lite);R(162,119,12,1);box(204,117,6,7,C.bg);R(210,119,2,3);chairSide(134,1);
+ R(282,96,2,54);box(277,88,12,8,C.lite);R(279,148,8,2);
+ box(298,66,54,84,C.bg);
+ for(let sh=0;sh<4;sh++){const yb=86+sh*20;R(298,yb,54,2);let bx=301;for(let i=0;bx<346;i++){const bw=2+((i*7+sh*3)%3),bh=10+((i*5+sh*2)%7);if((i+sh)%4===0)dith(bx,yb-bh,bw,bh,2);else box(bx,yb-bh,bw,bh,C.bg);bx+=bw+1}}
+ plant(52);
+}
 const SC={
- street:{w:1430,bg:drawStreet,items:[{t:'door',x:82,to:'home',zh:'回家'},{t:'door',x:313,to:'cafe',zh:'進入咖啡店'},{t:'door',x:515,to:'bank',zh:'銀行',need:18,why:'開戶、存打工的薪水'},{t:'door',x:720,to:'office',zh:'公司',need:22,why:'上班、跟主管溝通'},{t:'door',x:961,to:'store',zh:'進入雜貨店（買道具和家具）'},{t:'door',x:1130,to:'school',zh:'進入學校'},{t:'bus',x:1356,zh:'公車站：出差'}],npcs:['okafor']},
- home:{w:400,bg:drawHome,items:[{t:'exit',x:21,zh:'回到街上'},{t:'sleep',x:226,zh:'睡覺，結束今天'},{t:'book',x:360,zh:'翻翻成就'}],npcs:['mom']},
+ street:{w:1580,bg:drawStreet,items:[{t:'door',x:82,to:'home',zh:'回家'},{t:'door',x:277,to:'tutor',zh:'進入家教 Nina 的家'},{t:'door',x:463,to:'cafe',zh:'進入咖啡店'},{t:'door',x:665,to:'bank',zh:'銀行',need:18,why:'開戶、存打工的薪水'},{t:'door',x:870,to:'office',zh:'公司',need:22,why:'上班、跟主管溝通'},{t:'door',x:1111,to:'store',zh:'進入雜貨店（買道具和家具）'},{t:'door',x:1280,to:'school',zh:'進入學校'},{t:'bus',x:1506,zh:'公車站：出差'}],npcs:['okafor']},
+ home:{w:400,bg:drawHome,items:[{t:'exit',x:21,zh:'回到街上'},{t:'sleep',x:226,zh:'床'},{t:'book',x:360,zh:'翻翻我的面板'}],npcs:['mom']},
+ tutor:{w:360,bg:drawTutor,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['nina']},
  store:{w:360,bg:drawStore,items:[{t:'exit',x:21,zh:'回到街上'},{t:'shop',x:262,zh:'在櫃台買道具和家具'}],npcs:[]},
  cafe:{w:360,bg:drawCafe,fg:cafeFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:['jamie']},
  bank:{w:360,bg:drawBank,fg:bankFg,items:[{t:'exit',x:21,zh:'回到街上'}],npcs:[]},
@@ -675,8 +886,8 @@ const SC={
  school:{w:380,bg:drawSchool,items:[{t:'exit',x:21,zh:'回到街上'},{t:'exam',x:92,zh:'考試布告欄'}],npcs:['rivera','grant','milo']}
 };
 /* ---------- time of day: 0 白天, 1 傍晚 (tasks done), 2 晚上 ---------- */
-const allDone=()=>S.tasks.filter(t=>t.st!=='skip').every(t=>t.st==='done');
-function phase(){if(!S.age||!S.duskAt||!allDone())return 0;return Date.now()-S.duskAt>150000||S.duskTalks>=1?2:1}
+/* 天色之後會跟著真實時間；現在一直是白天 */
+function phase(){return 0}
 const PHZH=['','傍晚','晚上'];
 const isOpen=(sc,ph=phase())=>sc==='school'?ph<1:sc==='cafe'?ph<2:true;
 const npcHere=(id,ph=phase())=>isOpen(NPC[id].scene,ph)&&!(id==='okafor'&&ph>=2);
@@ -690,7 +901,7 @@ function checkPhase(){
  }
  if(!convo&&!EX&&!isOpen(cur,ph)){const from=cur;toast(placeZh(from)+(from==='school'?'放學關門了':'打烊了')+'，你回到街上');go('street')}
 }
-const DOORS={home:82,cafe:313,bank:515,office:720,store:961,school:1130};
+const DOORS={home:82,tutor:277,cafe:463,bank:665,office:870,store:1111,school:1280};
 const LAY={};
 function layer(id,k){const key=id+'-'+k;if(LAY[key])return LAY[key];const s=SC[id],c=document.createElement('canvas');c.width=s.w;c.height=H;const prev=g;g=c.getContext('2d');(k==='bg'?s.bg:s.fg)(s.w);g=prev;return LAY[key]=c}
 let CLOUD=null;
@@ -725,7 +936,7 @@ function draw(t){
  const s=SC[cur];
  camX=s.w<=W?Math.round((s.w-W)/2):Math.round(clamp(P.x-W/2,0,s.w-W));
  g=ctx;g.setTransform(1,0,0,1,0,0);R(0,0,W,H,C.bg);g.translate(-camX,0);
- if(cur==='street'){const ci=cloudImg();[[80,24],[480,40],[900,18],[1180,34]].forEach(([bx,by],i)=>{const dx=reduce?0:(t*0.003*(i%2?1:0.7));g.drawImage(ci,Math.round(((bx+dx)%(s.w+60))-30),by)})}
+ if(cur==='street'){const ci=cloudImg();[[80,24],[480,40],[900,18],[1180,34],[1420,26]].forEach(([bx,by],i)=>{const dx=reduce?0:(t*0.003*(i%2?1:0.7));g.drawImage(ci,Math.round(((bx+dx)%(s.w+60))-30),by)})}
  g.drawImage(layer(cur,'bg'),0,0);
  for(const id of npcsIn(s)){
   const n=NPC[id],L=lookOf(id);const talking=convo&&convo.id===id;
@@ -733,11 +944,11 @@ function draw(t){
   drawChar(L,n.x,GY,P.x<n.x?-1:1,0,ex);
   const top=GY-(L.kid?20:26)-14;
   if(talking&&convo.expr==='c')bubble(n.x,top,'?');
-  else if(!talking&&openTaskFor(id))bubble(n.x,top+(reduce?0:Math.round(Math.sin(t/300))),'!');
+  else if(!talking&&(openTaskFor(id)||(id==='nina'&&ninaWants())))bubble(n.x,top+(reduce?0:Math.round(Math.sin(t/300))),'!');
  }
  if(s.fg)g.drawImage(layer(cur,'fg'),0,0);
  if(cur==='home'&&owns('cat'))drawCat(146,146,t);
- if(cur==='school'&&S.ready>=100&&EXAM[S.age]&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
+ if(cur==='school'&&playable()&&S.pg.unit>=3&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
  drawChar(playerLook(),P.x,GY,P.f,P.walk?WALK[P.frame]:0,'n');
  drawNight(t);
  g.setTransform(1,0,0,1,0,0);
@@ -749,9 +960,9 @@ function drawNight(t){
  if(shade<0.01)return;
  g.fillStyle=`rgba(42,33,29,${shade.toFixed(3)})`;g.fillRect(camX-2,0,W+4,H);
  if(cur==='street'&&ph>=1){
-  for(const lx of[616,1250]){box(lx-3,92,8,6,C.lite);for(let y=99;y<150;y++){const hw=Math.round((y-99)*0.45);for(let x=lx-hw;x<=lx+1+hw;x++)if(((x+y)&3)===0)R(x,y,1,1,C.lite)}}
+  for(const lx of[766,1400]){box(lx-3,92,8,6,C.lite);for(let y=99;y<150;y++){const hw=Math.round((y-99)*0.45);for(let x=lx-hw;x<=lx+1+hw;x++)if(((x+y)&3)===0)R(x,y,1,1,C.lite)}}
   if(ph>=2){for(const [sx,sy] of[[60,14],[150,30],[260,10],[420,22],[560,8],[700,6],[900,28],[1000,12],[1150,20],[1230,9],[1320,24],[1400,11]])if(reduce||((t/700+sx)%5)>0.6)R(sx,sy,1,1,C.lite)}
-  for(const [dx,sc] of[[301,'cafe'],[1117,'school']])if(!isOpen(sc,ph)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
+  for(const [dx,sc] of[[451,'cafe'],[1267,'school']])if(!isOpen(sc,ph)){box(dx,110,27,9,C.lite);txt('CLOSED',dx+2,112)}
   if(ph>=2){R(105,101,28,22,C.lite);R(118,101,1,22);R(105,111,28,1)}
  }
 }
@@ -765,11 +976,11 @@ function placePrompt(){
  if(!S.age){const k0='noage|'+(near.t==='npc'?near.id:near.t+near.x);if(k0!==nearKey){nearKey=k0;
    pr.innerHTML=`<div>${near.t==='npc'?'先完成<b>程度測驗</b>，才能和 '+esc(NPC[near.id].name)+' 說話':'先完成<b>程度測驗</b>，才能開始'}</div><div class="yn"><button data-a="yes">開始測驗</button><button data-a="no">等一下</button></div>`;pr.hidden=false}}
  else{
- const key=(near.t==='npc'?near.id:near.t+near.x)+'|'+S.day+'|'+S.age+'|'+S.ready+'|'+S.tasks.map(t=>t.st).join('');
+ const key=(near.t==='npc'?near.id:near.t+near.x)+'|'+S.day+'|'+S.age+'|'+JSON.stringify(S.pg)+'|'+S.tasks.map(t=>t.tid+t.st).join('');
  if(key!==nearKey){nearKey=key;
   if(near.t==='npc'){const n=NPC[near.id],tk=openTaskFor(near.id);if(window.FW)FW.warm(near.id);
-   pr.innerHTML=`<div>和 <b>${esc(n.name)}</b>（${esc(n.zh)}）說話？</div>${tk?`<small>任務：${esc(TASK[tk.tid].title)}</small>`:''}<div class="yn"><button data-a="yes">是</button><button data-a="no">否</button></div>`;}
-  else{let lab=near.zh;if(near.need&&S.age<near.need)lab+=`（${near.need} 歲解鎖）`;else if(near.t==='door'&&near.need)lab='進入'+lab;if(near.t==='exam')lab+=EXAM[S.age]?`（準備度 ${S.ready}%）`:'';if(near.t==='door'&&!isOpen(near.to))lab=near.zh.replace('進入','')+(near.to==='school'?'（放學了，明天早上開門）':'（打烊了，明天早上營業）');if(near.t==='sleep'&&!allDone())lab='床（今天的任務完成後才能睡）';pr.innerHTML=`<button class="go" data-a="go">↑ ${esc(lab)}</button>`}
+   pr.innerHTML=`<div>和 <b>${esc(n.name)}</b>（${esc(n.zh)}）說話？</div>${tk?`<small>${TASK[tk.tid].kind==='mid'?'中任務':'任務'}：${esc(TASK[tk.tid].title)}</small>`:near.id==='nina'&&ninaWants()?'<small>可以上家教補習了</small>':''}<div class="yn"><button data-a="yes">是</button><button data-a="no">否</button></div>`;}
+  else{let lab=near.zh;if(near.need&&S.age<near.need)lab+=`（${near.need} 歲解鎖）`;else if(near.t==='door'&&near.need)lab='進入'+lab;if(near.t==='exam'&&playable())lab+=S.pg.unit>=3?'（可以考期中考了）':`（單元 ${S.pg.unit}/3）`;if(near.t==='door'&&!isOpen(near.to))lab=near.zh.replace('進入','')+(near.to==='school'?'（放學了，明天早上開門）':'（打烊了，明天早上營業）');pr.innerHTML=`<button class="go" data-a="go">↑ ${esc(lab)}</button>`}
   pr.hidden=false}}
  const st=$('#stage').getBoundingClientRect(),r=cv.getBoundingClientRect();
  let x=(near.x-camX)*scale+(r.left-st.left);x=clamp(x,pr.offsetWidth/2+6,st.width-pr.offsetWidth/2-6);
@@ -780,12 +991,12 @@ function act(){
  if(!near||uiBlock())return;
  if(!S.age){resumePlacement();return}
  const n=near;
- if(n.t==='npc')openTalk(n.id);
- else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!isOpen(n.to))toast(n.to==='school'?'學校已經放學了，明天早上再來':'咖啡店打烊了，明天早上再來');else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。完成任務、累積準備度，到學校的考試布告欄通過考試就會長大。</p>`);else go(n.to)}
+ if(n.t==='npc'){const tk=openTaskFor(n.id);if(n.id==='nina')tutorMenu();else if(tk&&TASK[tk.tid].kind==='mid'&&!tk.prep)midPrep(tk);else openTalk(n.id)}
+ else if(n.t==='door'){if(n.need&&S.age>=n.need&&!SC[n.to].npcs.length)modal(`<h2>${esc(n.zh)}：下一版開放</h2><p>你已經 ${S.age} 歲，可以進去了！不過這裡的人物和任務會在下一版加入。</p>`);else if(!isOpen(n.to))toast(n.to==='school'?'學校已經放學了，明天早上再來':'咖啡店打烊了，明天早上再來');else if(n.need&&S.age<n.need)modal(`<h2>${esc(n.zh)}：${n.need} 歲解鎖</h2><p>長到 <b>${n.need} 歲</b>才能進去：${esc(n.why)}。</p><p>現在你 ${S.age} 歲。每一歲完成 3 個單元、通過學校的期中考，就會長大一歲。</p>`);else go(n.to)}
  else if(n.t==='exit')go('street');
  else if(n.t==='shop')openShop();
  else if(n.t==='sleep')askSleep();
- else if(n.t==='book')openBook();
+ else if(n.t==='book')openPanel();
  else if(n.t==='bus')busInfo();
  else if(n.t==='exam')openExamBoard();
 }
@@ -814,37 +1025,48 @@ for(const [id,k] of[['pl','l'],['pr','r']]){const b=$('#'+id);b.addEventListener
 $('#pa').addEventListener('click',act);
 
 /* ---------- tasks ---------- */
-function openTaskFor(id){return S.tasks.find(x=>x.st==='open'&&TASK[x.tid]&&TASK[x.tid].npc===id)}
+function openTaskFor(id){const l=S.tasks.filter(x=>x.st==='open'&&TASK[x.tid]&&TASK[x.tid].npc===id);return l.find(x=>TASK[x.tid].kind==='mid')||l[0]}
 function pickOne(cur){
  const have=new Set(cur.map(x=>x.tid)),npcs=new Set(cur.filter(x=>x.st!=='skip').map(x=>TASK[x.tid].npc)),a=stage();
- let pool=TASKS.filter(t=>t.age===a&&!have.has(t.id)&&!(S.recent[t.id]>=S.day-1));
+ let pool=TASKS.filter(t=>t.age===a&&!have.has(t.id)&&!(S.hist||[]).includes(t.id));
  if(!pool.length)pool=TASKS.filter(t=>t.age===a&&!have.has(t.id));
  const diff=pool.filter(t=>!npcs.has(t.npc));if(diff.length)pool=diff;if(!pool.length)return null;
  const ws=pool.map(t=>1/(1+0.8*(S.skips[t.npc]||0)));let r=Math.random()*ws.reduce((a,b)=>a+b,0);
  for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i]}return pool[pool.length-1];
 }
 const mkTask=t=>({tid:t.id,st:'open',got:[],hints:0,inst:t.id+'@'+S.day});
-function pickTasks(){const out=[];for(let i=0;i<3;i++){const t=pickOne(out);if(t)out.push(mkTask(t))}S.tasks=out}
+/* 隨時保持 3 個小任務；中任務解鎖後另外列出 */
+function refill(){
+ if(!S.age)return;
+ const m=playable()&&S.pg.mid===1?midFor(S.age,S.pg.unit):null;
+ S.tasks=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]&&(TASK[t.tid].kind!=='mid'||(m&&t.tid===m.id)));
+ let n=S.tasks.filter(t=>TASK[t.tid].kind!=='mid').length;
+ while(n<3){const t=pickOne(S.tasks);if(!t)break;S.tasks.push(mkTask(t));n++}
+ if(m&&!S.tasks.some(t=>t.tid===m.id))S.tasks.push(mkTask(m));
+}
 function skipTask(i){
  const old=S.tasks[i];if(!old||old.st!=='open'||old.got.length)return;
- const npc=TASK[old.tid].npc;S.skips[npc]=(S.skips[npc]||0)+1;S.recent[old.tid]=S.day;
+ const npc=TASK[old.tid].npc;S.skips[npc]=(S.skips[npc]||0)+1;S.hist=[...(S.hist||[]).filter(x=>x!==old.tid),old.tid].slice(-4);
  const t=pickOne(S.tasks);if(t)S.tasks[i]=mkTask(t);else old.st='skip';
- save();hud();renderDrawer();nearKey='';toast(t?'已換成：'+t.title:'今天沒有其他任務可以換了');
+ save();hud();renderDrawer();nearKey='';toast(t?'已換成：'+t.title:'沒有其他任務可以換了');
 }
-const readyFor=tk=>Math.max(8,20-3*(tk.hints||0));
 function renderDrawer(){
  const d=$('#drawer');if(!drawerOpen){d.hidden=true;return}
  if(!S.age){d.innerHTML=`<div class="dhd"><h2>第一個任務</h2><button data-a="close">關閉</button></div>
   <div class="card"><div class="wh">開始之前</div><h3>完成程度測驗</h3><p>大約 5 分鐘：8 題選擇題，再用英文簡單回答幾題。測驗結果決定你從幾歲開始，完成後才能和鎮上的人說話。</p>
   <div class="row"><span>${PL&&PL.mc!=null?'選擇題已完成，接著做簡答':'還沒開始'}</span><button class="pri" data-a="quiz">${PL?'繼續測驗':'開始測驗'}</button></div></div>`;d.hidden=false;return}
- const list=S.tasks.filter(t=>t.st!=='skip');
- d.innerHTML=`<div class="dhd"><h2>Day ${S.day} 的任務</h2><button data-a="close">關閉</button></div>
- <p class="note">走到頭上有「!」的人旁邊，選「是」開始對話。用英文達成下面的目標就完成了。不想做的可以換掉。</p>
- ${list.map(tk=>{const t=TASK[tk.tid],n=NPC[t.npc],i=S.tasks.indexOf(tk);return `<div class="card${tk.st==='done'?' isdone':''}">
-  <div class="wh">${esc(n.name)} · ${esc(placeZh(n.scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
-  <ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}</ul>
-  <div class="row"><span>+$${t.money} · 準備度 +${readyFor(tk)}%</span>${tk.st==='done'?'<span class="stamp">完成</span>':tk.got.length?'<span>進行中</span>':`<button data-a="skip" data-i="${i}">不想做，換一個</button>`}</div></div>`}).join('')}
- <p class="note">今天完成 ${list.filter(t=>t.st==='done').length}/${list.length}。全部完成後天色會變暗、店家陸續打烊，回家睡覺就進入下一天。</p>`;
+ const list=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]),mids=list.filter(t=>TASK[t.tid].kind==='mid'),smalls=list.filter(t=>TASK[t.tid].kind!=='mid');
+ const cardOf=tk=>{const t=TASK[tk.tid],n=NPC[t.npc],i=S.tasks.indexOf(tk),isMid=t.kind==='mid';return `<div class="card${isMid?' mid':''}">
+  <div class="wh">${isMid?'中任務 · ':''}${esc(n.name)} · ${esc(placeZh(n.scene))}</div><h3>${esc(t.title)}</h3><p>${esc(t.brief)}</p>
+  <ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}${isMid?`<li class="${(tk.nok||0)>=3?'ok':''}">用對「${esc(nodeNames(midNodes(t)))}」${Math.min(3,tk.nok||0)}/3 次</li>`:''}</ul>
+  <div class="row"><span>+$${t.money}</span>${tk.got.length?'<span>進行中</span>':isMid?'':`<button data-a="skip" data-i="${i}">不想做，換一個</button>`}</div></div>`};
+ const u=curUnit();
+ d.innerHTML=`<div class="dhd"><h2>任務</h2><button data-a="close">關閉</button></div>
+ ${unitBox()}
+ ${ninaWants()?`<div class="card mid"><div class="wh">家教 Nina · 你家隔壁</div><h3>家教補習：${esc(u.t)}</h3><p>這個單元的小任務做完了！到隔壁找 Nina 上課，上完就會解鎖中任務。</p></div>`:''}
+ ${mids.map(cardOf).join('')}
+ <p class="note">走到頭上有「!」的人旁邊，選「是」開始對話，用英文達成目標就完成了。做完一個會補上新的；不想做的可以換掉。</p>
+ ${smalls.map(cardOf).join('')}`;
  d.hidden=false;
 }
 $('#drawer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close'){drawerOpen=false;renderDrawer()}if(b.dataset.a==='quiz'){drawerOpen=false;renderDrawer();resumePlacement()}if(b.dataset.a==='skip')skipTask(+b.dataset.i)});
@@ -854,18 +1076,12 @@ $('#bt').addEventListener('click',()=>{if(EX)return;drawerOpen=!drawerOpen;if(dr
 function hud(){
  $('#hm').textContent='$'+S.money;
  const a=AGES[S.age];$('#ha').textContent=a?a.zh:'尚未測驗';
- const ex=EXAM[S.age];$('#hr').style.width=(ex?S.ready:S.age?100:0)+'%';
- $('#hrt').textContent=!S.age?'先做程度測驗':!ex?'已到本版最高年齡':S.ready>=100?'可以考試了！去學校':'考試準備度 '+S.ready+'%';
- $('#hage').classList.toggle('full',!!ex&&S.ready>=100);
- $('#hd').textContent='Day '+S.day;$('#place').textContent=placeZh(cur)+' · Day '+S.day+(phase()?' · '+PHZH[phase()]:'');
- const l=S.tasks.filter(t=>t.st!=='skip');$('#btc').textContent=S.age?l.filter(t=>t.st==='done').length+'/'+l.length:'0/1';
+ $('#hr').style.width=agePct()+'%';
+ $('#hrt').textContent=!S.age?'先做程度測驗':!playable()?'新單元下一版開放':hudLine();
+ $('#hage').classList.toggle('full',playable()&&S.pg.unit>=3);
+ $('#hd').textContent='Day '+S.day;$('#place').textContent=placeZh(cur)+' · Day '+S.day;
+ $('#btc').textContent=S.age?String(S.tasks.filter(t=>t.st==='open').length):'1';
  $('#tfc').textContent=S.inv.frame||0;$('#trc').textContent=S.inv.rehearse||0;
-}
-function gainReady(n){
- if(!EXAM[S.age]||n<=0)return;
- const was=S.ready;S.ready=Math.min(100,S.ready+n);
- if(was<100&&S.ready>=100)setTimeout(()=>toast('準備度滿了！到學校的考試布告欄挑戰「'+EXAM[S.age].title+'」'),600);
- hud();
 }
 const sk=id=>S.sk[id]||(S.sk[id]={c:0,w:0,st:0,t:[],ex:[],last:'',m:0});
 function skillOk(id,text,inst){const k=sk(id);k.c++;k.st++;if(!k.t.includes(inst))k.t=[...k.t,inst].slice(-6);k.ex=[text,...k.ex.filter(e=>e!==text)].slice(0,2);k.last=todayStr();if(!k.m&&k.st>=5&&k.t.length>=3){k.m=1;return true}return false}
@@ -887,19 +1103,12 @@ function closeModal(){$('#modal').hidden=true;modalSticky=false;keys.l=keys.r=0;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!modalSticky)closeModal()});
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;$('#toasts').appendChild(el);setTimeout(()=>el.remove(),2800)}
 
-function openBook(){
- const counts={m:0,p:0,nw:0};SK.forEach(s=>{const c=skState(s[0])[0];counts[c==='fade'?'m':c]++});
- const order={fade:0,p:1,m:2,nw:3};const ids=SK.map(s=>s[0]).sort((a,b)=>order[skState(a)[0]]-order[skState(b)[0]]);
- modal(`<h2>成就</h2><p class="note">同一個文法連續用對 5 次、而且出現在 3 個不同情境，就算「掌握」。7 天沒用會變生疏。</p>
- <div class="chips"><span>已掌握 ${counts.m}</span><span>練習中 ${counts.p}</span><span>未發現 ${counts.nw}</span></div>
- ${ids.map(id=>skRow(id)).join('')}`);
-}
 function openLog(){
  const lg=S.log.slice().reverse();
  modal(`<h2>對話紀錄</h2><p class="note">每次送出的句子裡有可以更好的地方，會馬上記在這裡：刪除線是原本的說法，紅字是改好的說法。</p>
- ${lg.length?`<ul class="fix">${lg.map(i=>`<li><s>${esc(i.wrong)}</s> → <b>${esc(i.fix)}</b><small>${esc(i.zh||'')}${i.node&&SKM[i.node]?' · '+esc(SKM[i.node][1]):''}${i.npc&&NPC[i.npc]?' · '+esc(NPC[i.npc].name):''}${i.day?' · Day '+i.day:''}</small></li>`).join('')}</ul>`:'<p>還沒有紀錄。去跟鎮上的人聊聊吧！</p>'}`);
+ ${lg.length?`<ul class="fix">${lg.map(i=>`<li><s>${esc(i.wrong)}</s> → <b>${esc(i.fix)}</b><small>${esc(i.zh||'')}${i.node&&SKM[i.node]?' · '+esc(SKM[i.node][1]):''}${i.npc&&NPC[i.npc]?' · '+esc(NPC[i.npc].name):''}${i.day?' · Day '+i.day:''}</small>${i.s?`<small>原句：${esc(i.s)}</small>`:''}</li>`).join('')}</ul>`:'<p>還沒有紀錄。去跟鎮上的人聊聊吧！</p>'}`);
 }
-$('#bg').addEventListener('click',()=>{if(!EX)openBook()});
+$('#bg').addEventListener('click',()=>{if(!EX)openPanel()});
 $('#bn').addEventListener('click',()=>{if(!EX)openLog()});
 function openShop(){
  modal(`<h2>道具與家具</h2><p class="note">你有 <b>$${S.money}</b>。用中文求助、查詞典、重聽語音都免費；道具是額外的幫手。</p>
@@ -916,15 +1125,8 @@ $('#mc').addEventListener('click',e=>{
 $('#mc').addEventListener('paste',e=>{if(EX||QZ){e.preventDefault();toast('測驗時不能貼上文字')}});
 $('#mc').addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.min){const n=words(t.value),el=$('#wc');if(el)el.textContent=`${n} / ${t.dataset.min} 字`}});
 function askSleep(){
- const l=S.tasks.filter(t=>t.st!=='skip'),d=l.filter(t=>t.st==='done').length;
- if(d<l.length){modal(`<h2>還不能睡</h2><p>今天還有 <b>${l.length-d}</b> 個任務沒完成（${d}/${l.length}）。</p><p class="note">真的不想做的任務，可以在任務清單裡換掉（還沒開始的才能換）。</p>`,[{label:'知道了'},{label:'看任務',cls:'pri',fn:()=>{modalAfter=()=>{drawerOpen=true;toggleDict(false);renderDrawer()}}}]);return}
- modal(`<h2>結束第 ${S.day} 天？</h2><p>今天的 ${l.length} 個任務都完成了，做得好！</p><p class="note">睡一覺起來，鎮上的店會重新營業，也會有新的任務。</p>`,[{label:'再逛逛'},{label:'睡覺',cls:'pri',fn:()=>{modalAfter=nextDay}}]);
-}
-function nextDay(){
- S.tasks.forEach(t=>{if(t.st==='done')S.recent[t.tid]=S.day});
- S.day++;S.duskAt=0;S.duskTalks=0;pickTasks();save();hud();if(drawerOpen)renderDrawer();
- const dc=document.createElement('div');dc.id='daycard';dc.textContent='Day '+S.day;$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900);
- setTimeout(()=>toast('新的一天：今天有 '+S.tasks.length+' 個任務'),1500);
+ const h=new Date().getHours(),night=h>=21||h<5;
+ modal(`<h2>${night?'晚安':'躺一下'}</h2><p>${night?'今天辛苦了。':'這是你的床。'}遊戲裡的一天跟著真實時間走：每天早上 5 點換新的一天。</p><p class="note">任務沒有每天的上限，想玩多久都可以；累了就休息，明天再來。</p>`,[{label:'起來',cls:'pri'}]);
 }
 function busInfo(){modal(`<h2>公車站 → 機場</h2><p>長到 <b>22 歲</b>開始上班後，就能出差去波士頓、舊金山、多倫多和倫敦。</p><p>現在你 ${S.age} 歲，先在小鎮長大吧。</p>`)}
 
@@ -939,7 +1141,7 @@ function toggleDict(v){
 function renderDict(f=''){
  const tabs=[['初級',true],['中級',stage()>=14],['高級',false]];
  if(!tabs.find(t=>t[0]===dictTab&&t[1]))dictTab='初級';
- $('#dtabs').innerHTML=tabs.map(([n,ok])=>`<button type="button" data-tab="${n}" aria-pressed="${n===dictTab}" ${ok?'':'disabled'}>${n}${ok?'':n==='中級'?'（14 歲）':'（之後開放）'}</button>`).join('');
+ $('#dtabs').innerHTML=tabs.map(([n,ok])=>`<button type="button" data-tab="${n}" aria-pressed="${n===dictTab}" ${ok?'':'disabled'}>${n}${ok?'':n==='中級'?'（13 歲）':'（之後開放）'}</button>`).join('');
  const q=f.trim().toLowerCase();
  const rows=DICTN.filter(r=>r[0]===dictTab&&(!q||(r[2]+r[3]+r[4]+r[1]).toLowerCase().includes(q)));
  let html='',grp='';
@@ -1058,8 +1260,8 @@ async function initDb(){
  }catch(e){}
 }
 function applyState(){
- if(convo||EX)return;applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
- if(S.age&&!S.tasks.length)pickTasks();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(convo||EX)return;migrate();applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
+ if(S.age){refill();checkDay()}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  hud();if(drawerOpen)renderDrawer();if(dictOpen)renderDict();
  if(S.age&&!$('#modal').hidden&&$('#mc').dataset.intro){QZ=null;closeModal()}
 }
@@ -1069,12 +1271,13 @@ const log=$('#log'),din=$('#din');
 function drawPortrait(){const pc=$('#pt'),pg=pc.getContext('2d'),prev=g;g=pg;R(0,0,28,36,C.bg);if(convo)drawChar(lookOf(convo.id),14,35,1,0,convo.expr);g=prev}
 function renderChecks(){
  const el=$('#dchk'),tk=convo.task;
- if(tk){const t=TASK[tk.tid];el.innerHTML=`<div class="tt">任務：${esc(t.title)}${tk.st==='done'?'（完成）':''}</div><ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}</ul>`}
- else el.innerHTML='<div class="tt">自由聊天</div><div>沒有任務，但用對的文法一樣會算進成就、增加準備度。</div>';
+ if(tk){const t=TASK[tk.tid],mid=t.kind==='mid';el.innerHTML=`<div class="tt">${mid?'中任務':'任務'}：${esc(t.title)}${tk.st==='done'?'（完成）':''}</div><ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}${mid?`<li class="${(tk.nok||0)>=3?'ok':''}">用對「${esc(nodeNames(midNodes(t)))}」${Math.min(3,tk.nok||0)}/3</li>`:''}</ul>`}
+ else if(convo.id==='nina')el.innerHTML='<div class="tt">自由發問</div><div>用英文或中文問 Nina 英文問題。她用英文回答，看不懂可以按「翻譯」。</div>';
+ else el.innerHTML='<div class="tt">自由聊天</div><div>沒有任務，但用對的文法一樣會記進「我的面板」。</div>';
 }
-function addLine(who,t,cls=''){
+function addLine(who,t,cls='',zh=''){
  const d=document.createElement('div');d.className='ln '+who+(cls?' '+cls:'');
- if(who==='npc'){const n=NPC[convo.id];d.innerHTML=`<span class="who">${esc(n.name)}${hasVoice()?'<button class="rp" type="button">播放</button>':''}</span><p></p>`;d.querySelector('p').textContent=t;const rp=d.querySelector('.rp');if(rp){const id=convo.id;rp.addEventListener('click',()=>{if(!S.voice){setPref("voice",1);hud()}speak(id,t)})}}
+ if(who==='npc'){const n=NPC[convo.id];d.innerHTML=`<span class="who">${esc(n.name)}${hasVoice()?'<button class="rp" type="button">播放</button>':''}${zh?'<button class="tr" type="button" data-tr>翻譯</button>':''}</span><p></p>`;d.querySelector('p').textContent=t;if(zh){const z=document.createElement('small');z.className='zh';z.hidden=true;z.textContent=zh;d.appendChild(z)}const rp=d.querySelector('.rp');if(rp){const id=convo.id;rp.addEventListener('click',()=>{if(!S.voice){setPref("voice",1);hud()}speak(id,t)})}}
  else if(who==='me'){d.innerHTML='<p></p>';d.querySelector('p').textContent=t}
  else d.textContent=t;
  log.appendChild(d);log.scrollTop=log.scrollHeight;
@@ -1101,13 +1304,16 @@ function buildPrompt(text){
  const n=NPC[convo.id],a=AGES[S.age]||AGES[10],tk=convo.task&&convo.task.st==='open'?convo.task:null,t=tk&&TASK[tk.tid],zh=hasZh(text);
  return `You are the conversation engine of "Fernwood", an English-practice life-sim game. The learner is a Mandarin speaker from Taiwan whose English is fairly weak (about TOEIC 200-500). In the game, their character is ${S.age} years old, and their target level right now is CEFR ${a.cefr}.
 
-You play ${n.name}. ${by(n.persona)}
+You play ${n.name}. ${by(n.persona).replace(/\{age\}/g,S.age)}
 Scene: ${placeEn(n.scene)}. In-game day ${S.day}.
 Speak to the player as you would to a ${S.age}-year-old. ${a.style}
 Long-term memory (what you remember about the player from earlier conversations): ${(S.mem[convo.id]||[]).join(' ')||'Nothing special yet.'}
 Use these memories naturally when they fit. If the player asked to be called by a nickname, always call them that.
 
-${t?`The player is trying to: ${t.goal}
+${t&&t.kind==='mid'?`This is a bigger task for the player's current unit. While helping them reach the goal, ask questions that naturally make them use: ${midNodes(t).map(id=>SKM[id][3]).join(', ')}.
+`:curUnit()?`The player is currently studying: ${curUnit().n.map(id=>SKM[id][3]).join(', ')}. When it fits naturally, ask questions that invite them to use it.
+`:''}${t&&t.kind!=='mid'&&S.tc[t.id]?`The player has done this task ${S.tc[t.id]} time(s) before. Make it a little different this time: change one detail of the situation (a different item, time, place or reason), but keep the same goal and checklist.
+`:''}${t?`The player is trying to: ${t.goal}
 Facts only you know (share them when the player asks or when it is natural): ${t.secret}
 Secret checklist (never mention it): ${t.checks.map(c=>c[0]+' = the player '+c[2]).join('; ')}
 Already achieved: ${tk.got.join(', ')||'none'}`:'There is no task right now: this is casual small talk. Keep it friendly and usually end your reply with a simple question so the player keeps talking.'}
@@ -1126,7 +1332,7 @@ Write ONE turn as JSON. Rules:
 - If "partial": answer what you think they meant, without repeating their sentence back in corrected form.
 - "recast": null, unless the newest line contains Chinese (see above).
 - "hint": only when "understood" is "partial" or "no", otherwise null. {"frame": a sentence frame for what they were trying to say, blanks written as ___ (at least two blanks), never a complete sentence, e.g. "Can I ___ your ___, please?", "zh": a short Traditional Chinese label for the structure, max 18 characters}.
-- "issues": up to 3 real grammar or word-choice errors in the player's newest line (ignore capital letters, punctuation, contractions and missing final periods). Each: {"wrong": the exact wrong words, max 6 words; "fix": only the corrected words, max 6 words; "node": one id from the list below; "zh": short explanation in Traditional Chinese, max 25 characters}. [] if none.
+- "issues": up to 3 real grammar or word-choice errors in the player's newest line (ignore capital letters, punctuation, contractions and missing final periods). Each: {"wrong": the exact wrong words, max 6 words; "fix": only the corrected words, max 6 words; "node": one id from the list below; "zh": short explanation in Traditional Chinese, max 25 characters; "sev": "major" if it makes the meaning unclear or is a basic error at this level, otherwise "minor"}. [] if none.
 - "used_ok": ids from the list below for structures the player's newest line used correctly. Only structures really in that line.
 - "achieved": checklist ids completed so far, including earlier ones. [] if there is no task.
 - "done": true only when every checklist item is achieved.
@@ -1158,12 +1364,12 @@ async function send(){
  const zh=hasZh(text),me=addLine('me',text,zh?'zh':'');convo.turns++;convo.busy=true;$('#send').disabled=true;convo.idle={t:performance.now(),st:0};
  const ty=document.createElement('div');ty.className='ln npc typing';ty.innerHTML='<p>…</p>';log.appendChild(ty);log.scrollTop=log.scrollHeight;
  const c=convo;let r;
- try{r=await sm.json(buildPrompt(text),{modelTier:'default'})}
+ try{r=await sm.json(c.id==='nina'?buildTutorPrompt(text):buildPrompt(text),{modelTier:'default'})}
  catch(err){ty.remove();c.busy=false;$('#send').disabled=false;c.lines.pop();me.remove();c.turns--;din.value=text;
   const code=err&&err.code;sysLine(code==='not_granted'?'AI 存取沒有被允許。重新整理頁面後可以再允許一次。':code==='rate_limited'?'說太快了，等幾秒再送出一次。':'連線出了點問題，再送出一次試試。');return}
  ty.remove();c.busy=false;$('#send').disabled=false;c.idle.t=performance.now();
  if(convo!==c)return;
- handle(r,text,me);
+ if(c.id==='nina')handleTutor(r,text,me);else handle(r,text,me);
 }
 /* 至少 3 個像英文的字，才算「說得好的句子」（擋掉亂打的字） */
 function realSentence(t){const w=String(t).toLowerCase().match(/[a-z']+/g)||[];if(w.length<3)return false;const ok=w.filter(x=>/[aeiouy]/.test(x)&&!/(.)\1\1/.test(x)&&!/[bcdfghjklmnpqrstvwxz]{5}/.test(x));return ok.length/w.length>=0.8}
@@ -1183,14 +1389,11 @@ function handle(r,text,me){
   keepMemory(r,c);saveSession(c);save();return;
  }
  if(c.await){if(similar(c.await,text)>=0.5){toast('很好！你用英文說出來了');me.insertAdjacentHTML('beforeend','<span class="tag">✓ 用英文說出來了</span>')}c.await=null}
- const issues=(Array.isArray(r.issues)?r.issues:[]).filter(i=>i&&typeof i.wrong==='string'&&typeof i.fix==='string'&&i.wrong.trim()).slice(0,3).map(i=>({wrong:i.wrong.slice(0,80),fix:i.fix.slice(0,80),node:SKM[i.node]?i.node:null,zh:String(i.zh||'').slice(0,60)}));
- if(issues.length){const tg=document.createElement('span');tg.className='tag';tg.textContent='• 有 '+issues.length+' 處可以更好（已記到對話紀錄）';me.appendChild(tg)}
- issues.forEach(i=>{c.issues.push(i);if(i.node){skillErr(i.node);c.touched.add(i.node)}});
- if(issues.length)S.log=[...S.log,...issues.map(i=>Object.assign({},i,{npc:c.id,day:S.day}))].slice(-300);
+ const issues=parseIssues(r,3);logIssues(c,issues,text,me);trackVocab(text);
  if(u==='full'&&!issues.length&&realSentence(text))c.good.push(text);
  const used=[...new Set((Array.isArray(r.used_ok)?r.used_ok:[]).filter(id=>SKM[id]&&!issues.some(i=>i.node===id)))];
  used.forEach(id=>{c.touched.add(id);if(skillOk(id,text,c.inst)){c.mastered.push(id);toast('掌握了：'+SKM[id][1]+'！')}});
- const gr=Math.min(2,used.length);if(gr&&EXAM[S.age]){c.ready+=gr;gainReady(gr)}
+ const tk0=c.task;if(tk0&&tk0.st==='open'&&TASK[tk0.tid].kind==='mid'&&used.some(id=>midNodes(TASK[tk0.tid]).includes(id))){tk0.nok=(tk0.nok||0)+1;if(tk0.nok<=3)toast('用對了這個單元的文法 '+tk0.nok+'/3')}
  if(u==='no')c.unclear++;else if(u==='full')c.unclear=0;
  let hint=null;
  if(r.hint&&typeof r.hint==='object'&&typeof r.hint.frame==='string'&&r.hint.frame.includes('___')&&(u==='partial'||(u==='no'&&c.unclear>=2)))hint=r.hint;
@@ -1202,12 +1405,55 @@ function handle(r,text,me){
   const got=(Array.isArray(r.achieved)?r.achieved:[]).filter(x=>ids.includes(x));
   const before=tk.got.length;tk.got=[...new Set([...tk.got,...got])];
   if(tk.got.length>before)toast('任務進度 '+tk.got.length+'/'+ids.length);
-  if(tk.got.length===ids.length)completeTask(tk);
+  if(tk.got.length===ids.length){if(TASK[tk.tid].kind!=='mid'||(tk.nok||0)>=3)completeTask(tk);else if(!tk.warned){tk.warned=1;sysLine('檢查點都完成了！再用對「'+nodeNames(midNodes(TASK[tk.tid]))+'」'+(3-(tk.nok||0))+' 次，中任務就完成了。')}}
   renderChecks();if(drawerOpen)renderDrawer();
  }
  keepMemory(r,c);saveSession(c);
  log.scrollTop=log.scrollHeight;
  hud();save();
+}
+const parseIssues=(r,n)=>(Array.isArray(r.issues)?r.issues:[]).filter(i=>i&&typeof i.wrong==='string'&&typeof i.fix==='string'&&i.wrong.trim()).slice(0,n).map(i=>({wrong:i.wrong.slice(0,80),fix:i.fix.slice(0,80),node:SKM[i.node]?i.node:null,zh:String(i.zh||'').slice(0,60),sev:i.sev==='major'?'major':'minor'}));
+function logIssues(c,issues,text,me){
+ if(!issues.length)return;
+ const tg=document.createElement('span');tg.className='tag';tg.textContent='• 有 '+issues.length+' 處可以更好（已記到對話紀錄）';me.appendChild(tg);
+ issues.forEach(i=>{c.issues.push(i);if(i.node){skillErr(i.node);c.touched.add(i.node)}});
+ let sf=text.slice(0,240);issues.forEach(i=>{if(sf.includes(i.wrong))sf=sf.replace(i.wrong,i.fix)});
+ S.log=[...S.log,...issues.map(i=>Object.assign({},i,{npc:c.id,day:S.day,age:S.age,s:text.slice(0,240),sf}))].slice(-300);
+}
+/* 家教 Nina 的自由發問：英文回答＋藏起來的中文翻譯；用中文問時，給一句英文問法 */
+function buildTutorPrompt(text){
+ const n=NPC.nina,a=AGES[S.age]||AGES[10],u=curUnit(),errs=S.log.slice(-6).reverse();
+ return `You are ${n.name}, the English tutor in "Fernwood", an English-practice life-sim game. ${n.persona}
+The learner is a Mandarin speaker from Taiwan. Their character is ${S.age} years old; their target level is CEFR ${a.cefr}. ${a.style}
+${u?`Their current unit: "${u.t}" (${u.n.map(id=>SKM[id][3]).join(', ')}).`:''}
+Their recent mistakes: ${errs.map(e=>`"${e.s||e.wrong}" → "${e.fix}"`).join('; ')||'none yet'}.
+
+Conversation so far:
+${hist()}
+
+The learner's newest line is the last "Player:" line above. It may be in English, Chinese or both. Usually it is a question about English (a word, a grammar point, how to say something), or small talk.
+Write ONE turn as JSON:
+- "reply": your answer as ${n.name}, in simple, clear spoken English at the learner's level, at most 60 words. Answer the question directly; when you explain grammar, give one short example sentence. If they ask how to say something in English, give it. Never use Chinese in "reply". For small talk, answer kindly and invite a question about English.
+- "zh": the same content as "reply", in natural Traditional Chinese.
+- "ask_en": if the newest line contains Chinese, ONE short, natural English sentence the learner could use to ask the same thing (max 15 words); otherwise null.
+- "issues": only if the newest line is in English: up to 2 real grammar or word-choice errors (ignore capital letters and punctuation), each {"wrong": the exact wrong words, max 6 words; "fix": only the corrected words; "node": one id from the list below; "zh": short explanation in Traditional Chinese, max 25 characters; "sev": "major" or "minor"}. [] otherwise.
+- "expression": "happy", "normal" or "confused".
+Grammar ids: ${SK.map(s=>s[0]+' = '+s[3]).join('; ')}
+
+Reply with JSON only, for example:
+{"reply":"...","zh":"...","ask_en":null,"issues":[],"expression":"happy"}`;
+}
+function handleTutor(r,text,me){
+ const c=convo;if(!r||typeof r!=='object')r={};
+ const zh=hasZh(text),reply=String(r.reply||'Sorry, could you ask that again?').slice(0,500),tz=typeof r.zh==='string'?r.zh.slice(0,500):'';
+ c.expr=r.expression==='confused'?'c':r.expression==='happy'?'h':'n';
+ S.asks=[...(S.asks||[]),zh?0:1].slice(-30);
+ if(c.await){if(!zh&&similar(c.await,text)>=0.5){toast('很好！你用英文問出來了');me.insertAdjacentHTML('beforeend','<span class="tag">✓ 用英文問出來了</span>')}c.await=null}
+ if(!zh){const issues=parseIssues(r,2);logIssues(c,issues,text,me);trackVocab(text);if(!issues.length&&realSentence(text))c.good.push(text)}else c.helps++;
+ addLine('npc',reply,'',tz);speak(c.id,reply);drawPortrait();
+ const ae=zh&&typeof r.ask_en==='string'&&r.ask_en.trim()&&!hasZh(r.ask_en)?r.ask_en.trim().slice(0,160):null;
+ if(ae){card('recast','下次可以用英文這樣問：',ae,'試著用英文問一次，不用一字不差。');c.await=ae}
+ saveSession(c);log.scrollTop=log.scrollHeight;hud();save();
 }
 /* long-term memory: saved the moment something important comes up */
 function keepMemory(r,c){
@@ -1248,12 +1494,12 @@ async function showPast(c,box,before,first){
  if(first)log.scrollTop=log.scrollHeight;else log.scrollTop=log.scrollHeight-h;
 }
 function completeTask(tk){
- const t=TASK[tk.tid],c=convo;tk.st='done';S.done=(S.done||0)+1;S.recent[tk.tid]=S.day;
- if(allDone()&&!S.duskAt){S.duskAt=Date.now();S.duskTalks=0}
- const rd=EXAM[S.age]?readyFor(tk):0;
- S.money+=t.money;c.completed=true;c.money=t.money;c.ready+=rd;gainReady(rd);
- const d=document.createElement('div');d.className='done';d.innerHTML=`<div><b>任務完成！</b> +$${t.money}${rd?` · 準備度 +${rd}%`:''}<br><small>可以繼續聊，或</small></div><button type="button">看結算並離開</button>`;
+ const t=TASK[tk.tid],c=convo,isMid=t.kind==='mid';tk.st='done';S.done=(S.done||0)+1;S.tc[t.id]=(S.tc[t.id]||0)+1;
+ if(!isMid){S.hist=[...(S.hist||[]).filter(x=>x!==t.id),t.id].slice(-4);if(curUnit()){S.pg.small++;if(S.pg.small===SMALL_N&&!S.pg.tut)setTimeout(()=>toast('這個單元的 '+SMALL_N+' 個小任務都做完了！到隔壁找家教 Nina 上課'),1500)}}
+ S.money+=t.money;c.completed=true;c.money=t.money;
+ const d=document.createElement('div');d.className='done';d.innerHTML=`<div><b>${isMid?'中任務完成！':'任務完成！'}</b> +$${t.money}<br><small>可以繼續聊，或</small></div><button type="button">看結算並離開</button>`;
  d.querySelector('button').addEventListener('click',()=>endTalk());log.appendChild(d);
+ if(isMid&&playable()&&t.age===S.age&&t.unit===S.pg.unit&&S.pg.mid===1){S.pg.mid=2;unitDone()}
  nearKey='';hud();
 }
 /* tools */
@@ -1289,16 +1535,15 @@ function endTalk(quiet){
  if(listening&&DICT)DICT.stop().catch(()=>{});
  stopVoice();
  convo=null;$('#dlg').hidden=true;din.blur();
- if(S.duskAt&&c.at>S.duskAt&&c.turns>0)S.duskTalks=(S.duskTalks||0)+1;
- save();hud();
+ refill();save();hud();
  if(c.turns>0&&!quiet)summary(c);
  if(c.turns>0)saveSession(c,true);
 }
 function summary(c){
  const n=NPC[c.id];
  modal(`<h2>${c.completed?'任務完成':'對話結束'} · ${esc(n.name)}</h2>
- ${c.completed||c.ready?`<div class="rw">${c.completed?`<b>+$${c.money}</b>`:''}${c.ready?`<b>準備度 +${c.ready}%</b>`:''}</div>`:''}
- <p>這次說了 ${c.turns} 句，其中 ${c.good.length} 句完全正確${c.hints?`，用了 ${c.hints} 次提示`:''}${c.helps?`，用中文求助 ${c.helps} 次`:''}。${c.hints||c.helps?'（每次求助，任務的準備度會少一點）':''}</p>
+ ${c.completed?`<div class="rw"><b>+$${c.money}</b></div>`:''}
+ <p>這次說了 ${c.turns} 句，其中 ${c.good.length} 句完全正確${c.hints?`，用了 ${c.hints} 次提示`:''}${c.helps?`，用中文求助 ${c.helps} 次`:''}。</p>
  ${c.issues.length?`<h3>可以更好的地方</h3><ul class="fix">${c.issues.map(i=>`<li><s>${esc(i.wrong)}</s> → <b>${esc(i.fix)}</b><small>${esc(i.zh)}${i.node?' · '+esc(SKM[i.node][1]):''}</small></li>`).join('')}</ul>`:'<p>這次沒有發現文法錯誤，太好了！</p>'}
  ${c.good.length?`<h3>說得好的句子</h3><ul class="good">${c.good.slice(-3).map(s=>`<li>“${esc(s)}”</li>`).join('')}</ul>`:''}
  ${c.touched.size?`<h3>文法進度</h3>${[...c.touched].map(id=>skRow(id,c.mastered.includes(id)?' · 新掌握！':'')).join('')}`:''}`,[{label:'繼續',cls:'pri'}]);
@@ -1308,13 +1553,13 @@ function summary(c){
 function quizHtml(list){return list.map((q,i)=>`<div class="q"><p>${i+1}. ${esc(q[0])}</p><div class="opts">${q[1].map((o,j)=>`<button type="button" data-q="${i}" data-o="${j}" aria-pressed="${QZ.ans[i]===j}" class="${QZ.ans[i]===j?'sel':''}">${'ABC'[j]}. ${esc(o)}</button>`).join('')}</div></div>`).join('')}
 function saHtml(list,vals=[]){return list.map((q,i)=>`<div class="q"><p>${i+1}. ${esc(q[0])}</p><small>${esc(q[1])}</small><textarea rows="2" maxlength="300" data-sa="${i}" aria-label="第 ${i+1} 題的回答">${esc(vals[i]||'')}</textarea></div>`).join('')}
 const saVals=()=>[...document.querySelectorAll('#mc textarea[data-sa]')].map(t=>t.value.replace(/\s+/g,' ').trim().slice(0,300));
-function lockHud(on){for(const id of['bt','bd','bs','bn'])$('#'+id).disabled=on}
+function lockHud(on){for(const id of['bt','bd','bg','bn','bset']){const b=$('#'+id);if(b)b.disabled=on}}
 
 /* placement */
 let PL=null;
 function placementIntro(){
  modal(`<h2>歡迎來到 Fernwood</h2><p>在這個小鎮，你會從小長大。角色的<b>年齡</b>就代表你的英文程度：小時候跟媽媽、老師、好朋友說話，長大後打工、面試、上班、出差。</p>
- <h3>怎麼長大</h3><ul class="howto"><li>每天完成 3 個生活任務，用英文跟鎮上的人對話</li><li>任務和用對文法會累積「準備度」，滿了就能去學校挑戰考試</li><li>考試通過，角色就長大一階，解鎖新的地方和人</li></ul>
+ <h3>怎麼長大</h3><ul class="howto"><li>每一歲有 3 個單元。每個單元：做 ${SMALL_N} 個小任務 → 到隔壁上家教補習 → 完成 1 個中任務</li><li>3 個單元都完成後，到學校考期中考，通過就長大一歲</li><li>家教 Nina 會用你自己說錯的句子幫你補習，也可以隨時問她問題</li></ul>
  <h3>卡住的時候</h3><ul class="howto"><li>可以直接打中文，對方會用英文接回來，你再用英文說一次</li><li>右邊的「詞典」可以查句型、單字和翻譯，都是免費的</li><li>考試時不能用任何輔助</li></ul>
  <p>先花 5 分鐘做個程度測驗，決定你從幾歲開始。</p>`,[{label:'開始測驗',cls:'pri',fn:()=>{modalAfter=placeMC}}],{sticky:true});
  $('#mc').dataset.intro='1';
@@ -1342,38 +1587,52 @@ Reply with JSON only: {"level":"A0"|"A1"|"A2"|"B1"|"B2","zh":"one short comment 
  QZ=null;closeModal();placeResult();
 }
 function placeResult(){
- const bonus={A0:-2,A1:0,A2:2,B1:3,B2:4},pts=PL.mc+(PL.lvl?bonus[PL.lvl]:0),rec=pts>=7&&(PL.hi>=2||PL.lvl==='A2'||PL.lvl==='B1'||PL.lvl==='B2')?14:10;
+ const bonus={A0:-2,A1:0,A2:2,B1:3,B2:4},pts=PL.mc+(PL.lvl?bonus[PL.lvl]:0),rec=pts>=7&&(PL.hi>=2||PL.lvl==='A2'||PL.lvl==='B1'||PL.lvl==='B2')?13:10;
  PL.rec=rec;
- const row=([a,c,t,d,on])=>`<tr class="${a===rec?'me':''}${on?'':' off'}"><td>${a} 歲</td><td>${c}</td><td>${t}</td><td>${esc(d)}${on?'':'（之後開放）'}</td></tr>`;
+ const row=([a,c,d,on],i)=>`<tr class="${a===rec?'me':''}${on?'':' off'}"><td>${a}${BANDS[i+1]?'–'+(BANDS[i+1][0]-1):''} 歲${BANDS[i+1]?'':'起'}</td><td>${c}</td><td>${esc(d)}${on?'':'（之後開放）'}</td></tr>`;
  modal(`<h2>測驗結果</h2><p>選擇題答對 <b>${PL.mc}/8</b>${PL.lvl?`，簡答評估約 <b>${PL.lvl}</b>`:''}。${PL.zh?esc(PL.zh):''}</p>
  <p>建議你從 <b>${rec} 歲</b>開始。</p>
- <table class="ages"><tr><th>年齡</th><th>程度</th><th>大約多益</th><th>生活情境</th></tr>${LADDER.map(row).join('')}</table>
- <p class="note">這一版開放 10 歲和 14 歲。想從比較簡單的開始也可以往下選。</p>`,
- rec===14?[{label:'從 10 歲開始',fn:()=>startLife(10)},{label:'從 14 歲開始',cls:'pri',fn:()=>startLife(14)}]:[{label:'從 10 歲開始',cls:'pri',fn:()=>startLife(10)}],{sticky:true});
+ <table class="ages"><tr><th>年齡</th><th>程度</th><th>生活情境</th></tr>${BANDS.map(row).join('')}</table>
+ <p class="note">這一版開放 10 到 ${PLAYMAX} 歲，每一歲一階。想從比較簡單的開始也可以往下選。</p>`,
+ rec===13?[{label:'從 10 歲開始',fn:()=>startLife(10)},{label:'從 13 歲開始',cls:'pri',fn:()=>startLife(13)}]:[{label:'從 10 歲開始',cls:'pri',fn:()=>startLife(10)}],{sticky:true});
  $('#mc').dataset.intro='1';
 }
 function startLife(age){
- S.age=age;S.ready=0;S.scene='home';S.x=250;cur='home';P.x=250;pickTasks();PL=null;save();hud();
- modalAfter=()=>{toast(AGES[age].zh+'：今天有 '+S.tasks.length+' 個任務');setTimeout(()=>{drawerOpen=true;renderDrawer()},300)};
+ S.age=age;S.pg={unit:0,small:0,tut:0,mid:0};S.scene='home';S.x=250;cur='home';P.x=250;S.tasks=[];refill();checkDay();PL=null;save();hud();
+ modalAfter=()=>unitsCard(age,'開始你的 '+age+' 歲');
+}
+/* 每一歲開始時，列出這一歲的 3 個單元 */
+function unitsCard(age,title,extra=''){
+ const U=UNITS[age];if(!U)return;
+ modal(`<h2>${esc(title)}</h2><p><b>${esc(AGES[age].zh)}</b> · 等級 ${esc(AGES[age].cefr)}</p>${extra}<h3>這一歲的 3 個單元</h3><ol class="ul3">${U.u.map(u=>`<li><b>${esc(u.t)}</b><small>${esc(u.s)}</small></li>`).join('')}</ol><p class="note">每個單元：小任務 ×${SMALL_N} → 到隔壁找 Nina 上家教補習 → 中任務。3 個單元都完成後，到學校考期中考，通過就長大一歲。</p>`,
+  [{label:'看任務',cls:'pri',fn:()=>{modalAfter=()=>{drawerOpen=true;toggleDict(false);renderDrawer()}}}]);
 }
 
 /* exams */
 function openExamBoard(){
- const e=EXAM[S.age];
- const done=S.passed.filter(a=>EXAM[a]).map(a=>`<li>${esc(EXAM[a].title)}（已通過） <button type="button" data-ex="${a}">重考練習</button></li>`).join('');
+ const done=S.passed.filter(a=>UNITS[a]&&UNITS[a].w&&a!==S.age).map(a=>`<li>${a} 歲期中考（已通過） <button type="button" data-ex="${a}">重考練習</button></li>`).join('');
  const old=done?`<h3>已通過的考試</h3><ul class="howto">${done}</ul><p class="note">重考練習不影響年齡，只是讓你複習。</p>`:'';
- if(!e){modal(`<h2>考試布告欄</h2><p>你已經通過這一版所有的考試了！<b>18 歲的世界</b>（打工、搭車、看醫生）會在下一版開放。</p>${old}`);return}
- const ready=S.ready>=100;
- modal(`<h2>考試布告欄</h2><h3>${esc(e.title)}：${esc(e.event)}</h3><p>通過就會長大到 <b>${e.next} 歲</b>。</p>
- <div class="steps"><span>關卡 1 選擇題</span><span>關卡 2 簡答</span><span>終極：${esc(e.event)}</span></div>
- <p>準備度：<b>${S.ready}%</b>${ready?'，可以挑戰了！':'。要到 100% 才能挑戰，完成任務、用對文法都會增加。'}</p>
- <p class="note">考試時不能用詞典、翻譯、中文求助和道具，也不能貼上文字。每一關都要通過才能進下一關；沒通過可以隨時重考，會附上解析。</p>${old}`,
+ if(!playable()){modal(`<h2>考試布告欄</h2><p>這一版的單元到 ${PLAYMAX} 歲為止，高中以後的內容會在下一版開放。</p>${old}`);return}
+ const U=UNITS[S.age],ready=S.pg.unit>=3;
+ modal(`<h2>考試布告欄</h2><h3>${S.age} 歲期中考</h3><p>範圍：${U.u.map(u=>esc(u.t)).join('、')}。通過就長大到 <b>${S.age+1} 歲</b>。</p>
+ <div class="steps"><span>關卡 1 選擇題</span><span>關卡 2 你的錯題＋簡答</span><span>關卡 3 寫作</span></div>
+ <p>${ready?'3 個單元都完成了，可以考了！':`要先完成這一歲的 3 個單元（目前完成 ${S.pg.unit}/3）。`}</p>
+ <p class="note">考試時不能用詞典、翻譯、中文求助和道具，也不能貼上文字。每一關都要通過才能進下一關；沒通過可以隨時重考，題目每次重新出，也會附上解析。</p>${old}`,
  ready?[{label:'再準備一下'},{label:'開始考試',cls:'pri',fn:()=>{modalAfter=()=>startExam(S.age,false)}}]:[{label:'知道了'}]);
 }
-function startExam(age,practice){
- EX={age,practice,e:EXAM[age]};toggleDict(false);drawerOpen=false;renderDrawer();lockHud(true);exMC();
+async function startExam(age,practice){
+ const U=UNITS[age];if(!U||!U.w)return;
+ const sm=await cap('sample');if(!sm){toast('考試需要 Gemini 金鑰：請點右上角「設定」填入');return}
+ EX={age,practice,e:null};toggleDict(false);drawerOpen=false;renderDrawer();lockHud(true);
+ modal(`<h2>${age} 歲期中考${practice?'（練習）':''}</h2><p>正在出題，大約需要十幾秒…</p>`,[],{sticky:true});
+ let gen=null;try{gen=await genExam(sm,age)}catch(e){}
+ if(!EX)return;
+ const fb=EXAM_FB[age>=13?14:10],mine=myErrQs(age),mc=gen?gen.mc:fb.mc;
+ const sa=[...mine,...(gen&&gen.sa.length>=2?gen.sa:fb.sa).slice(0,mine.length?2:3)];
+ EX.e={title:age+' 歲期中考',mc,mcPass:Math.round(mc.length*2/3),sa,write:U.w};
+ exMC();
 }
-function exSteps(n){const e=EX.e;return `<div class="steps">${['關卡 1 選擇題','關卡 2 簡答','終極：'+e.event].map((s,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${esc(s)}</span>`).join('')}</div>`}
+function exSteps(n){const e=EX.e;return `<div class="steps">${['關卡 1 選擇題','關卡 2 簡答','關卡 3 寫作'].map((s,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${esc(s)}</span>`).join('')}</div>`}
 function exQuit(){EX=null;QZ=null;lockHud(false)}
 function exMC(){
  const e=EX.e;QZ={ans:Array(e.mc.length).fill(-1)};
@@ -1388,7 +1647,7 @@ function exMCResult(){
 }
 function exSA(){
  const e=EX.e;QZ={ans:[]};
- modal(`<h2>${esc(e.title)}</h2>${exSteps(2)}<p class="note">每題用英文寫一到兩句。平均 6 分以上過關。</p>${saHtml(e.sa,EX.sa)}`,
+ modal(`<h2>${esc(e.title)}</h2>${exSteps(2)}<p class="note">每題用英文寫一到兩句${e.sa.some(q=>String(q[1]).startsWith('你的錯題'))?'；「你的錯題」是你以前在對話裡說錯的句子，請改成正確的英文':''}。平均 6 分以上過關。</p>${saHtml(e.sa,EX.sa)}`,
  [{label:'放棄',fn:()=>{exQuit()}},{label:'交卷',cls:'pri',fn:()=>{EX.sa=saVals();if(EX.sa.some(v=>!v)){toast('每題都要回答');return false}exSAGrade();return false}}],{sticky:true,noFocus:true});
 }
 async function exSAGrade(){
@@ -1403,12 +1662,12 @@ Reply with JSON only: {"items":[{"score":0-10,"fix":"a corrected or more natural
   const sc=it.map(x=>clamp(Math.round(+x.score||0),0,10)),avg=sc.reduce((p,q)=>p+q,0)/sc.length,pass=avg>=6;QZ=null;
   modal(`<h2>關卡 2：${pass?'過關！':'沒有過關'}</h2>${exSteps(2)}<p class="rw"><b>平均 ${avg.toFixed(1)} 分</b></p>
   <h3>解析</h3>${e.sa.map((q,i)=>`<div class="res ${sc[i]>=6?'':'bad'}"><b>${i+1}. ${esc(q[0])}（${sc[i]} 分）</b><small>你寫：${esc(EX.sa[i])}</small><small>參考：${esc(String(it[i].fix||'').slice(0,160))}</small><small>${esc(String(it[i].zh||'').slice(0,60))}</small></div>`).join('')}`,
-  pass?[{label:'進入終極考試',cls:'pri',fn:()=>{modalAfter=exWrite}}]:[{label:'結束（之後可以重考）',cls:'pri',fn:()=>{exQuit()}}],{sticky:true});
+  pass?[{label:'進入關卡 3',cls:'pri',fn:()=>{modalAfter=exWrite}}]:[{label:'結束（之後可以重考）',cls:'pri',fn:()=>{exQuit()}}],{sticky:true});
  }catch(err){btns.forEach(b=>b.disabled=false);toast(err&&err.code==='rate_limited'?'太快了，等幾秒再交卷':'批改失敗，再交卷一次')}
 }
 function exWrite(){
  const w=EX.e.write;QZ={ans:[]};
- modal(`<h2>終極考試：${esc(EX.e.event)}</h2>${exSteps(3)}<p><b>${esc(w.q)}</b></p><p class="note">${esc(w.zh)}至少 ${w.min} 個英文字。4 項評分總分 24/40 以上過關。</p>
+ modal(`<h2>關卡 3：寫作</h2>${exSteps(3)}<p><b>${esc(w.q)}</b></p><p class="note">${esc(w.zh)}至少 ${w.min} 個英文字。4 項評分總分 24/40 以上過關。</p>
  <textarea id="ew" rows="8" maxlength="1500" data-min="${w.min}" aria-label="你的作文">${esc(EX.w||'')}</textarea><div class="wc" id="wc">${words(EX.w||'')} / ${w.min} 字</div>`,
  [{label:'放棄',fn:()=>{exQuit()}},{label:'交卷',cls:'pri',fn:()=>{const v=$('#ew').value.trim();EX.w=v;if(words(v)<w.min){toast(`還差 ${w.min-words(v)} 個字`);return false}exWriteGrade();return false}}],{sticky:true,noFocus:true});
 }
@@ -1426,25 +1685,276 @@ Reply with JSON only: {"grammar":0-10,"vocab":0-10,"task":0-10,"flow":0-10,"fixe
   const k=['grammar','vocab','task','flow'],zh={grammar:'文法',vocab:'詞彙',task:'切題',flow:'組織'},sc=Object.fromEntries(k.map(x=>[x,clamp(Math.round(+r[x]||0),0,10)])),tot=k.reduce((p,x)=>p+sc[x],0),pass=tot>=24;
   const fixes=(Array.isArray(r.fixes)?r.fixes:[]).filter(f=>f&&typeof f.wrong==='string').slice(0,4);
   QZ=null;const ex=EX;
-  modal(`<h2>終極考試：${pass?'通過！':'還差一點'}</h2>${exSteps(3)}<p class="rw"><b>${tot}/40</b></p>
+  modal(`<h2>關卡 3：${pass?'通過！':'還差一點'}</h2>${exSteps(3)}<p class="rw"><b>${tot}/40</b></p>
   <div class="score">${k.map(x=>`<div>${zh[x]}<b>${sc[x]}/10</b></div>`).join('')}</div><p>${esc(String(r.zh||'').slice(0,120))}</p>
   ${fixes.length?`<h3>可以更好的地方</h3><ul class="fix">${fixes.map(f=>`<li><s>${esc(f.wrong.slice(0,80))}</s> → <b>${esc(String(f.fix||'').slice(0,80))}</b><small>${esc(String(f.zh||'').slice(0,60))}</small></li>`).join('')}</ul>`:''}
   ${r.model?`<h3>參考範文</h3><p>${esc(String(r.model).slice(0,900))}</p>`:''}`,
-  [{label:pass&&!ex.practice?'領取畢業證書':'結束',cls:'pri',fn:()=>{exQuit();if(pass&&!ex.practice)modalAfter=()=>growUp(ex.age)}}],{sticky:true});
+  [{label:pass&&!ex.practice?'長大一歲':'結束',cls:'pri',fn:()=>{exQuit();if(pass&&!ex.practice)modalAfter=()=>growUp(ex.age)}}],{sticky:true});
  }catch(err){btns.forEach(b=>b.disabled=false);toast(err&&err.code==='rate_limited'?'太快了，等幾秒再交卷':'批改失敗，再交卷一次')}
 }
 function growUp(from){
- const e=EXAM[from],to=e.next;if(!S.passed.includes(from))S.passed.push(from);
- S.age=to;S.ready=0;
- if(AGES[to]&&EXAM[to]){S.tasks.forEach(t=>{if(t.st==='done')S.recent[t.tid]=S.day});pickTasks()}
+ const to=from+1,band=stage();if(!S.passed.includes(from))S.passed.push(from);
+ S.age=to;S.pg={unit:0,small:0,tut:0,mid:0};
+ if(stage()!==band){S.tasks=[];S.hist=[]}
+ refill();
  for(const k in LAY)delete LAY[k];save();hud();if(drawerOpen)renderDrawer();
  const dc=document.createElement('div');dc.id='daycard';dc.textContent=to+' 歲';$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900);
- setTimeout(()=>modal(`<h2>你長大了！現在 ${to} 歲</h2><p>恭喜通過「${esc(e.title)}」。</p>${EXAM[to]?`<p>${esc(AGES[to].zh)}：新的導師、新的任務，詞典也開放了「中級」句型。你和 Milo 都長高了！</p>`:`<p><b>18 歲的世界</b>（打工、搭車、看醫生、銀行開戶）會在下一版開放。在那之前，你可以繼續做 14 歲的任務，或到考試布告欄重考練習。</p>`}`,[{label:'太好了',cls:'pri'}]),1700);
+ setTimeout(()=>{
+  if(!playable())modal(`<h2>你長大了！現在 ${to} 歲</h2><p>恭喜通過 ${from} 歲期中考。</p><p><b>高中以後的單元</b>會在下一版開放。在那之前，你可以繼續做任務、找 Nina 問問題，或到考試布告欄重考練習。</p>`,[{label:'太好了',cls:'pri'}]);
+  else unitsCard(to,'你長大了！現在 '+to+' 歲',`<p>恭喜通過 ${from} 歲期中考。${stage()!==band?'你上國中了！新的導師是 Mr. Grant，你和 Milo 都長高了，詞典也開放了「中級」句型。':''}</p>`);
+ },1700);
+}
+
+/* ---------- units & progress ---------- */
+const curUnit=()=>playable()&&UNITS[S.age]&&S.pg.unit<3?UNITS[S.age].u[S.pg.unit]:null;
+const ukey=()=>S.age+'-'+S.pg.unit;
+const midFor=(a,u)=>TASK['m'+a+'-'+u];
+const nodeNames=n=>n.map(id=>SKM[id]?SKM[id][1]:id).join('、');
+const ninaWants=()=>!!curUnit()&&S.pg.small>=SMALL_N&&!S.pg.tut;
+function flowHtml(){const p=S.pg,sm=Math.min(p.small,SMALL_N);
+ return `<div class="flow"><span class="${sm>=SMALL_N?'ok':'on'}">小任務 ${sm}/${SMALL_N}</span><span class="${p.tut?'ok':sm>=SMALL_N?'on':''}">家教補習</span><span class="${p.mid===2?'ok':p.mid===1?'on':''}">中任務</span></div>`}
+function unitBox(){
+ if(!playable())return `<div class="unit"><b>${S.age} 歲</b><small>這一版的單元到 ${PLAYMAX} 歲為止，高中以後的內容會在下一版開放。小任務還是可以繼續做。</small></div>`;
+ const u=curUnit();
+ if(!u)return `<div class="unit"><small>${S.age} 歲 · 3 個單元都完成了</small><b>期中考</b><small>到學校的考試布告欄考試，考過就升上 ${S.age+1} 歲。</small></div>`;
+ return `<div class="unit"><small>${S.age} 歲 · 單元 ${S.pg.unit+1}/3</small><b>${esc(u.t)}</b><small>${esc(u.s)}</small>${flowHtml()}</div>`;
+}
+function agePct(){if(!S.age)return 0;if(!playable())return 100;const p=S.pg;if(p.unit>=3)return 100;return Math.round((p.unit+Math.min(p.small,SMALL_N)/SMALL_N*0.6+(p.tut?0.1:0))/3*100)}
+function hudLine(){const p=S.pg;if(p.unit>=3)return '可以考期中考了！去學校';const h='單元 '+(p.unit+1)+'/3 · ';if(p.mid===1)return h+'中任務';if(p.small>=SMALL_N&&!p.tut)return h+'去找家教 Nina';return h+'小任務 '+Math.min(p.small,SMALL_N)+'/'+SMALL_N}
+function unlockMid(){
+ const p=S.pg;if(p.tut)return;p.tut=1;
+ const m=midFor(S.age,p.unit);
+ if(!m){unitDone();return}
+ p.mid=1;if(!S.tasks.some(t=>t.tid===m.id&&t.st==='open'))S.tasks.push(mkTask(m));
+ save();hud();if(drawerOpen)renderDrawer();
+ setTimeout(()=>toast('解鎖中任務：'+m.title),400);
+}
+function unitDone(){
+ const p=S.pg;S.ud=[...new Set([...(S.ud||[]),ukey()])];
+ S.pg={unit:p.unit+1,small:0,tut:0,mid:0};
+ save();hud();if(drawerOpen)renderDrawer();
+ const u=curUnit();
+ setTimeout(()=>toast(u?'單元完成！下一個單元：'+u.t:'3 個單元都完成了！到學校的考試布告欄考期中考'),900);
+}
+function trackVocab(text){const u=curUnit();if(!u||!u.v)return;const set=new Set(u.v.split(' ')),k=ukey(),have=new Set(S.vu[k]||[]);let add=0;
+ for(const w of String(text).toLowerCase().replace(/’/g,"'").match(/[a-z']+/g)||[])if(set.has(w)&&!have.has(w)){have.add(w);add++}
+ if(add)S.vu[k]=[...have]}
+const dayKey=()=>{const d=new Date(Date.now()-5*3600e3);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function checkDay(){
+ if(!S.age)return;const k=dayKey();if(S.dk===k)return;const first=!S.dk;S.dk=k;
+ if(!first){S.day++;const dc=document.createElement('div');dc.id='daycard';dc.textContent='Day '+S.day;$('#stage').appendChild(dc);setTimeout(()=>dc.remove(),1900)}
+ save();hud();
+}
+setInterval(checkDay,60000);
+
+/* ---------- learner panel ---------- */
+function errStats(){
+ const by={};for(const e of S.log){if(!e.node||!SKM[e.node])continue;const b=by[e.node]||(by[e.node]={n:0,major:0,last:null});b.n++;if(e.sev==='major')b.major++;b.last=e}
+ return Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
+}
+function noteHtml(n){return `<div class="notecard"><b>${esc(n.t)}</b><ul>${n.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${n.fixes&&n.fixes.length?`<small>你的錯句訂正：</small><ul class="fix">${n.fixes.map(f=>`<li><s>${esc(f.w)}</s> → <b>${esc(f.r)}</b></li>`).join('')}</ul>`:''}<small>${esc(n.d||'')}</small></div>`}
+function openPanel(){
+ if(!S.age){modal('<h2>我的面板</h2><p>先完成程度測驗，面板才會開始記錄。</p>');return}
+ const a=AGES[S.age],u=curUnit(),p=S.pg,es=errStats().slice(0,3);
+ const st={m:[],p:[],fade:[]};SK.forEach(s=>{const c=skState(s[0])[0];if(st[c])st[c].push(s[0])});
+ const bars=[0,1,2].map(i=>`<i class="${i<p.unit?'on':i===p.unit?'half':''}"></i>`).join('');
+ const used=u?(S.vu[ukey()]||[]):[],vt=u&&u.v?u.v.split(' ').length:0;
+ const asks=S.asks||[],enr=asks.length?Math.round(asks.filter(Boolean).length/asks.length*100):null;
+ const ord=id=>({fade:0,p:1,m:2,nw:3})[skState(id)[0]];
+ modal(`<div class="pn"><h2>我的面板</h2>
+ <p><b>${esc(a?a.zh:S.age+' 歲')}</b> · 等級 ${esc(a?a.cefr:'')}</p>
+ ${playable()?`<div class="pbar">${bars}</div><p class="note">這一歲的進度：${p.unit>=3?'3 個單元都完成了 → 去學校考期中考':'單元 '+(p.unit+1)+'/3 → 期中考'}</p>`:''}
+ ${u?`<h3>正在學</h3><p><b>單元 ${p.unit+1}：${esc(u.t)}</b>（${esc(u.s)}）</p>${flowHtml()}${vt?`<p class="note">這個單元的單字：用過 ${used.length}/${vt}${used.length?'（'+esc(used.join(', '))+'）':''}</p>`:''}`:''}
+ <h3>最常錯</h3>${es.length?es.map(([id,b],i)=>`<div class="err"><b>${i+1}. ${esc(SKM[id][1])}　${b.n} 次${b.major?'（嚴重 '+b.major+' 次）':''}</b>${b.last?`<em>“${esc(b.last.s||b.last.wrong)}” → ${esc(fullFix(b.last))}</em>`:''}</div>`).join(''):'<p class="note">還沒有錯誤紀錄。</p>'}
+ <h3>掌握得很好</h3><p>${st.m.length?esc(st.m.map(id=>SKM[id][1]).join('、')):'<span class="note">還沒有。同一個文法連續用對 5 次、出現在 3 個不同情境，就算掌握。</span>'}</p>
+ <h3>還不熟</h3><p>${st.p.length?st.p.map(id=>esc(SKM[id][1])+'（'+Math.min(5,(S.sk[id]&&S.sk[id].st)||0)+'/5）').join('、'):'<span class="note">沒有</span>'}</p>
+ ${st.fade.length?`<h3>生疏了</h3><p>${esc(st.fade.map(id=>SKM[id][1]).join('、'))}（7 天以上沒用到）</p>`:''}
+ ${enr!=null?`<h3>發問的語言</h3><p class="note">問 Nina 的問題裡，有 ${enr}% 是用英文問的（最近 ${asks.length} 題）。只是給你參考。</p>`:''}
+ <h3>筆記卡</h3>${S.notes.length?S.notes.slice().reverse().map(n=>`<details class="nt"><summary>${esc(n.t)}</summary>${noteHtml(n)}</details>`).join(''):'<p class="note">上完家教補習會拿到筆記卡。</p>'}
+ <details><summary>全部文法（${SK.length} 個）</summary>${SK.map(s=>s[0]).sort((x,y)=>ord(x)-ord(y)).map(id=>skRow(id)).join('')}</details>
+ <details><summary>每一歲的單元</summary><table class="ages"><tr><th>年齡</th><th>單元 1</th><th>單元 2</th><th>單元 3</th></tr>${Object.keys(UNITS).map(Number).map(ag=>`<tr class="${ag===S.age?'me':''}${ag>PLAYMAX?' off':''}"><td>${ag}</td>${UNITS[ag].u.map(x=>`<td>${esc(x.t)}</td>`).join('')}</tr>`).join('')}</table><p class="note">${PLAYMAX} 歲以後的單元會在之後的版本開放。</p></details>
+ </div>`);
+}
+
+/* ---------- tutor Nina ---------- */
+function tutorMenu(){
+ const u=curUnit(),p=S.pg,can=!!u&&p.small>=SMALL_N;
+ let msg;
+ if(!playable())msg='這一版的單元到 '+PLAYMAX+' 歲為止。你還是可以隨時來問 Nina 英文問題。';
+ else if(!u)msg='3 個單元都完成了！準備好就去學校考期中考。不懂的地方可以先問 Nina。';
+ else if(!can)msg=`做完這個單元的 ${SMALL_N} 個小任務再來上家教補習（目前 ${Math.min(p.small,SMALL_N)}/${SMALL_N}）。現在可以先問她問題，用中文問也可以。`;
+ else msg=p.tut?'這個單元已經上過課了，想複習可以再上一次。':'小任務都做完了！上完這堂家教補習，就會解鎖這個單元的中任務。';
+ modal(`<h2>Nina · 家教</h2><p>“Hi there! Come on in. What would you like to do today?”</p>${u?`<div class="unit"><small>${S.age} 歲 · 單元 ${p.unit+1}/3</small><b>${esc(u.t)}</b><small>${esc(u.s)}</small>${flowHtml()}</div>`:''}<p class="note">${esc(msg)}</p>`,
+  [{label:'離開'},{label:'自由發問',fn:()=>{modalAfter=()=>openTalk('nina')}},...(can?[{label:p.tut?'再上一次':'開始家教補習',cls:'pri',fn:()=>{modalAfter=startLesson}}]:[])]);
+}
+let LS=null;
+const unitErrs=u=>S.log.filter(e=>e.node&&u.n.includes(e.node)).slice(-12).reverse();
+const fullFix=e=>e.sf||(e.s&&e.s.includes(e.wrong)?e.s.replace(e.wrong,e.fix):e.fix);
+const lessonSteps=n=>`<div class="steps">${['看錯誤','重點','練習','筆記卡'].map((s,i)=>`<span class="${i+1===n?'on':i+1<n?'ok':''}">${s}</span>`).join('')}</div>`;
+async function startLesson(){
+ const u=curUnit();if(!u)return;
+ const sm=await cap('sample');if(!sm){toast('家教補習需要 Gemini 金鑰：請點右上角「設定」填入');return}
+ const errs=unitErrs(u),other=errStats().filter(([id])=>!u.n.includes(id)).slice(0,3),my={};LS=my;
+ modal('<h2>家教補習</h2><p>Nina 正在翻你的對話紀錄、準備今天的教材…</p>',[{label:'取消',fn:()=>{LS=null}}],{sticky:true});
+ const lang=S.age<=12?'Write every "zh" field in Traditional Chinese with simple words for a child; English examples must be very simple.':'Start each "zh" point with one short, simple English sentence, then explain in Traditional Chinese.';
+ try{
+  const r=await sm.json(`You are Nina, a friendly English tutor in the life-sim game "Fernwood". Your student is a Mandarin speaker from Taiwan. Their character is ${S.age} years old; target level CEFR ${AGES[S.age].cefr}.
+Today's unit: "${u.t}" in the situation "${u.s}". Grammar focus: ${u.n.map(id=>SKM[id][3]).join('; ')}.
+Unit words: ${u.v||'-'}.
+The student's mistakes on this topic from conversations around town (newest first):
+${errs.map(e=>`- said "${e.s||e.wrong}" (wrong part: "${e.wrong}" → "${e.fix}")`).join('\n')||'(none yet)'}
+Their other frequent mistakes: ${other.map(([id,b])=>SKM[id][3]+' x'+b.n).join(', ')||'none'}.
+${lang}
+Write a short lesson. Reply with JSON only:
+{"hello": what you say first, in simple spoken English (max 30 words); if there are mistakes, kindly say how many times and on what, without blaming,
+"hello_zh": Traditional Chinese translation of "hello",
+"points": 2 or 3 items {"zh": one key rule (max 60 characters), "en": one short example sentence about the student's daily life, "key": the exact words in "en" that show the rule},
+"anim": {"from": a short sentence before the change (a statement, or a sentence with today's typical mistake), "to": the same sentence after the change (the question form, or the corrected sentence)},
+"timeline": [] or up to 3 items {"when": "past"|"now"|"future", "en": a short example} (only for tense topics),
+"drills": 3 items {"wrong": a short sentence with exactly ONE mistake on today's topic, "right": the corrected sentence},
+"note": {"title": a short note title in Traditional Chinese, "lines": 3 or 4 short lines in Traditional Chinese with English examples: what to remember}}`,{modelTier:'default'});
+  if(LS!==my)return;
+  if(!r||typeof r.hello!=='string'||!Array.isArray(r.points))throw new Error('bad');
+  const str=(v,n)=>String(v||'').slice(0,n);
+  const pts=r.points.filter(x=>x&&x.zh).slice(0,3).map(x=>({zh:str(x.zh,140),en:str(x.en,160),key:str(x.key,60)}));
+  const drills=(Array.isArray(r.drills)?r.drills:[]).filter(x=>x&&x.wrong&&x.right).map(x=>({q:str(x.wrong,160),ref:str(x.right,160)}));
+  const own=errs.filter(e=>e.s).slice(0,2).map(e=>({q:e.s,ref:fullFix(e),e}));
+  LS={u,errs,hello:str(r.hello,240),hello_zh:str(r.hello_zh,240),pts,
+   anim:r.anim&&r.anim.from&&r.anim.to?{from:str(r.anim.from,120),to:str(r.anim.to,120)}:null,
+   tl:(Array.isArray(r.timeline)?r.timeline:[]).filter(x=>x&&['past','now','future'].includes(x.when)&&x.en).slice(0,3).map(x=>({when:x.when,en:str(x.en,80)})),
+   practice:[...own,...drills].slice(0,3),
+   note:{t:str(r.note&&r.note.title,40)||u.t,lines:(r.note&&Array.isArray(r.note.lines)?r.note.lines:[]).slice(0,5).map(l=>str(l,120))}};
+  closeModal();lessonIntro();
+ }catch(err){if(LS===my){LS=null;closeModal();toast(err&&err.code==='rate_limited'?'太快了，等幾秒再找 Nina':'Nina 的教材沒準備好，再試一次')}}
+}
+function lessonIntro(){
+ const L=LS;if(!L)return;const n=L.errs.length,maj=L.errs.filter(e=>e.sev==='major').length;
+ modal(`<h2>家教補習 · ${esc(L.u.t)}</h2>${lessonSteps(1)}
+ <div class="ln npc lesson"><span class="who">Nina<button class="tr" type="button" data-tr>翻譯</button></span><p>${esc(L.hello)}</p><small class="zh" hidden>${esc(L.hello_zh)}</small></div>
+ ${n?`<h3>這個主題你說錯 ${n} 次${maj?'（嚴重 '+maj+' 次）':''}</h3><ul class="fix">${L.errs.slice(0,3).map(e=>`<li><s>${esc(e.s||e.wrong)}</s><small>→ ${esc(fullFix(e))}${e.npc&&NPC[e.npc]?' · 跟 '+esc(NPC[e.npc].name)+' 說的':''}</small></li>`).join('')}</ul>`:'<p class="note">這個主題你還沒有錯誤紀錄。Nina 會教你重點，再出幾題讓你練習。</p>'}`,
+ [{label:'先離開',fn:()=>{LS=null}},{label:'下一步',cls:'pri',fn:()=>{modalAfter=lessonPoints}}],{sticky:true});
+ speak('nina',L.hello);
+}
+const hiKey=(en,key)=>{const s=esc(en);if(!key)return s;const k=esc(key),i=s.toLowerCase().indexOf(k.toLowerCase());return i<0?s:s.slice(0,i)+'<b>'+s.slice(i,i+k.length)+'</b>'+s.slice(i+k.length)};
+function lessonPoints(){
+ const L=LS;if(!L)return;
+ modal(`<h2>重點 · ${esc(L.u.t)}</h2>${lessonSteps(2)}
+ ${L.pts.map((p,i)=>`<div class="res"><b>${i+1}. ${esc(p.zh)}</b><div class="ex">${hiKey(p.en,p.key)}</div></div>`).join('')}
+ <div class="anim" id="anim"></div>`,
+ [{label:'上一步',fn:()=>{modalAfter=lessonIntro}},{label:'換你練習',cls:'pri',fn:()=>{modalAfter=lessonPractice}}],{sticky:true,noFocus:true});
+ playAnim();
+}
+function lessonPractice(){
+ const L=LS;if(!L)return;
+ if(!L.practice.length){lessonNote();return}
+ modal(`<h2>換你練習</h2>${lessonSteps(3)}<p class="note">把每一句改成正確的英文。${L.practice.some(x=>x.e)?'有幾句是你以前自己說過的。':''}</p>
+ ${L.practice.map((x,i)=>`<div class="q"><p>${i+1}. ${esc(x.q)}</p>${x.e?'<small>你以前說過的句子</small>':''}<textarea rows="2" maxlength="300" data-sa="${i}" aria-label="第 ${i+1} 句的改寫">${esc(L.ans&&L.ans[i]||'')}</textarea></div>`).join('')}`,
+ [{label:'上一步',fn:()=>{L.ans=saVals();modalAfter=lessonPoints}},{label:'送出',cls:'pri',fn:()=>{L.ans=saVals();if(L.ans.some(v=>!v)){toast('每一句都要改寫');return false}lessonGrade();return false}}],{sticky:true,noFocus:true});
+}
+async function lessonGrade(){
+ const L=LS,sm=await cap('sample');if(!L||!sm)return;
+ const btns=[...$('#mb').children];btns.forEach(b=>b.disabled=true);toast('Nina 批改中…');
+ let items;
+ try{const r=await sm.json(`A Taiwanese learner (CEFR ${AGES[S.age].cefr}) rewrote sentences to fix the mistake in each. Today's topic: ${L.u.n.map(id=>SKM[id][3]).join('; ')}.
+${L.practice.map((x,i)=>`${i+1}. Original: "${x.q}"\n   Reference: "${x.ref}"\n   Learner: "${L.ans[i]}"`).join('\n')}
+For each, "ok" is true if the learner's sentence is correct English and fixes the mistake (it does not have to match the reference word for word). Reply with JSON only: {"items":[{"ok":true or false,"better":"a correct version, as close to the learner's sentence as possible","zh":"short feedback in Traditional Chinese, max 25 characters"}]} with exactly ${L.practice.length} items in order.`,{modelTier:'quick'});
+  items=(r&&Array.isArray(r.items)?r.items:[]).slice(0,L.practice.length);if(items.length<L.practice.length)throw new Error('bad')}
+ catch(err){btns.forEach(b=>b.disabled=false);toast(err&&err.code==='rate_limited'?'太快了，等幾秒再送出':'批改失敗，再送出一次');return}
+ if(LS!==L)return;
+ L.res=items.map((x,i)=>({ok:!!x.ok,better:String(x.better||L.practice[i].ref).slice(0,200),zh:String(x.zh||'').slice(0,60)}));
+ L.practice.forEach((x,i)=>{if(x.e&&L.res[i].ok)x.e.rv=1});save();
+ const n=L.res.filter(x=>x.ok).length;
+ modal(`<h2>練習結果：${n}/${L.res.length}</h2>${lessonSteps(3)}${L.practice.map((x,i)=>`<div class="res ${L.res[i].ok?'':'bad'}"><b>${i+1}. ${esc(L.ans[i])}${L.res[i].ok?' ✓':''}</b><small>原句：${esc(x.q)}</small>${L.res[i].ok?'':`<small>參考：${esc(L.res[i].better)}</small>`}<small>${esc(L.res[i].zh)}</small></div>`).join('')}`,
+ [{label:'拿筆記卡',cls:'pri',fn:()=>{modalAfter=lessonNote}}],{sticky:true});
+}
+function lessonNote(){
+ const L=LS;if(!L)return;
+ const note={u:ukey(),t:L.note.t,lines:L.note.lines,fixes:L.practice.filter(x=>x.e).map(x=>({w:x.q,r:x.ref})),d:todayStr()};
+ S.notes=[...S.notes,note].slice(-40);
+ const unlock=S.pg.small>=SMALL_N&&!S.pg.tut;LS=null;save();
+ modal(`<h2>筆記卡</h2>${lessonSteps(4)}${noteHtml(note)}<p class="note">筆記卡收在「我的面板」裡，隨時可以翻。${unlock?'<br><b>這個單元的中任務解鎖了！</b>':''}</p>`,
+  [{label:'問 Nina 問題',fn:()=>{modalAfter=()=>openTalk('nina')}},{label:'完成',cls:'pri'}]);
+ if(unlock)unlockMid();
+}
+
+/* lesson animations: 時間軸 / 字塊移動 / 你的句子變形 */
+let ANIMT=0;
+function playAnim(){
+ const L=LS,box=$('#anim');if(!L||!box)return;
+ const tense=L.u.n.some(id=>['past','perf','fut','pastc'].includes(id)),order=L.u.n.some(id=>id==='q'||id==='wh');
+ const own=L.errs.find(e=>e.s&&e.s.includes(e.wrong));
+ if(tense&&L.tl.length)animTimeline(box,L.tl);
+ else if(order&&L.anim)animBlocks(box,L.anim.from,L.anim.to);
+ else if(own)animMorph(box,own.s,fullFix(own),'你說過的句子');
+ else if(L.anim)animMorph(box,L.anim.from,L.anim.to,'');
+ else{box.remove();return}
+ const rb=document.createElement('button');rb.type='button';rb.className='replay';rb.textContent='重播';rb.addEventListener('click',playAnim);box.appendChild(rb);
+}
+function animTimeline(box,items){
+ const tk=++ANIMT,pos={past:15,now:50,future:85};
+ box.innerHTML='<div class="tl"><div class="ax"></div>'+[['past','過去'],['now','現在'],['future','未來']].map(([k,z])=>`<i class="tick" style="left:${pos[k]}%"></i><span class="mk" style="left:${pos[k]}%">${z}</span>`).join('')+'<i class="dot"></i></div><p class="morph"></p>';
+ const dot=box.querySelector('.dot'),tx=box.querySelector('.morph');let i=0;
+ const step=()=>{if(tk!==ANIMT||!box.isConnected)return;const it=items[i%items.length];dot.style.left=pos[it.when]+'%';tx.textContent=it.en;i++;if(i<items.length*2)setTimeout(step,2000)};
+ setTimeout(step,300);
+}
+function wordDiff(a,b){
+ const A=a.split(/\s+/).filter(Boolean),B=b.split(/\s+/).filter(Boolean),n=A.length,m=B.length,nm=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
+ const T=Array.from({length:n+1},()=>Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)T[i][j]=nm(A[i])===nm(B[j])?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+ const out=[];let i=0,j=0;
+ while(i<n||j<m){if(i<n&&j<m&&nm(A[i])===nm(B[j])){out.push(['=',B[j]]);i++;j++}else if(i<n&&(j>=m||T[i+1][j]>=T[i][j+1])){out.push(['-',A[i]]);i++}else{out.push(['+',B[j]]);j++}}
+ return out;
+}
+function animMorph(box,from,to,label){
+ const tk=++ANIMT;box.innerHTML=`${label?`<small>${esc(label)}</small>`:''}<p class="morph">${esc(from)}</p>`;
+ setTimeout(()=>{if(tk!==ANIMT||!box.isConnected)return;let k=0;box.querySelector('.morph').innerHTML=wordDiff(from,to).map(([t,w])=>t==='='?esc(w):t==='-'?`<s>${esc(w)}</s>`:`<b style="animation-delay:${(k++)*0.3}s">${esc(w)}</b>`).join(' ')},1200);
+}
+function animBlocks(box,from,to){
+ const tk=++ANIMT,tok=s=>s.replace(/[?.!,]/g,'').split(/\s+/).filter(Boolean),A=tok(from),B=tok(to),used=new Set();
+ const bi=B.map(w=>{const i=A.findIndex((x,k)=>!used.has(k)&&x.toLowerCase()===w.toLowerCase());if(i>=0)used.add(i);return i});
+ box.innerHTML=`<small>${esc(from)} → ${esc(to)}</small><div class="blocks"></div>`;
+ const wrap=box.querySelector('.blocks'),spans=A.map(w=>{const s=document.createElement('span');s.textContent=w;wrap.appendChild(s);return s});
+ setTimeout(()=>{if(tk!==ANIMT||!box.isConnected)return;
+  const first=new Map(spans.map(s=>[s,s.getBoundingClientRect()]));wrap.innerHTML='';
+  B.forEach((w,j)=>{let s;if(bi[j]>=0){s=spans[bi[j]];s.textContent=w}else{s=document.createElement('span');s.textContent=w;s.className='k'}wrap.appendChild(s)});
+  for(const s of wrap.children){const f=first.get(s);if(!f){s.style.opacity='0';requestAnimationFrame(()=>{s.style.transition='opacity .6s .7s';s.style.opacity='1'});continue}
+   const l=s.getBoundingClientRect();s.style.transition='none';s.style.transform=`translate(${f.left-l.left}px,${f.top-l.top}px)`;requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.transition='';s.style.transform=''}))}
+ },1100);
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tr]');if(!b)return;const z=b.closest('.ln')&&b.closest('.ln').querySelector('.zh');if(z){z.hidden=!z.hidden;b.textContent=z.hidden?'翻譯':'收起'}});
+
+/* 中任務開始前：看筆記、改一句自己以前的錯句 */
+function midPrep(tk){
+ const t=TASK[tk.tid],u=UNITS[t.age].u[t.unit],note=S.notes.filter(n=>n.u===t.age+'-'+t.unit).slice(-1)[0];
+ const e=S.log.filter(x=>x.node&&u.n.includes(x.node)).slice(-1)[0]||S.log.slice(-1)[0];
+ const q=e?(e.s||e.wrong):'',ref=e?fullFix(e):'';
+ modal(`<h2>中任務：${esc(t.title)}</h2><p>${esc(t.brief)}</p><p class="note">這個中任務除了完成檢查點，還要用對「${esc(nodeNames(u.n))}」3 次。開始前先複習一下。</p>${note?noteHtml(note):''}
+ ${e?`<h3>先改正一句你以前說錯的話</h3><div class="q"><p>“${esc(q)}”</p><textarea id="mp" rows="2" maxlength="300" aria-label="改正後的句子"></textarea></div>`:''}`,
+ [{label:'等一下'},{label:'開始',cls:'pri',fn:()=>{
+   let line='';if(e){const v=($('#mp').value||'').trim();if(!v){toast('先改正這一句');return false}line=(similar(ref,v)>=0.75&&v.toLowerCase()!==q.toLowerCase()?'改得好！':'')+'參考答案：'+ref}
+   tk.prep=1;save();modalAfter=()=>{openTalk(t.npc);if(line)sysLine(line)}}}],{noFocus:true});
+}
+
+/* ---------- 期中考出題 ---------- */
+async function genExam(sm,age){
+ const U=UNITS[age];
+ const r=await sm.json(`Write a short English test for a Taiwanese learner whose game character is ${age} years old (target CEFR ${AGES[age].cefr}). It covers three units:
+${U.u.map((u,i)=>`${i+1}. ${u.n.map(id=>SKM[id][3]).join(' + ')} (situation: ${u.s})`).join('\n')}
+Reply with JSON only: {"mc": exactly 6 multiple-choice questions, 2 per unit, each {"q": a sentence with ___ for the blank, or a short question, "options": exactly 3 short options, "answer": the index 0-2 of the only correct option, "why": a one-line explanation in Traditional Chinese (max 30 characters)}, "sa": 3 short-answer questions, one per unit, each {"q": a question the learner answers in 1-2 English sentences using that unit's grammar, "zh": a short hint in Traditional Chinese}}. Make sure every multiple-choice question has exactly one correct option, and vary which index is correct.`,{modelTier:'default'});
+ const mc=(r&&Array.isArray(r.mc)?r.mc:[]).filter(m=>m&&typeof m.q==='string'&&Array.isArray(m.options)&&m.options.length===3&&[0,1,2].includes(+m.answer)).slice(0,6).map(m=>[m.q.slice(0,160),m.options.map(o=>String(o).slice(0,60)),+m.answer,String(m.why||'').slice(0,80)]);
+ if(mc.length<5)return null;
+ const sa=(r&&Array.isArray(r.sa)?r.sa:[]).filter(x=>x&&typeof x.q==='string').map(x=>[x.q.slice(0,200),String(x.zh||'').slice(0,60)]);
+ return {mc,sa};
+}
+function myErrQs(age){
+ const nodes=UNITS[age].u.flatMap(u=>u.n),pool=S.log.filter(e=>e.s&&e.s.includes(e.wrong)&&e.node&&nodes.includes(e.node));
+ const seen=new Set(),out=[];
+ for(const e of[...pool.filter(x=>x.rv).reverse(),...pool.filter(x=>!x.rv).reverse()]){if(seen.has(e.s))continue;seen.add(e.s);out.push([`Fix the mistake in this sentence you once said: "${e.s}"`,'你的錯題：改正你以前說錯的句子']);if(out.length>=2)break}
+ return out;
 }
 
 /* ---------- start ---------- */
-if(S.age&&!S.tasks.length)pickTasks();
-if(S.age&&S.tasks.length&&allDone()&&!S.duskAt)S.duskAt=Date.now();
+if(S.age){refill();checkDay()}
 $('#place').textContent=placeZh(cur);
 hud();resize();requestAnimationFrame(loop);
 if(!S.age)placementIntro();

@@ -283,7 +283,7 @@ $('impGo').addEventListener('click',async()=>{const f=$('impFile').files[0];if(!
  let j;try{j=JSON.parse(await f.text())}catch(e){msg('im','這個檔案不是存檔格式。','bad');return}
  if(!j||!j.life||j.life.v!==2){msg('im','這個檔案不是 Fernwood 的存檔。','bad');return}
  const chats=(j.chats||[]).filter(c=>c&&c.npc&&c.at&&c.data);
- if(!confirm('要匯入嗎？雲端和這台電腦上目前的進度會被檔案裡的進度取代（'+(j.life.age||'?')+' 歲、準備度 '+(j.life.ready||0)+'%、'+chats.length+' 段聊天紀錄）。'))return;
+ if(!confirm('要匯入嗎？雲端和這台電腦上目前的進度會被檔案裡的進度取代（'+(j.life.age||'?')+' 歲、第 '+(j.life.day||1)+' 天、'+chats.length+' 段聊天紀錄）。'))return;
  msg('im','匯入中…');
  try{const r=await FW.play('import',{life:j.life,chats:chats.map(c=>({npc:c.npc,at:+c.at,data:c.data}))});
   localStorage.setItem(GAMEKEY,JSON.stringify(j.life));
