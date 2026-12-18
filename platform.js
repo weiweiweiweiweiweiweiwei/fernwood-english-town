@@ -12,8 +12,10 @@ const DEF_VOICES={mom:'EXAVITQu4vr4xnSDxMaL',okafor:'nPczCjzI2devNBz1zQrb',jamie
  marcus:'iP95p4xoKVk53GoZ742B',leo:'TX3LPaxmHKxFdv7VOQHJ',sam:'SOYHLrjzK2X1ezoPC6cr',ray:'N2lVS1w4EtoT3dr4eOWO',ethan:'bIHbv24MWmeRgasZH58o',diego:'pNInz6obpgDQGcFmaJgB',frank:'cjVigY5qzO86Huf0OWal',walt:'pqHfZKP75CvOlQylNhV4'};
 const DEF_VOICE='cgSgspJ2msm6clMCkdW9';
 const VOICE_NAMES={EXAVITQu4vr4xnSDxMaL:'Sarah（女，溫暖安心）',nPczCjzI2devNBz1zQrb:'Brian（男，低沉溫和）',TX3LPaxmHKxFdv7VOQHJ:'Liam（男，年輕有活力）',cgSgspJ2msm6clMCkdW9:'Jessica（女，年輕明亮）',FGY2WhTYpPnrIDTdsKH5:'Laura（女，開朗有個性）',cjVigY5qzO86Huf0OWal:'Eric（男，沉穩可靠）',bIHbv24MWmeRgasZH58o:'Will（男，輕鬆隨和）',XrExE9yKIg1WjnnlVkGX:'Matilda（女，專業溫和）',iP95p4xoKVk53GoZ742B:'Chris（男，親切隨和）',hpp4J3VqNfWAUOO0d1Us:'Bella（女，明亮溫暖）',pqHfZKP75CvOlQylNhV4:'Bill（男，年長睿智）',CwhRBWXzGAHq8TQ4Fs17:'Roger（男，輕鬆自在）',SAz9YHcvj6GT2YYXdXww:'River（中性，平靜）',JBFqnCBsd6RMkjVDRZzb:'George（男，英國腔，溫暖）',SOYHLrjzK2X1ezoPC6cr:'Harry（男，年輕粗獷）',N2lVS1w4EtoT3dr4eOWO:'Callum（男，沙啞俏皮）',pNInz6obpgDQGcFmaJgB:'Adam（男，堅定有力）'};
-const DEF={gemSrc:'',elSrc:'',gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0,font:'pixel'};
-function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});return Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)})}
+const DEF={gemSrc:'',elSrc:'',gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:'eleven_flash_v2_5',defVoice:DEF_VOICE,voices:{},stability:0.5,similarity:0.75,style:0,font:'atkinson'};
+function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});const o=Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)});
+ /* 以前預設是像素字體，英文難認；沒有自己挑過字體的人一律改成好讀的 Atkinson */
+ if(!o.fontPicked)o.font='atkinson';return o}
 function saveSettings(s){localStorage.setItem(SKEY,JSON.stringify(s))}
 
 /* ---------- 帳號（邀請連結註冊，帳號名稱＋密碼登入） ---------- */
@@ -79,7 +81,7 @@ const GAPI='https://generativelanguage.googleapis.com/v1beta';
 async function listGeminiModels(key){
  let all=[],tok='';
  do{const res=await fetch(GAPI+'/models?pageSize=1000'+(tok?'&pageToken='+encodeURIComponent(tok):''),{headers:{'x-goog-api-key':key}});
-  const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error((j.error&&j.error.message)||('HTTP '+res.status));
+  const j=await res.json().catch(()=>({}));if(!res.ok){const em=(j.error&&j.error.message)||('HTTP '+res.status),e=new Error('Gemini：'+em);if([400,401,403].includes(res.status))e.code='bad_key';throw e}
   all=all.concat(j.models||[]);tok=j.nextPageToken||''}while(tok);
  return all.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,''))
   .filter(n=>/^gemini/i.test(n)&&!/tts|live|image|embed|audio|robotics|computer|learnlm|exp|customtools/i.test(n))}
@@ -104,7 +106,7 @@ async function gemini(prompt,{json=true}={}){
  let {res,j}=await call(true);
  if(!res.ok&&think&&res.status===400&&/think/i.test(JSON.stringify(j)))({res,j}=await call(false));
  if(!res.ok){if(res.status===404&&s.gemAuto&&!s.gemModel){const cur=settings();cur.gemAuto='';saveSettings(cur)}
-  const e=new Error('Gemini：'+((j.error&&j.error.message)||('HTTP '+res.status)));e.code='http_'+res.status;throw e}
+  const em=(j.error&&j.error.message)||('HTTP '+res.status),e=new Error('Gemini：'+em);e.code=([400,401,403].includes(res.status)&&/api.?key|permission|unauthori[sz]ed/i.test(em))?'bad_key':res.status===429?'rate_limited':'http_'+res.status;throw e}
  const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
  const text=parts.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim();
  return parseOut(text,json)}
@@ -182,14 +184,14 @@ window.claude={use(name){
   default:return Promise.resolve(null)}}};
 /* ---------- 英文字體（中文一律用 Noto Sans TC） ---------- */
 const FONTS={
- pixel:{n:'像素字體（原本的）',css:'"Pixelify Sans"',g:''},
+ pixel:{n:'像素字體（復古，但有些字母比較難認）',css:'"Pixelify Sans"',g:''},
  andika:{n:'Andika：專為初學閱讀設計，a、g 都是課本寫法',css:'"Andika"',g:'Andika:wght@400;700'},
  atkinson:{n:'Atkinson Hyperlegible：每個字母都很好分辨',css:'"Atkinson Hyperlegible"',g:'Atkinson+Hyperlegible:wght@400;700'},
  lexend:{n:'Lexend：字距寬，讀起來輕鬆',css:'"Lexend"',g:'Lexend:wght@400;600'},
  nunito:{n:'Nunito：圓潤可愛',css:'"Nunito"',g:'Nunito:wght@400;700'},
  system:{n:'電腦內建字體',css:'system-ui,"Segoe UI",Arial',g:''}};
 function loadFont(k){const f=FONTS[k];if(!f||!f.g||document.getElementById('fwfont-'+k))return;const l=document.createElement('link');l.id='fwfont-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.g+'&display=swap';document.head.appendChild(l)}
-function applyFont(k){k=FONTS[k]?k:'pixel';loadFont(k);if(k==='pixel')document.documentElement.style.removeProperty('--f');else document.documentElement.style.setProperty('--f',FONTS[k].css+',"Noto Sans TC",system-ui,sans-serif')}
+function applyFont(k){k=FONTS[k]?k:'atkinson';loadFont(k);document.documentElement.style.setProperty('--f',FONTS[k].css+',"Noto Sans TC",system-ui,sans-serif')}
 applyFont(settings().font);
 window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,gemMode,elMode,getCode,codeInfo,clearCode,linkInfo,login,register,logout,passwd,codeStatus,play,normCode,FN,warm,warmAll,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
 if(hasEleven())setTimeout(warmAll,1500);

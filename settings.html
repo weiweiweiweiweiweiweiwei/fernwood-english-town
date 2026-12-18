@@ -16,7 +16,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f)}
 main{max-width:820px;margin:0 auto;padding:18px 16px 60px}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
-h1{font-size:24px;margin:0;flex:1}
+h1{font-size:24px;margin:0;flex:1;font-family:"Pixelify Sans","Noto Sans TC",sans-serif}
 h2{font-size:18px;margin:0 0 6px}
 section{background:var(--lite);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:14px 16px;margin:18px 0}
 [hidden]{display:none!important}
@@ -27,6 +27,7 @@ section{background:var(--lite);border:3px solid var(--ink);box-shadow:4px 4px 0 
 .tabs button[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink)}
 .tabs button[aria-selected=true] span{background:var(--lite);border-color:var(--ink)}
 .tabs button:active{transform:none}
+@media(max-width:640px){.tabs{flex-wrap:wrap;gap:2px 6px;overflow:visible}.tabs button{min-height:40px;padding-bottom:4px}}
 .src{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
 .src label{display:flex;gap:10px;align-items:center;margin:0;font-weight:400;border:2px solid var(--ink);background:#eef2ec;padding:8px 12px;min-height:44px;cursor:pointer}
 .src label.on{background:#f6e7c8}.src input{width:auto;margin:0}
@@ -353,8 +354,8 @@ $('expGo').addEventListener('click',async()=>{let life=null,chats=[];
 /* 英文字體 */
 (function(){const box=$('fonts');const SAMPLE='Hello! How was your day at school? I ate a big egg.';
  Object.entries(FW.FONTS).forEach(([k,f])=>FW.loadFont(k));
- box.innerHTML=Object.entries(FW.FONTS).map(([k,f])=>`<label class="fopt${(S.font||'pixel')===k?' on':''}"><input type="radio" name="font" value="${k}"${(S.font||'pixel')===k?' checked':''}><span class="fn">${f.n}</span><span class="fs" style="font-family:${f.css.replace(/"/g,"'")},'Noto Sans TC',sans-serif">${SAMPLE}</span></label>`).join('');
- box.addEventListener('change',e=>{const k=e.target.value;S.font=k;persist();FW.applyFont(k);box.querySelectorAll('.fopt').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));msg('fm','已換成「'+FW.FONTS[k].n.split('：')[0]+'」，遊戲裡也會一起換。','ok')})})();
+ box.innerHTML=Object.entries(FW.FONTS).map(([k,f])=>`<label class="fopt${(S.font||'atkinson')===k?' on':''}"><input type="radio" name="font" value="${k}"${(S.font||'atkinson')===k?' checked':''}><span class="fn">${f.n}</span><span class="fs" style="font-family:${f.css.replace(/"/g,"'")},'Noto Sans TC',sans-serif">${SAMPLE}</span></label>`).join('');
+ box.addEventListener('change',e=>{const k=e.target.value;S.font=k;S.fontPicked=true;persist();FW.applyFont(k);box.querySelectorAll('.fopt').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));msg('fm','已換成「'+FW.FONTS[k].n.split('：')[0]+'」，遊戲裡也會一起換。','ok')})})();
 /* ---------- 遊戲手冊與問問 Gemini ---------- */
 (function(){const M=window.FW_MANUAL;if(!M){$('mBody').textContent='手冊載入失敗，請重新整理。';return}
  const ESC=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

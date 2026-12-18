@@ -15,7 +15,7 @@
 <script src="events.js"></script>
 <script>/* 邀請連結（網址後面的 #k=代碼）先到登入頁建立帳號；沒有登入、也沒填自己的金鑰時，也先到登入頁 */(function(){if(!window.FW||!FW.FN)return;const m=location.hash.match(/[#&]k=([A-Za-z0-9-]{16,24})/),k=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,''):'';if(k){location.replace('code.html#k='+k);return}if(!FW.getCode()&&!FW.settings().gemKey)location.replace('code.html')})();</script>
 <style>
-:root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--f:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
+:root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--f:"Atkinson Hyperlegible","Noto Sans TC",system-ui,sans-serif;--fh:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow:hidden}
@@ -104,7 +104,7 @@ button:disabled{opacity:.5;cursor:default}
 #din{flex:1;font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--ink);background:#eef2ea;color:var(--ink);min-height:44px;border-radius:0}
 #mic.on{background:var(--acc);color:#fff}
 #drawer{position:absolute;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--lite);border-left:3px solid var(--ink);overflow-y:auto;padding:16px;z-index:3}
-#drawer h2,#dict h2,.mbox h2{font-size:26px;line-height:1.1;margin:0 0 4px}
+#drawer h2,#dict h2,.mbox h2{font-size:26px;line-height:1.1;margin:0 0 4px;font-family:var(--fh)}
 .mbox h3{font-size:17px;margin:16px 0 6px}
 .note{font-size:13px;margin:0 0 12px}
 .card{border:2px solid var(--ink);background:var(--bg);padding:10px 12px;margin-bottom:12px;box-shadow:3px 3px 0 var(--ink)}
@@ -127,8 +127,8 @@ button:disabled{opacity:.5;cursor:default}
 #dres .card{margin:6px 0 8px}
 #dres .card b{font-size:18px;display:block}
 #dres .card small{display:block;font-size:13px}
-.tabs{display:flex;gap:6px;padding:4px 14px}
-.tabs button{min-height:32px;padding:2px 10px;font-size:14px;box-shadow:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px}
+.tabs button{min-height:32px;padding:2px 10px;font-size:14px;box-shadow:none;white-space:nowrap;flex:none}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--lite)}
 #dlist{overflow-y:auto;padding:0 14px 14px;flex:1}
 .de{border-bottom:1px solid rgba(63,51,46,.3);padding:7px 0}
@@ -1209,7 +1209,7 @@ function update(dt){
   const bike=cur==='street'&&owns('bike'),manual=!!(keys.r||hold.r||keys.l||hold.l);
   const mult=bike?3:manual?(P.run||keys.sh?1.8:1):(P.trun?1.8:ROUTE?1.5:1);
   let nx=clamp(P.x+dir*72*mult*dt,8,s.w-8);
-  if(cur==='street'&&TL.ped==='red'&&!inZone(P.x)&&inZone(nx)){
+  if(cur==='street'&&S.age&&TL.ped==='red'&&!inZone(P.x)&&inZone(nx)){
    if(!manual){nx=P.x;dir=0;if(!P.waitT||performance.now()-P.waitT>8000){P.waitT=performance.now();toast('紅燈，等綠燈再過馬路')}}
    else if(!P.cross){nx=P.x;dir=0;if(!P.blocked){P.blocked=true;toast('紅燈！等綠燈再過（旁邊有行人按鈕）。放開再按一次方向鍵會闖過去')}}
    else{jaywalk(dir);return}
@@ -1462,14 +1462,19 @@ function drawNight(t){
  }
 }
 let last=0;
-function loop(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;update(dt);draw(t);requestAnimationFrame(loop)}
+/* 左上角地點：在街上時顯示最近的建築 */
+let PLB='';
+function placeLabel(){if(cur!=='street')return placeZh(cur);if(P.x>ZL-20&&P.x<ZR+20)return 'Maple Street · 路口';let k=null,d=110;for(const[s,x]of Object.entries(DOORS)){const e=Math.abs(x-P.x);if(e<d){d=e;k=s}}return k?'Maple Street · '+placeZh(k).replace(/^Fernwood /,'')+(k==='home'||k==='tutor'?'門口':'前'):placeZh('street')}
+function placeTick(){const pz=WDZH[gday().wd]+PER[period()][0],t=placeLabel()+' · '+pz;if(t!==PLB){PLB=t;$('#place').textContent=t}}
+let plT=0;
+function loop(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;update(dt);draw(t);if(t-plT>250){plT=t;placeTick()}requestAnimationFrame(loop)}
 
 /* ---------- prompt ---------- */
 const pr=$('#prompt');
 function placePrompt(){
  if(!near||uiBlock()||(SAY&&near.t==='npc'&&near.id===SAY.id)){if(!pr.hidden){pr.hidden=true;nearKey=''}return}
  if(!S.age){const k0='noage|'+(near.t==='npc'?near.id:near.t+near.x);if(k0!==nearKey){nearKey=k0;
-   pr.innerHTML=`<div>${near.t==='npc'?'先完成<b>程度測驗</b>，才能和 '+esc(NPC[near.id].name)+' 說話':'先完成<b>程度測驗</b>，才能開始'}</div><div class="yn"><button data-a="yes">開始測驗</button><button data-a="no">等一下</button></div>`;pr.hidden=false}}
+   pr.innerHTML=`<div>${near.t==='npc'?'先選好起點，才能和 '+esc(NPC[near.id].name)+' 說話':'先選好起點，才能開始'}<br><small>做程度測驗，或直接從 10 歲開始</small></div><div class="yn"><button data-a="yes">選起點</button><button data-a="no">等一下</button></div>`;pr.hidden=false}}
  else{
  const key=(near.t==='npc'?near.id:near.t+near.x)+'|'+S.day+'|'+S.age+'|'+JSON.stringify(S.pg)+'|'+S.tasks.map(t=>t.tid+t.st).join('');
  if(key!==nearKey){nearKey=key;
@@ -1510,6 +1515,7 @@ addEventListener('keydown',e=>{
  if(e.target.closest&&e.target.closest('input,textarea')){if(e.key==='Escape'&&convo&&e.target.id==='din'){e.preventDefault();endTalk()}return}
  if(!$('#modal').hidden){if(e.key==='Escape'&&!modalSticky)closeModal();return}
  if(convo){if(e.key==='Escape')endTalk();return}
+ if(e.key==='Escape'&&(drawerOpen||dictOpen)){if(dictOpen)toggleDict(false);else{drawerOpen=false;renderDrawer()}return}
  const k=e.key;
  if(k==='Shift'){keys.sh=1;return}
  if(isL(k)||isR(k)){const d=isL(k)?'l':'r';if(!e.repeat){const now=performance.now();P.run=now-(lastTap[d]||0)<280;lastTap[d]=now}keys[d]=1;e.preventDefault()}
@@ -1557,7 +1563,7 @@ function skipTask(i){
 function renderDrawer(){
  const d=$('#drawer');if(!drawerOpen){d.hidden=true;return}
  if(!S.age){d.innerHTML=`<div class="dhd"><h2>第一個任務</h2><button data-a="close">關閉</button></div>
-  <div class="card"><div class="wh">開始之前</div><h3>完成程度測驗</h3><p>大約 5 分鐘：8 題選擇題，再用英文簡單回答幾題。測驗結果決定你從幾歲開始，完成後才能和鎮上的人說話。</p>
+  <div class="card"><div class="wh">開始之前</div><h3>選好起點</h3><p>可以做大約 5 分鐘的程度測驗，由結果決定你從幾歲開始；也可以跳過，直接從 10 歲開始。選好之後就能和鎮上的人說話。</p>
   <div class="row"><span>${PL&&PL.mc!=null?'選擇題已完成，接著做簡答':'還沒開始'}</span><button class="pri" data-a="quiz">${PL?'繼續測驗':'開始測驗'}</button></div></div>`;d.hidden=false;return}
  const list=S.tasks.filter(t=>t.st==='open'&&TASK[t.tid]),mids=list.filter(t=>TASK[t.tid].kind==='mid'),smalls=list.filter(t=>isSmall(TASK[t.tid])),sps=list.filter(t=>['hosp','pol'].includes(TASK[t.tid].kind)),evs=list.filter(t=>TASK[t.tid].kind==='ev');
  const cardOf=tk=>{const t=TASK[tk.tid],n=NPC[t.npc],i=S.tasks.indexOf(tk),isMid=t.kind==='mid';return `<div class="card${isMid?' mid':''}">
@@ -1585,7 +1591,7 @@ function hud(){
  $('#hr').style.width=agePct()+'%';
  $('#hrt').textContent=!S.age?'先做程度測驗':!playable()?'新單元下一版開放':hudLine();
  $('#hage').classList.toggle('full',playable()&&S.pg.unit>=3);
- const pz=WDZH[gday().wd]+PER[period()][0];$('#hd').textContent='Day '+S.day+' · '+pz;$('#place').textContent=placeZh(cur)+' · '+pz;
+ const pz=WDZH[gday().wd]+PER[period()][0];$('#hd').textContent='Day '+S.day+' · '+pz;PLB=placeLabel()+' · '+pz;$('#place').textContent=PLB;
  $('#btc').textContent=S.age?String(S.tasks.filter(t=>t.st==='open').length):'1';
  $('#tfc').textContent=S.inv.frame||0;$('#trc').textContent=S.inv.rehearse||0;
 }
@@ -1603,7 +1609,7 @@ function modal(html,btns=[{label:'關閉'}],opt={}){
  delete $('#mc').dataset.intro;$('#mc').innerHTML=html;const mb=$('#mb');mb.innerHTML='';modalSticky=!!opt.sticky;
  btns.forEach(b=>{const el=document.createElement('button');el.textContent=b.label;if(b.cls)el.className=b.cls;el.addEventListener('click',()=>{const keep=b.fn&&b.fn()===false;if(!keep)closeModal()});mb.appendChild(el)});
  $('#modal').hidden=false;pr.hidden=true;nearKey='';$('.mbox').scrollTop=0;
- if(!opt.noFocus)setTimeout(()=>mb.lastChild&&mb.lastChild.focus(),30);
+ if(!opt.noFocus)setTimeout(()=>{mb.lastChild&&mb.lastChild.focus({preventScroll:true});$('.mbox').scrollTop=0},30);
 }
 function closeModal(){$('#modal').hidden=true;modalSticky=false;keys.l=keys.r=0;if(modalAfter){const f=modalAfter;modalAfter=null;f()}}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!modalSticky)closeModal()});
@@ -1648,7 +1654,7 @@ function toggleDict(v){
 function renderDict(f=''){
  const tabs=[['初級',true],['中級',stage()>=14],['高級',false]];
  if(!tabs.find(t=>t[0]===dictTab&&t[1]))dictTab='初級';
- $('#dtabs').innerHTML=tabs.map(([n,ok])=>`<button type="button" data-tab="${n}" aria-pressed="${n===dictTab}" ${ok?'':'disabled'}>${n}${ok?'':n==='中級'?'（13 歲）':'（之後開放）'}</button>`).join('');
+ $('#dtabs').innerHTML=tabs.map(([n,ok])=>`<button type="button" data-tab="${n}" aria-pressed="${n===dictTab}" ${ok?'':'disabled'}>${n}${ok?'':n==='中級'?' · 13 歲':' · 之後'}</button>`).join('');
  const q=f.trim().toLowerCase();
  const rows=DICTN.filter(r=>r[0]===dictTab&&(!q||(r[2]+r[3]+r[4]+r[1]).toLowerCase().includes(q)));
  let html='',grp='';
@@ -1834,7 +1840,7 @@ function sayCheck(){
  if(!S.age||uiBlock()||EX)return;
  const key=dayKey()+'|'+grp();
  for(const h of HERE){const ot=S.evd&&S.evd.ev===h.id&&!S.evd.done?openTaskFor(h.id):null,ev=ot&&TASK[ot.tid].kind==='ev'&&!ot.got.length?TASK[ot.tid]:null,k=ev?'ev|'+dayKey():key;
-  if(!ev&&!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===k||['upset','cold'].includes(moodOf(h.id).k))continue;
+  if(!ev&&!FAMILY.includes(h.id)&&h.id!=='joe')continue;if(ROUTE&&ROUTE.id!==h.id)continue;if(Math.abs(h.x-P.x)>70||(S.gr||{})[h.id]===k||['upset','cold'].includes(moodOf(h.id).k))continue;
   (S.gr||(S.gr={}))[h.id]=k;const line=ev?ev.open:greet(h.id);SAY={id:h.id,line,x:h.x,at:performance.now()};
   el.innerHTML=`<div><b>${esc(NPC[h.id].name)}</b>：${esc(line)}</div><div class="yn"><button data-a="reply" class="pri">回應</button><button data-a="skip">走開</button></div>`;el.hidden=false;speak(h.id,line);save();break}
 }
@@ -1953,7 +1959,7 @@ async function send(){
  const c=convo;let r;
  try{r=await sm.json(c.id==='nina'?buildTutorPrompt(text):buildPrompt(text),{modelTier:'default'})}
  catch(err){ty.remove();c.busy=false;$('#send').disabled=false;c.lines.pop();me.remove();c.turns--;din.value=text;
-  const code=err&&err.code;sysLine(code==='not_granted'?'AI 存取沒有被允許。重新整理頁面後可以再允許一次。':code==='rate_limited'?'說太快了，等幾秒再送出一次。':'連線出了點問題，再送出一次試試。');return}
+  const code=err&&err.code;sysLine(code==='not_granted'?'AI 存取沒有被允許。重新整理頁面後可以再允許一次。':code==='rate_limited'?'說太快了，或今天的 AI 額度用完了。等一下再送出試試。':code==='bad_key'?'你的 Gemini 金鑰無效或沒有權限，再送幾次也一樣。請到「設定 → Gemini」檢查金鑰，按「測試」確認。':(err&&/[\u4e00-\u9fff]/.test(err.message||'')&&!/^Gemini：/.test(err.message))?err.message:'連線出了點問題，再送出一次試試。'+(err&&err.message?'（'+String(err.message).slice(0,80)+'）':''));return}
  ty.remove();c.busy=false;$('#send').disabled=!!c.ended;c.idle.t=performance.now();
  if(convo!==c)return;
  if(c.id==='nina')handleTutor(r,text,me);else handle(r,text,me);
