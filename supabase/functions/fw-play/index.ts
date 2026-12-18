@@ -212,6 +212,20 @@ async function countAccounts(code: number) {
   return count || 0;
 }
 async function account(a: string, b: any) {
+  /* 一個表單搞定：名稱已經存在就登入，不存在就在這條邀請連結下建立新帳號 */
+  if (a === "enter") {
+    const name = cleanName(b.name);
+    if (!NAME.test(name)) return fail(400, "bad_name", "帳號名稱要 3 到 12 個英文字母或數字。");
+    const { data: ex } = await sb.from("fw_accounts").select("id").eq("name", name).maybeSingle();
+    if (ex) {
+      const r = await account("login", b);
+      if (r && r.status === 401) return fail(401, "bad_login", "密碼不對。如果這不是你的帳號，換一個名稱就會建立新帳號。");
+      return r;
+    }
+    if (!b.code) return fail(404, "no_account", "找不到這個帳號。第一次玩請從主辦人給的連結進來，就能直接建立帳號。");
+    if (!passOk(b.pass)) return fail(400, "bad_pass", "新帳號的密碼至少要 8 個字。");
+    return account("register", b);
+  }
   if (a === "link_info" || a === "register") {
     const row = await codeRow(b.code);
     if (!row) return fail(403, "invalid", "這個邀請連結不對，或已經換成新連結了。");
@@ -231,7 +245,7 @@ async function account(a: string, b: any) {
       if (/inactive/.test(m)) return fail(403, "revoked", "這個邀請連結已經停用了。");
       return fail(500, "db", m);
     }
-    return json({ token: await newSession(Number(id)), name, label: row.label });
+    return json({ token: await newSession(Number(id)), name, label: row.label, created: true });
   }
   if (a === "login") {
     const name = cleanName(b.name);

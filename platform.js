@@ -50,6 +50,10 @@ async function play(action,body,{raw=false,signal}={}){
 const linkInfo=code=>call({action:'link_info',code:normCode(code)});
 async function login(name,pass,remember){const r=await call({action:'login',name,pass});setCode({token:r.token,name:r.name,label:r.label},remember);return r}
 async function register(code,name,pass,remember){const r=await call({action:'register',code:normCode(code),name,pass});setCode({token:r.token,name:r.name,label:r.label},remember);return r}
+/* 一個表單：名稱存在就登入，不存在就用這台裝置記住的邀請連結建立帳號 */
+const INV='fw-invite';
+function invite(c){if(c!==undefined){try{c?localStorage.setItem(INV,normCode(c)):localStorage.removeItem(INV)}catch(e){}}try{return localStorage.getItem(INV)||''}catch(e){return ''}}
+async function enter(name,pass,remember){const c=invite();const r=await call(Object.assign({action:'enter',name,pass},c?{code:c}:{}));setCode({token:r.token,name:r.name,label:r.label},remember);return r}
 async function logout(){const t=getCode();clearCode();if(t)try{await call({action:'logout',session:t})}catch(e){}}
 const passwd=(o,n)=>play('passwd',{old:o,new:n});
 async function codeStatus(){return play('me',{})}
@@ -193,7 +197,7 @@ const FONTS={
 function loadFont(k){const f=FONTS[k];if(!f||!f.g||document.getElementById('fwfont-'+k))return;const l=document.createElement('link');l.id='fwfont-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.g+'&display=swap';document.head.appendChild(l)}
 function applyFont(k){k=FONTS[k]?k:'atkinson';loadFont(k);document.documentElement.style.setProperty('--f',FONTS[k].css+',"Noto Sans TC",system-ui,sans-serif')}
 applyFont(settings().font);
-window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,gemMode,elMode,getCode,codeInfo,clearCode,linkInfo,login,register,logout,passwd,codeStatus,play,normCode,FN,warm,warmAll,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
+window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,gemMode,elMode,getCode,codeInfo,clearCode,linkInfo,login,register,enter,invite,logout,passwd,codeStatus,play,normCode,FN,warm,warmAll,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
 if(hasEleven())setTimeout(warmAll,1500);
 /* 每次開網頁確認還在登入狀態；憑證失效或連結被停用就回到登入頁 */
 if(getCode()&&FN&&!onGate())codeStatus().catch(()=>{});
