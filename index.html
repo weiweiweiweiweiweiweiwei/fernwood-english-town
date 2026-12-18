@@ -673,13 +673,22 @@ function evToday(){
   if(ev)(S.evo||(S.evo={}))[ev]=S.day;
   d=S.evd={dk:k,ev,i:ev?info[ev].i:-1,cas,pos,done:0};
  }
+ if(!d.trig&&d.ev&&S.tasks.some(t=>t.dk===d.dk&&t.st==='open'&&TASK[t.tid]&&TASK[t.tid].kind==='ev'))d.trig=1;
  for(const id in d.pos)if(NPC[id])NPC[id].x=d.pos[id];
  return d}
-function evSched(id){const c=ST.chars[id];if(!c||!S.age)return null;const d=evToday();if(d.ev!==id&&!d.cas.includes(id))return null;
+function evSched(id){const c=ST.chars[id];if(!c||!S.age)return null;const d=evToday();if(d.ev!==id&&!d.cas.includes(id))return null;if(d.ev===id&&!d.trig)return null;
  const h=hm();if(h<c.hrs[0]||h>=c.hrs[1])return null;if(c.kid&&!gWeekend()&&h>=7.5&&h<15.5)return null;
  return{scene:'street',x:d.pos[id]??c.x}}
-function evRoll(){if(!S.age||!EVIDS.length)return;const d=evToday();if(!d.ev||d.done)return;const tid=evTid(d.ev,d.i);
+function evRoll(){if(!S.age||!EVIDS.length)return;const d=evToday();if(!d.ev||d.done||!d.trig)return;const tid=evTid(d.ev,d.i);
  if(TASK[tid]&&!S.tasks.some(t=>t.tid===tid&&t.dk===d.dk))S.tasks.push(Object.assign(mkTask(TASK[tid]),{dk:d.dk}))}
+/* 隱藏事件：在街上每 30 秒有 10% 的機率撞見今天的事件角色（一天最多一次），他會出現在你身邊叫住你 */
+const SXi=y=>y<550?y:y<1150?y+430:y<1550?y-570:y;
+let EVT=0,EVL=0;
+function evTick(){const now=performance.now(),dt=Math.min(1,(now-EVL)/1000);EVL=now;if(cur!=='street'||!S.age||!EVIDS.length||uiBlock()||EX||ROUTE)return;const d=evToday();if(!d.ev||d.done||d.trig)return;
+ EVT+=dt;if(EVT<30)return;EVT=0;if(Math.random()>=0.1)return;
+ const c=ST.chars[d.ev],h=hm();if(!c||h<c.hrs[0]||h>=c.hrs[1]||(c.kid&&!gWeekend()&&h>=7.5&&h<15.5))return;
+ const sd=P.f<0?-1:1;let x=P.x+sd*55;if(x>ZL-30&&x<ZR+30)x=P.x-sd*55;x=clamp(x,40,SC.street.w-40);
+ d.trig=1;d.pos[d.ev]=SXi(Math.round(x));NPC[d.ev].x=d.pos[d.ev];evRoll();save()}
 function evDone(t){const a=(S.ev||(S.ev={}))[t.npc]||(S.ev[t.npc]=[]);if(!a.includes(t.evi))a.push(t.evi);if(S.evd&&S.evd.ev===t.npc)S.evd.done=1}
 /* 給 AI 的故事線：之前見過幾次、今天是第幾集 */
 function evCtx(id){if(!ST.ev[id])return '';const d=((S.ev||{})[id]||[]).slice().sort((a,b)=>a-b),tk=convo&&convo.task&&convo.task.st==='open'?TASK[convo.task.tid]:null,out=[];
@@ -807,10 +816,6 @@ const tw=s=>s.length*4-1;
 
 /* ---------- characters ---------- */
 /* 每個人一個代表色：衣服底色＋腳下名牌，分得出誰是誰；主角是橘色 */
-const TINTS=['#7fa6c9','#c98fb0','#8fbf8a','#d6b55a','#a88fd0','#6fb6b0','#c9a27c','#9fb4d9','#d39a9a','#b5c46a'];
-const ME_COL='#e8743b';
-function tintOf(id){if(id==='me')return ME_COL;let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return TINTS[h%TINTS.length]}
-function namePlate(x,label,col,showText,dy=0){x=Math.round(x);const y=GY+2+dy;if(!showText){R(x-5,y,10,2,col);return}const w=tw(label)+4;R(x-(w>>1),y,w,9,col);box(x-(w>>1),y,w,9);txt(label,x-(w>>1)+2,y+2)}
 function drawChar(L,x,y,f,fr,ex,col){
  x=Math.round(x);
  const k=!!L.kid,lh=k?4:6,bh=k?7:10,bw=k?6:8,hw=k?9:11,hh=k?9:10;
@@ -1216,6 +1221,7 @@ const uiBlock=()=>!!convo||!$('#modal').hidden||!!ACC;
 function update(dt){
  checkTime();
  const s=SC[cur];
+ evTick();
  HERE=npcsIn(cur).map(id=>Object.assign({id},loc(id)));
  if(S.age)for(const h of HERE)if(FAMILY.includes(h.id))(S.seen||(S.seen={}))[h.id]=S.day;
  trafficUpdate(dt);
@@ -1253,8 +1259,7 @@ function draw(t){
   const id=h.id,L=lookOf(id);const talking=convo&&convo.id===id;
   let ex=talking?convo.expr:moodOf(id).ex;if(!talking&&ex==='n'&&!reduce&&((t/1000+h.x*0.013)%4)<0.13)ex='b';
   if(L.side)drawSide(L.side,h.x,t);
-  const col=tintOf(id);if(L.baby)drawBaby(h.x,GY,P.x<h.x?-1:1,t,ex);else drawChar(L,h.x,GY,P.x<h.x?-1:1,0,ex,col);
-  if(!L.side)namePlate(h.x,String(NPC[id]&&NPC[id].name||'').split(' ').pop(),col,Math.abs(h.x-P.x)<80||talking);
+  if(L.baby)drawBaby(h.x,GY,P.x<h.x?-1:1,t,ex);else drawChar(L,h.x,GY,P.x<h.x?-1:1,0,ex);
   const top=L.baby?GY-30:GY-(L.kid?20:26)-14;
   if(talking&&convo.expr==='c')bubble(h.x,top,'?');
   else if(!talking&&(openTaskFor(id)||(id==='nina'&&ninaWants())))bubble(h.x,top+(reduce?0:Math.round(Math.sin(t/300))),'!');
@@ -1264,7 +1269,7 @@ function draw(t){
  if(cur==='school'&&examReady()&&!(near&&near.t==='exam'))bubble(92,78+(reduce?0:Math.round(Math.sin(t/300))),'!');
  if(cur==='street')drawTraffic(t,0);
  if(cur==='hospital'&&P.lie){R(58,121,8,7,C.bg);box(58,121,8,7);R(62,124,1,1);box(66,123,48,6,C.bg);dith(67,124,46,4,4)}
- else{const bike=cur==='street'&&owns('bike');if(bike)drawBike(P.x,P.f,P.walk?P.frame:0);drawChar(playerLook(),P.x,bike?GY-6:GY,P.f,bike?0:P.walk?WALK[P.frame]:0,'n',ME_COL);if(!bike)namePlate(P.x,'YOU',ME_COL,true,HERE.some(h=>Math.abs(h.x-P.x)<30)?11:0)}
+ else{const bike=cur==='street'&&owns('bike');if(bike)drawBike(P.x,P.f,P.walk?P.frame:0);drawChar(playerLook(),P.x,bike?GY-6:GY,P.f,bike?0:P.walk?WALK[P.frame]:0,'n')}
  if(cur==='street')drawTraffic(t,1);
  if(ACC)drawAcc(t);
  drawNight(t);
@@ -1600,7 +1605,7 @@ function renderDrawer(){
  ${mids.map(cardOf).join('')}
  <p class="note">按「前往」走到對方身邊，用英文聊到達成目標就完成了。</p>
  ${smalls.map(cardOf).join('')}
- ${evs.length?'<h3 class="dsub">今天的街頭事件</h3><p class="note">不做也沒關係，明天會換一個。</p>'+evs.map(cardOf).join(''):''}`;
+ `;
  d.hidden=false;
 }
 $('#drawer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close'){drawerOpen=false;renderDrawer()}if(b.dataset.a==='quiz'){drawerOpen=false;renderDrawer();resumePlacement()}if(b.dataset.a==='skip')skipTask(+b.dataset.i);if(b.dataset.a==='goto'){const id=b.dataset.npc;if(!loc(id)){toast(NPC[id].name+' 現在不在');return}ROUTE={id};drawerOpen=false;renderDrawer();toast('前往：'+NPC[id].name+'（按方向鍵可以取消）')}});
@@ -1875,7 +1880,7 @@ $('#say').addEventListener('click',e=>{const a=e.target.closest('button')?.datas
 
 /* ---------- conversation ---------- */
 const log=$('#log'),din=$('#din');
-function drawPortrait(){const pc=$('#pt'),pg=pc.getContext('2d'),prev=g;g=pg;R(0,0,28,36,C.bg);if(convo){const L=lookOf(convo.id);if(L.baby)drawBaby(10,30,1,0,convo.expr);else drawChar(L,14,35,1,0,convo.expr,tintOf(convo.id))}g=prev}
+function drawPortrait(){const pc=$('#pt'),pg=pc.getContext('2d'),prev=g;g=pg;R(0,0,28,36,C.bg);if(convo){const L=lookOf(convo.id);if(L.baby)drawBaby(10,30,1,0,convo.expr);else drawChar(L,14,35,1,0,convo.expr)}g=prev}
 function renderChecks(){
  const el=$('#dchk'),tk=convo.task;
  if(tk){const t=TASK[tk.tid],mid=t.kind==='mid';el.innerHTML=`<div class="tt">${mid?'中任務':'任務'}：${esc(t.title)}${tk.st==='done'?'（完成）':''}</div><ul>${t.checks.map(c=>`<li class="${tk.got.includes(c[0])?'ok':''}">${esc(c[1])}</li>`).join('')}${mid?`<li class="${(tk.nok||0)>=3?'ok':''}">用對「${esc(nodeNames(midNodes(t)))}」${Math.min(3,tk.nok||0)}/3</li>`:''}</ul>`}
