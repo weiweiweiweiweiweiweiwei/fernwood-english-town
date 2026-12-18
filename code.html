@@ -26,6 +26,9 @@ input.t{display:block;width:100%;margin-top:6px;min-height:50px;padding:0 12px;f
 button.go{margin-top:14px;width:100%;min-height:52px;background:var(--ink);color:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--acc);font:700 17px "Noto Sans TC",sans-serif;cursor:pointer}
 button.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--acc)}
 button.go:disabled{opacity:.6;cursor:default}
+nav.sw{display:flex;gap:0;margin:6px 0 14px;border:2px solid var(--ink)}nav.sw[hidden]{display:none}
+.sw button{flex:1;min-height:46px;border:0;background:#fff;color:var(--ink);font:600 16px "Noto Sans TC",sans-serif;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--lite)}
 button.lnk{background:none;border:0;padding:6px 0;min-height:44px;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
 button.sec{margin-top:10px;width:100%;min-height:48px;background:#fff;color:var(--ink);border:2px solid var(--ink);font:600 16px "Noto Sans TC",sans-serif;cursor:pointer}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -45,6 +48,7 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 <main class="card">
 <p class="brand">Fernwood 英語小鎮</p>
 <h1 id="h">登入</h1>
+<nav class="sw" id="sw" hidden><button type="button" id="swIn" aria-pressed="true">登入</button><button type="button" id="swReg" aria-pressed="false">建立帳號</button></nav>
 <p id="intro"></p>
 
 <section id="vIn" hidden>
@@ -64,6 +68,10 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 </form>
 
 <form id="fReg" novalidate hidden>
+ <div id="invBox">
+ <label class="f" for="ri">邀請連結或邀請代碼 <small>貼上主辦人傳給你的連結，或 16 個字的代碼</small></label>
+ <input class="t" id="ri" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300">
+ </div>
  <label class="f" for="rn">帳號名稱 <small>3 到 12 個英文字母或數字，例如 amy 或 tom2026</small></label>
  <input class="t" id="rn" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="12">
  <label class="f" for="rp">密碼 <small>至少 8 個字</small></label>
@@ -100,17 +108,21 @@ let K='',LABEL='',FULL=false;
 function show(v){
  ['vIn','fLogin','fReg','fCode'].forEach(id=>$(id).hidden=id!==v);
  const info=FW.codeInfo();
- $('toLogin').hidden=!(v==='fReg'||v==='fCode');
- $('toReg').hidden=!(v==='fLogin'&&K&&!FULL);
- $('toCode').hidden=!(v==='fLogin'&&!K);
+ $('toReg').hidden=true;$('toCode').hidden=true;$('toLogin').hidden=v!=='fCode';
+ $('sw').hidden=v==='vIn';$('swIn').setAttribute('aria-pressed',v==='fLogin');$('swReg').setAttribute('aria-pressed',v!=='fLogin'&&v!=='vIn');
+ $('invBox').hidden=!!K;
  if(v==='vIn'){$('h').textContent='歡迎回來';$('intro').textContent='';$('who').textContent=info.name}
- if(v==='fLogin'){$('h').textContent='登入';$('intro').innerHTML=K?'用你的帳號名稱和密碼登入。':'用你的帳號名稱和密碼登入。還沒有帳號的話，請點邀請你的人傳來的<b>邀請連結</b>來建立。';setTimeout(()=>$('ln').focus(),0)}
- if(v==='fReg'){$('h').textContent='建立帳號';$('intro').innerHTML='你收到了邀請！取一個帳號名稱、設定密碼，就能開始玩。遊戲進度會存在這個帳號裡，換電腦或手機登入同一個帳號就能接著玩。';setTimeout(()=>$('rn').focus(),0)}
+ if(v==='fLogin'){$('h').textContent='登入';$('intro').innerHTML=K?'用你的帳號名稱和密碼登入。':'用你的帳號名稱和密碼登入。還沒有帳號的話，按上面的「建立帳號」。';setTimeout(()=>$('ln').focus(),0)}
+ if(v==='fReg'){$('h').textContent='建立帳號';$('intro').innerHTML=(K?'你收到了邀請！':'建立帳號需要主辦人給的邀請連結或代碼。')+'取一個帳號名稱、設定密碼，就能開始玩。遊戲進度會存在這個帳號裡，換電腦或手機登入同一個帳號就能接著玩。';setTimeout(()=>$('rn').focus(),0)}
  if(v==='fCode'){$('h').textContent='輸入邀請代碼';$('intro').textContent='';setTimeout(()=>$('cc').focus(),0)}
 }
 $('toLogin').addEventListener('click',()=>{say('');show('fLogin')});
 $('toReg').addEventListener('click',()=>{say('');show('fReg')});
 $('toCode').addEventListener('click',()=>{say('');show('fCode')});
+$('swIn').addEventListener('click',()=>{say('');show('fLogin')});
+$('swReg').addEventListener('click',()=>{say('');if(FULL){K='';FULL=false}show('fReg')});
+/* 從貼上的整串連結或代碼取出 16 個字的邀請代碼 */
+const pickCode=t=>{const m=String(t).match(/[#&?]k=([A-Za-z0-9-]{16,24})/);return FW.normCode(m?m[1]:t)};
 $('spw').addEventListener('change',()=>{const t=$('spw').checked?'text':'password';$('rp').type=$('rp2').type=t});
 $('enter').addEventListener('click',()=>location.href='./');
 $('out').addEventListener('click',async()=>{await FW.logout();say('已登出。','ok');show('fLogin')});
@@ -127,6 +139,10 @@ $('fReg').addEventListener('submit',async e=>{e.preventDefault();const f=e.targe
  if(!/^[a-z0-9]{3,12}$/.test(name)){say('帳號名稱要 3 到 12 個英文字母或數字，不能有空白或符號。','bad');$('rn').focus();return}
  if(a.length<8){say('密碼至少要 8 個字。','bad');$('rp').focus();return}
  if(a!==b){say('兩次輸入的密碼不一樣。','bad');$('rp2').focus();return}
+ if(!K){const c=pickCode($('ri').value);if(c.length!==16){say('請貼上邀請連結，或輸入 16 個字的邀請代碼（現在是 '+c.length+' 個字）。','bad');$('ri').focus();return}
+  busy(f,true);say('確認邀請中…');
+  try{const r=await FW.linkInfo(c);if(r.full){busy(f,false);say('這個邀請連結的帳號名額已經滿了，請跟主辦人要新的連結。','bad');return}K=c}
+  catch(err){busy(f,false);say(err&&err.code==='revoked'?'這個邀請連結已經停用了，請跟主辦人要新的連結。':err&&err.code==='invalid'?'這個邀請連結或代碼不對，請再確認一次。':'沒辦法確認邀請：'+((err&&err.message)||err),'bad');return}}
  busy(f,true);say('建立中…');
  try{const r=await FW.register(K,name,a,remember());say('帳號 '+r.name+' 建立好了！正在進入小鎮…','ok');go()}
  catch(err){busy(f,false);say((err&&err.message)||'建立失敗，請再試一次。','bad');if(err&&err.code==='taken')$('rn').select()}});
