@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>輸入試玩代碼 · Fernwood 英語小鎮</title>
+<title>登入 · Fernwood 英語小鎮</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,24 +14,29 @@
 :root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#f1f4ee;--acc:#c9553a;--ok:#2f6b3f}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 16px}
-.card{width:100%;max-width:520px;background:var(--lite);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:30px 28px}
+.card{width:100%;max-width:480px;background:var(--lite);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:30px 28px}
 .brand{margin:0;font-family:"Pixelify Sans",sans-serif;color:#5a4d46}
 h1{margin:4px 0 6px;font:600 26px "Pixelify Sans","Noto Sans TC",sans-serif}
 p{margin:0 0 16px;color:#5a4d46}
-label{display:block;font-weight:600;margin-bottom:6px}
-.boxes{display:flex;align-items:center;gap:6px}
-.boxes input{flex:1 1 0;width:0;min-width:0;min-height:54px;text-align:center;font:700 22px Consolas,"Courier New",monospace;letter-spacing:3px;border:2px solid var(--ink);background:#fff;color:var(--ink);text-transform:uppercase;border-radius:0}
+label.f{display:block;font-weight:600;margin-top:14px}
+label.f small{font-weight:400;color:#5a4d46}
+input.t{display:block;width:100%;margin-top:6px;min-height:50px;padding:0 12px;font:600 18px Consolas,"Courier New",monospace;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:0}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;min-height:44px;font-weight:400}
 .chk input{width:20px;height:20px}
 button.go{margin-top:14px;width:100%;min-height:52px;background:var(--ink);color:var(--lite);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--acc);font:700 17px "Noto Sans TC",sans-serif;cursor:pointer}
 button.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--acc)}
 button.go:disabled{opacity:.6;cursor:default}
+button.lnk{background:none;border:0;padding:6px 0;min-height:44px;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
+button.sec{margin-top:10px;width:100%;min-height:48px;background:#fff;color:var(--ink);border:2px solid var(--ink);font:600 16px "Noto Sans TC",sans-serif;cursor:pointer}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .msg{min-height:24px;margin-top:12px;font-weight:600}
+.msg:empty{display:none}
 .bad{padding:10px 12px;background:#fbe3dc;border:2px solid var(--acc);color:#8a2f1c}
 .ok{padding:10px 12px;background:#dcebd9;border:2px solid var(--ok);color:#1f4a2b}
-.alt{border-top:1px dashed #a9b5a4;margin-top:22px;padding-top:14px;font-size:14px}
+.alt{border-top:1px dashed #a9b5a4;margin-top:22px;padding-top:10px;font-size:14px;display:flex;flex-direction:column;align-items:flex-start}
+.who{font:700 22px Consolas,monospace}
 a{color:var(--ink)}a:hover{color:var(--acc)}
+[hidden]{display:none!important}
 </style>
 <script src="config.js"></script>
 <script src="platform.js"></script>
@@ -39,55 +44,110 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 <body>
 <main class="card">
 <p class="brand">Fernwood 英語小鎮</p>
-<h1>輸入試玩代碼</h1>
-<p id="intro">通常只要點邀請你的人傳來的<b>連結</b>就能直接玩。拿到的是代碼的話，在下面輸入：16 個英文字母和數字，大小寫都可以，可以整串貼上。</p>
-<form id="f" novalidate>
-<label for="c0">試玩代碼</label>
-<div class="boxes">
-<input id="c0" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 1 段">
-<span aria-hidden="true">–</span>
-<input id="c1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 2 段">
-<span aria-hidden="true">–</span>
-<input id="c2" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 3 段">
-<span aria-hidden="true">–</span>
-<input id="c3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="代碼第 4 段">
-</div>
-<label class="chk"><input type="checkbox" id="rem" checked> 記住這台電腦，下次不用再輸入</label>
-<div class="msg" id="m" role="status" aria-live="polite"></div>
-<button class="go" id="go" type="submit">開始玩</button>
+<h1 id="h">登入</h1>
+<p id="intro"></p>
+
+<section id="vIn" hidden>
+ <p>目前登入的帳號</p>
+ <div class="who" id="who"></div>
+ <button class="go" type="button" id="enter">進入小鎮</button>
+ <button class="sec" type="button" id="out">登出，換別的帳號</button>
+</section>
+
+<form id="fLogin" novalidate hidden>
+ <label class="f" for="ln">帳號名稱</label>
+ <input class="t" id="ln" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="12">
+ <label class="f" for="lp">密碼</label>
+ <input class="t" id="lp" type="password" autocomplete="current-password" maxlength="72">
+ <label class="chk"><input type="checkbox" class="rem" checked> 在這台裝置保持登入</label>
+ <button class="go" type="submit">登入</button>
 </form>
-<div class="alt"><a href="settings.html#gem">我有自己的 Gemini／ElevenLabs 金鑰，不用代碼</a></div>
+
+<form id="fReg" novalidate hidden>
+ <label class="f" for="rn">帳號名稱 <small>3 到 12 個英文字母或數字，例如 amy 或 tom2026</small></label>
+ <input class="t" id="rn" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="12">
+ <label class="f" for="rp">密碼 <small>至少 8 個字</small></label>
+ <input class="t" id="rp" type="password" autocomplete="new-password" maxlength="72">
+ <label class="f" for="rp2">再輸入一次密碼</label>
+ <input class="t" id="rp2" type="password" autocomplete="new-password" maxlength="72">
+ <label class="chk"><input type="checkbox" id="spw"> 顯示密碼</label>
+ <label class="chk"><input type="checkbox" class="rem" checked> 在這台裝置保持登入</label>
+ <p style="margin:6px 0 0;font-size:14px"><b>請記好帳號名稱和密碼。</b>忘記密碼沒辦法找回，只能重新建立帳號、從頭開始。</p>
+ <button class="go" type="submit">建立帳號並開始玩</button>
+</form>
+
+<form id="fCode" novalidate hidden>
+ <label class="f" for="cc">邀請代碼 <small>16 個英文字母和數字，可以整串貼上</small></label>
+ <input class="t" id="cc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
+ <button class="go" type="submit">下一步</button>
+</form>
+
+<div class="msg" id="m" role="status" aria-live="polite"></div>
+
+<div class="alt">
+ <button type="button" class="lnk" id="toLogin" hidden>我已經有帳號了：登入</button>
+ <button type="button" class="lnk" id="toReg" hidden>還沒有帳號：用這個邀請建立帳號</button>
+ <button type="button" class="lnk" id="toCode" hidden>我拿到的是 16 個字的邀請代碼</button>
+ <a href="settings.html#gem" style="padding:6px 0">我有自己的 Gemini／ElevenLabs 金鑰，不用帳號</a>
+</div>
 </main>
 <script>
-const B=[0,1,2,3].map(i=>document.getElementById('c'+i));
-const m=document.getElementById('m'),go=document.getElementById('go');
+const $=id=>document.getElementById(id);
+const m=$('m');
 const say=(t,c)=>{m.textContent=t;m.className='msg'+(c?' '+c:'')};
-const clean=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'');
-function spread(str,from){str=clean(str);let i=from;while(str&&i<4){B[i].value=str.slice(0,4);str=str.slice(4);i++}
- const next=B.find(b=>b.value.length<4);(next||B[3]).focus()}
-B.forEach((b,i)=>{
- b.addEventListener('input',()=>{const v=clean(b.value);if(v.length>4){spread(v,i);return}b.value=v;if(v.length===4&&i<3)B[i+1].focus()});
- b.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(clean(t).length>4){e.preventDefault();spread(t,i)}});
- b.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!b.value&&i>0){B[i-1].focus();e.preventDefault()}});
-});
+const remember=()=>[...document.querySelectorAll('.rem')].every(x=>x.checked);
+let K='',LABEL='',FULL=false;
+function show(v){
+ ['vIn','fLogin','fReg','fCode'].forEach(id=>$(id).hidden=id!==v);
+ const info=FW.codeInfo();
+ $('toLogin').hidden=!(v==='fReg'||v==='fCode');
+ $('toReg').hidden=!(v==='fLogin'&&K&&!FULL);
+ $('toCode').hidden=!(v==='fLogin'&&!K);
+ if(v==='vIn'){$('h').textContent='歡迎回來';$('intro').textContent='';$('who').textContent=info.name}
+ if(v==='fLogin'){$('h').textContent='登入';$('intro').innerHTML=K?'用你的帳號名稱和密碼登入。':'用你的帳號名稱和密碼登入。還沒有帳號的話，請點邀請你的人傳來的<b>邀請連結</b>來建立。';setTimeout(()=>$('ln').focus(),0)}
+ if(v==='fReg'){$('h').textContent='建立帳號';$('intro').innerHTML='你收到了邀請！取一個帳號名稱、設定密碼，就能開始玩。遊戲進度會存在這個帳號裡，換電腦或手機登入同一個帳號就能接著玩。';setTimeout(()=>$('rn').focus(),0)}
+ if(v==='fCode'){$('h').textContent='輸入邀請代碼';$('intro').textContent='';setTimeout(()=>$('cc').focus(),0)}
+}
+$('toLogin').addEventListener('click',()=>{say('');show('fLogin')});
+$('toReg').addEventListener('click',()=>{say('');show('fReg')});
+$('toCode').addEventListener('click',()=>{say('');show('fCode')});
+$('spw').addEventListener('change',()=>{const t=$('spw').checked?'text':'password';$('rp').type=$('rp2').type=t});
+$('enter').addEventListener('click',()=>location.href='./');
+$('out').addEventListener('click',async()=>{await FW.logout();say('已登出。','ok');show('fLogin')});
+const busy=(f,on)=>f.querySelectorAll('button,input').forEach(x=>x.disabled=on);
+const go=()=>setTimeout(()=>location.href='./',600);
+
+$('fLogin').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,name=$('ln').value.trim(),pass=$('lp').value;
+ if(!name||!pass){say('請填帳號名稱和密碼。','bad');return}
+ busy(f,true);say('登入中…');
+ try{const r=await FW.login(name,pass,remember());say('歡迎回來，'+r.name+'！正在進入小鎮…','ok');go()}
+ catch(err){busy(f,false);say((err&&err.message)||'登入失敗，請再試一次。','bad');$('lp').select()}});
+
+$('fReg').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,name=$('rn').value.trim().toLowerCase(),a=$('rp').value,b=$('rp2').value;
+ if(!/^[a-z0-9]{3,12}$/.test(name)){say('帳號名稱要 3 到 12 個英文字母或數字，不能有空白或符號。','bad');$('rn').focus();return}
+ if(a.length<8){say('密碼至少要 8 個字。','bad');$('rp').focus();return}
+ if(a!==b){say('兩次輸入的密碼不一樣。','bad');$('rp2').focus();return}
+ busy(f,true);say('建立中…');
+ try{const r=await FW.register(K,name,a,remember());say('帳號 '+r.name+' 建立好了！正在進入小鎮…','ok');go()}
+ catch(err){busy(f,false);say((err&&err.message)||'建立失敗，請再試一次。','bad');if(err&&err.code==='taken')$('rn').select()}});
+
+async function useInvite(code){
+ K=FW.normCode(code);say('確認邀請中…');
+ try{const r=await FW.linkInfo(K);LABEL=r.label||'';FULL=!!r.full;
+  if(FULL){say('這個邀請連結的帳號名額已經滿了。已經有帳號的話，直接登入就好。','bad');show('fLogin');return}
+  say('');show('fReg')}
+ catch(err){K='';say(err&&err.code==='revoked'?'這個邀請連結已經停用了，請向邀請你的人要新的連結。':err&&err.code==='invalid'?'這個邀請連結不對，或已經換成新連結了，請向邀請你的人要新的連結。':'沒辦法確認邀請：'+((err&&err.message)||err),'bad');show('fLogin')}}
+$('fCode').addEventListener('submit',e=>{e.preventDefault();const c=FW.normCode($('cc').value);if(c.length!==16){say('邀請代碼要 16 個字，現在是 '+c.length+' 個。','bad');return}useInvite(c)});
+
 const q=new URLSearchParams(location.search);
-if(q.get('r')==='1')say('這個邀請連結已經停用了。想繼續玩，請向邀請你的人要新的連結。','bad');
-else if(q.get('r')==='2')say('這個連結或代碼已經失效（可能換新了）。請向邀請你的人要新的連結。','bad');
-else if(FW.getCode())say('這台電腦已經記住一組代碼了，直接開始玩，或輸入新的代碼。','ok');
-if(!FW.FN)say('這個網站還沒接上伺服器，暫時只能用自己的金鑰玩。','bad');
-document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();
- const code=B.map(b=>b.value).join('');
- if(!code&&FW.getCode()){location.href='./';return}
- if(code.length!==16){say('代碼要 16 個字，現在只有 '+code.length+' 個。','bad');(B.find(b=>b.value.length<4)||B[0]).focus();return}
- go.disabled=true;say('確認中…');
- try{const r=await FW.tryCode(code,document.getElementById('rem').checked);
-  say('歡迎'+(r.label&&r.label!=='未命名'?'，'+r.label:'')+'！正在進入小鎮…','ok');setTimeout(()=>location.href='./',700)}
- catch(err){go.disabled=false;document.querySelector('h1').textContent='輸入試玩代碼';
-  say(err&&err.code==='revoked'?'這個連結已經停用了，請向邀請你的人要新的連結。':err&&err.code==='invalid'?'代碼不對，或這個連結已經換新了，請向邀請你的人要新的連結。':'沒辦法確認代碼：'+((err&&err.message)||err)+'。可以再按一次「開始玩」。','bad')}});
-/* 邀請連結：網址後面的 #k=代碼 自動填好、自動確認，並馬上從網址拿掉 */
 const hk=(location.hash.match(/[#&]k=([A-Za-z0-9-]{16,24})/)||[])[1];
-if(hk&&FW.FN){history.replaceState(null,'',location.pathname);document.querySelector('h1').textContent='正在確認邀請連結';spread(hk,0);document.getElementById('rem').checked=true;document.getElementById('f').requestSubmit()}
-else B[0].focus();
+if(hk)history.replaceState(null,'',location.pathname);
+if(!FW.FN){say('這個網站還沒接上伺服器，暫時只能用自己的金鑰玩。','bad');show('fLogin')}
+else if(hk)useInvite(hk)
+else if(FW.getCode())show('vIn');
+else{show('fLogin');
+ if(q.get('r')==='1')say('你的帳號所屬的邀請連結已經停用了。想繼續玩，請跟邀請你的人聯絡。','bad');
+ else if(q.get('r')==='3')say('請重新登入。','ok')}
 </script>
 </body>
 </html>

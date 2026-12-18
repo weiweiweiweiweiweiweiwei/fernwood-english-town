@@ -96,7 +96,7 @@ mark{background:#f6d58a;color:inherit}
 </nav>
 
 <section id="acct" role="tabpanel" aria-labelledby="t-acct">
- <h2>試玩代碼與雲端存檔</h2>
+ <h2>帳號與雲端存檔</h2>
  <div id="acctBody"></div>
  <div class="msg" id="am"></div>
 </section>
@@ -124,7 +124,7 @@ mark{background:#f6d58a;color:inherit}
 <section id="gem" role="tabpanel" aria-labelledby="t-gem">
  <h2>Gemini：AI 對話、批改、翻譯</h2>
  <fieldset class="src" id="gemSrc" style="border:0;padding:0"><legend style="font-weight:600">用誰的額度</legend>
-  <label><input type="radio" name="gemSrc" value=""> 主辦人提供（試玩代碼）</label>
+  <label><input type="radio" name="gemSrc" value=""> 主辦人提供（登入帳號）</label>
   <label><input type="radio" name="gemSrc" value="own"> 用我自己的 Gemini 金鑰</label>
  </fieldset>
  <div class="ownonly" id="gemOwn">
@@ -141,11 +141,11 @@ mark{background:#f6d58a;color:inherit}
 <section id="el" role="tabpanel" aria-labelledby="t-el">
  <h2>ElevenLabs：角色的聲音</h2>
  <fieldset class="src" id="elSrc" style="border:0;padding:0"><legend style="font-weight:600">用誰的額度</legend>
-  <label><input type="radio" name="elSrc" value=""> 主辦人提供（試玩代碼）</label>
+  <label><input type="radio" name="elSrc" value=""> 主辦人提供（登入帳號）</label>
   <label><input type="radio" name="elSrc" value="own"> 用我自己的 ElevenLabs 金鑰</label>
  </fieldset>
  <div class="ownonly" id="elOwn">
- <p class="note">沒有金鑰也沒有代碼時，角色會用電腦內建語音。每次說話都會用掉 ElevenLabs 的字數額度。金鑰只存在這台電腦的瀏覽器裡。</p>
+ <p class="note">沒有金鑰也沒有登入時，角色會用電腦內建語音。每次說話都會用掉 ElevenLabs 的字數額度。金鑰只存在這台電腦的瀏覽器裡。</p>
  <label for="elKey">ElevenLabs API 金鑰</label>
  <input id="elKey" type="password" autocomplete="off" placeholder="sk_…">
  <label for="elModel">語音模型</label>
@@ -156,7 +156,7 @@ mark{background:#f6d58a;color:inherit}
  </select><button type="button" id="elLoadM">讀取可用模型</button></div>
  <p class="note">遊戲要即時回話，建議用名字有 flash 或 turbo 的模型。品質版（例如 eleven_v4、eleven_v3）反應會慢很多。</p>
  </div>
- <p class="note" id="elHostNote">用試玩代碼時，語音模型由主辦人決定；聲音表現和每個角色的聲音可以自己調。</p>
+ <p class="note" id="elHostNote">登入帳號時，語音模型由主辦人決定；聲音表現和每個角色的聲音可以自己調。</p>
 
  <label>聲音表現</label>
  <div class="sl"><span>穩定度</span><input type="range" id="stability" min="0" max="1" step="0.05"><b id="stabilityV"></b></div>
@@ -180,7 +180,7 @@ mark{background:#f6d58a;color:inherit}
 
 <section id="io" role="tabpanel" aria-labelledby="t-io">
  <h2>匯入、匯出存檔</h2>
- <p class="note">匯入會把檔案裡的進度和聊天紀錄存進這組試玩代碼的雲端存檔，並取代這台電腦上的進度。需要先輸入試玩代碼。</p>
+ <p class="note">匯入會把檔案裡的進度和聊天紀錄存進你的帳號，取代帳號裡目前的進度。需要先登入。</p>
  <div class="row"><input type="file" id="impFile" accept=".json,application/json"><button type="button" id="impGo">匯入</button></div>
  <div class="row" style="margin-top:10px"><button type="button" id="expGo">匯出備份檔</button><span class="note">把雲端上的進度和所有聊天紀錄下載成一個檔案。</span></div>
  <div class="msg" id="im"></div>
@@ -251,7 +251,7 @@ $('gemModel').addEventListener('change',()=>{S.gemModel=$('gemModel').value;pers
 $('gemLoad').addEventListener('click',async()=>{if(!S.gemKey){msg('gm','請先填入金鑰。','bad');return}msg('gm','讀取中…');
  try{const ms=await FW.listGeminiModels(S.gemKey);ms.sort((a,b)=>FW.rankModel(b)-FW.rankModel(a));fillGemModels(ms);msg('gm','找到 '+ms.length+' 個文字模型。名字有 flash 的比較快，pro 比較聰明但慢。','ok')}
  catch(e){msg('gm','讀取失敗：'+e.message,'bad')}});
-$('gemTest').addEventListener('click',async()=>{if(!FW.gemMode(S)){msg('gm','請先輸入試玩代碼或填入金鑰。','bad');return}msg('gm','送出中…');const t0=performance.now();
+$('gemTest').addEventListener('click',async()=>{if(!FW.gemMode(S)){msg('gm','請先登入帳號或填入金鑰。','bad');return}msg('gm','送出中…');const t0=performance.now();
  try{const r=await FW.gemini('You are Jamie, a friendly barista. Greet a 10-year-old customer in one short sentence. Reply as JSON: {"reply": "..."}');
   const m=FW.gemMode(S)==='code'?'主辦人的模型':FW.settings().gemModel||FW.settings().gemAuto;S=FW.settings();
   msg('gm','成功（'+((performance.now()-t0)/1000).toFixed(1)+' 秒，模型 '+m+'）：'+(r&&r.reply||JSON.stringify(r)),'ok');fillGemModels([...$('gemModel').options].map(o=>o.value).filter(Boolean))}
@@ -296,23 +296,34 @@ $('elLoadV').addEventListener('click',async()=>{if(!S.elKey){msg('em','請先填
    .sort((a,b)=>(a.g==='female'?0:a.g==='male'?1:2)-(b.g==='female'?0:b.g==='male'?1:2)||a.label.localeCompare(b.label));
   renderPickers();msg('em','讀到 '+VOICES.length+' 個聲音。','ok')}catch(e){msg('em','讀取失敗：'+e.message+'（也可以直接貼上聲音 ID）','bad')}});
 document.querySelectorAll('[data-try]').forEach(b=>b.addEventListener('click',async()=>{const npc=b.dataset.try;
- if(!FW.elMode(S)){msg('em','請先輸入試玩代碼或填入金鑰。','bad');return}if(!FW.voiceFor(FW.settings(),npc)){msg('em','這個角色還沒有聲音，也沒有預設聲音。','bad');return}
+ if(!FW.elMode(S)){msg('em','請先登入帳號或填入金鑰。','bad');return}if(!FW.voiceFor(FW.settings(),npc)){msg('em','這個角色還沒有聲音，也沒有預設聲音。','bad');return}
  msg('em','產生中…（這個聲音第一次用會比較久）');const t0=performance.now();
  try{await FW.speakEl("Hi there! Welcome to Fernwood. Would you like a hot chocolate today?",{npc:npc||undefined});
   msg('em','播完了（從按下到播完 '+((performance.now()-t0)/1000).toFixed(1)+' 秒）。','ok')}
  catch(e){if(e&&e.code==='viewer_stopped')return;msg('em','試聽失敗：'+((e&&(e.message||e.code))||e),'bad')}}));
 
-/* ---------- 試玩代碼 ---------- */
+/* ---------- 帳號 ---------- */
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 async function renderAcct(){const box=$('acctBody');const info=FW.codeInfo();
- if(!info){box.innerHTML='<p class="note">還沒輸入試玩代碼。用代碼玩的時候，AI 對話和角色聲音都用主辦人的額度，進度也會存到雲端。沒有代碼的話，可以到 Gemini、ElevenLabs 分頁填自己的金鑰，進度只存在這台電腦。</p><div class="row"><a class="btn pri" href="code.html">輸入試玩代碼</a></div>';syncSrc();return}
- box.innerHTML=`<p class="note">用代碼玩的時候，AI 對話和角色聲音都用主辦人的額度。進度和聊天紀錄跟著代碼存在雲端，換台電腦輸入同一組代碼就能接著玩。</p>
-  <div class="row" style="justify-content:space-between"><div><div class="note">目前登入</div><b style="font-size:18px">${esc(info.label&&info.label!=='未命名'?info.label:'試玩代碼')}</b> <span style="font-family:Consolas,monospace">•••• •••• •••• ${esc(info.tail||'')}</span></div><button type="button" id="out">登出代碼</button></div>
+ if(!info){box.innerHTML='<p class="note">還沒有登入。用帳號玩的時候，AI 對話和角色聲音都用主辦人的額度，進度和聊天紀錄存在帳號裡。帳號要用邀請你的人傳來的邀請連結建立。也可以到 Gemini、ElevenLabs 分頁填自己的金鑰，那樣進度只存在這台電腦。</p><div class="row"><a class="btn pri" href="code.html">登入</a></div>';syncSrc();return}
+ box.innerHTML=`<p class="note">AI 對話和角色聲音都用主辦人的額度。進度和聊天紀錄存在你的帳號裡，不會留在這台電腦上；換電腦或手機，登入同一個帳號就能接著玩。</p>
+  <div class="row" style="justify-content:space-between"><div><div class="note">目前登入</div><b style="font-size:20px;font-family:Consolas,monospace">${esc(info.name||'')}</b></div><div class="row"><button type="button" id="pwBtn">改密碼</button><button type="button" id="out">登出</button></div></div>
+  <form id="pwF" hidden novalidate style="margin-top:12px">
+   <label>目前的密碼<input type="password" id="pwO" autocomplete="current-password" maxlength="72"></label>
+   <label>新密碼（至少 8 個字）<input type="password" id="pwN" autocomplete="new-password" maxlength="72"></label>
+   <label>再輸入一次新密碼<input type="password" id="pwN2" autocomplete="new-password" maxlength="72"></label>
+   <div class="row"><button type="submit" class="pri">儲存新密碼</button><button type="button" id="pwX">取消</button></div>
+  </form>
   <div class="use" id="use"><p class="note">讀取今天的用量…</p></div>`;
- $('out').addEventListener('click',()=>{if(!confirm('要登出這組代碼嗎？這台電腦上的進度會留著，但之後要再輸入代碼才能用主辦人的額度和雲端存檔。'))return;FW.clearCode();renderAcct();msg('am','已登出代碼。','ok')});
+ $('out').addEventListener('click',async()=>{await FW.logout();location.href='code.html'});
+ $('pwBtn').addEventListener('click',()=>{$('pwF').hidden=false;$('pwO').focus()});
+ $('pwX').addEventListener('click',()=>{$('pwF').hidden=true;$('pwF').reset()});
+ $('pwF').addEventListener('submit',async e=>{e.preventDefault();const o=$('pwO').value,n=$('pwN').value;
+  if(n.length<8){msg('am','新密碼至少要 8 個字。','bad');return}if(n!==$('pwN2').value){msg('am','兩次輸入的新密碼不一樣。','bad');return}
+  try{await FW.passwd(o,n);$('pwF').hidden=true;$('pwF').reset();msg('am','密碼已更新。其他裝置上的登入會被登出，要用新密碼重新登入。','ok')}catch(er){msg('am',er.message||String(er),'bad')}});
  try{const r=await FW.codeStatus();const bar=(u,l,unit)=>{const p=l?Math.min(100,Math.round(u/l*100)):0;return `<span><span>${unit[0]}</span><span>${fmt(u)} / ${fmt(l)} ${unit[1]}</span></span><div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${unit[0]}"><i style="width:${p}%"></i></div>`};
-  $('use').innerHTML=`<div>${bar(r.used.calls,r.limits.calls,['今天的 AI 對話','次'])}</div><div>${bar(r.used.chars,r.limits.chars,['今天的角色語音','字'])}</div>`}
+  $('use').innerHTML=`<div>${bar(r.used.calls,r.limits.calls,['今天的 AI 對話','次'])}</div><div>${bar(r.used.chars,r.limits.chars,['今天的角色語音','字'])}</div><p class="note">這是邀請連結的每日額度，同一個邀請連結建立的帳號一起用。</p>`}
  catch(e){$('use').innerHTML='<p class="note">讀不到用量：'+esc(e.message||e)+'</p>'}
  syncSrc()}
 renderAcct();
@@ -320,16 +331,14 @@ renderAcct();
 /* ---------- 匯入、匯出 ---------- */
 const GAMEKEY='fernwood-v2',CHATKEY='fernwood-chats-v2';
 $('impGo').addEventListener('click',async()=>{const f=$('impFile').files[0];if(!f){msg('im','請先選擇存檔檔案。','bad');return}
- if(!FW.getCode()){msg('im','請先在「帳號與存檔」分頁輸入試玩代碼。','bad');return}
+ if(!FW.getCode()){msg('im','請先登入帳號。','bad');return}
  let j;try{j=JSON.parse(await f.text())}catch(e){msg('im','這個檔案不是存檔格式。','bad');return}
  if(!j||!j.life||j.life.v!==2){msg('im','這個檔案不是 Fernwood 的存檔。','bad');return}
  const chats=(j.chats||[]).filter(c=>c&&c.npc&&c.at&&c.data);
- if(!confirm('要匯入嗎？雲端和這台電腦上目前的進度會被檔案裡的進度取代（'+(j.life.age||'?')+' 歲、第 '+(j.life.day||1)+' 天、'+chats.length+' 段聊天紀錄）。'))return;
+ if(!confirm('要匯入嗎？帳號裡目前的進度會被檔案裡的進度取代（'+(j.life.age||'?')+' 歲、第 '+(j.life.day||1)+' 天、'+chats.length+' 段聊天紀錄）。'))return;
  msg('im','匯入中…');
  try{const r=await FW.play('import',{life:j.life,chats:chats.map(c=>({npc:c.npc,at:+c.at,data:c.data}))});
-  localStorage.setItem(GAMEKEY,JSON.stringify(j.life));
-  const loc={};chats.forEach(c=>{(loc[c.npc]=loc[c.npc]||[]).push(c.data)});for(const k in loc)loc[k]=loc[k].sort((a,b)=>a.at-b.at).slice(-8);localStorage.setItem(CHATKEY,JSON.stringify(loc));
-  msg('im','匯入完成：進度和 '+r.chats+' 段聊天紀錄都存進雲端了。回到遊戲就能接著玩。','ok')}
+  msg('im','匯入完成：進度和 '+r.chats+' 段聊天紀錄都存進帳號了。回到遊戲就能接著玩。','ok')}
  catch(e){msg('im','匯入失敗：'+(e.message||e),'bad')}});
 $('expGo').addEventListener('click',async()=>{let life=null,chats=[];
  msg('im','準備中…');
@@ -382,7 +391,7 @@ $('expGo').addEventListener('click',async()=>{let life=null,chats=[];
  $('mAskF').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
   const q=$('mAskQ').value.trim();if(!q){$('mAskQ').focus();return}
   const out=$('mAns');
-  if(!FW.hasGemini()){out.innerHTML='<div class="ans">還沒有 Gemini 可以用：請到「<a href="#acct">帳號與存檔</a>」輸入試玩代碼，或到「<a href="#gem">Gemini</a>」填自己的金鑰。也可以先用下面的搜尋找找看。</div>';return}
+  if(!FW.hasGemini()){out.innerHTML='<div class="ans">還沒有 Gemini 可以用：請到「<a href="#acct">帳號與存檔</a>」登入帳號，或到「<a href="#gem">Gemini</a>」填自己的金鑰。也可以先用下面的搜尋找找看。</div>';return}
   busy=true;$('mAskB').disabled=true;out.innerHTML='<div class="ans"><div class="q">你問：'+ESC(q)+'</div>想一下…</div>';
   const hist=H.slice(-3).map(h=>'Player: '+h.q+'\nYou: '+h.a).join('\n');
   const prompt=`You are the help desk of "Fernwood 英語小鎮", a pixel-art English conversation game for players in Taiwan. Answer the player's question using ONLY the game manual below.

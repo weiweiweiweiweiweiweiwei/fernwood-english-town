@@ -1,5 +1,5 @@
 /* Fernwood 網頁版：把遊戲原本向 Claude 要的功能，換成 Gemini、ElevenLabs 和 Supabase。
-   兩種玩法：用主辦人發的「試玩代碼」（AI、聲音都走主辦人的額度，透過 Supabase 上的 fw-play 轉送，存檔跟著代碼走），
+   兩種玩法：用主辦人發的邀請連結註冊帳號（AI、聲音都走主辦人的額度，透過 Supabase 上的 fw-play 轉送，存檔跟著帳號走、不存在電腦上），
    或填自己的金鑰（金鑰只存在這台電腦，直接送到 Google、ElevenLabs）。
    遊戲透過 window.claude.use(名稱) 取得功能：sample（AI 文字）、tts（語音）、dictation（語音輸入）、db 與 user（雲端存檔）。 */
 (function(){
@@ -16,36 +16,43 @@ const DEF={gemSrc:'',elSrc:'',gemKey:'',gemModel:'',gemAuto:'',elKey:'',elModel:
 function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){}const mine={};Object.entries((s&&s.voices)||{}).forEach(([k,v])=>{if(v)mine[k]=v});return Object.assign({},DEF,s,{defVoice:(s&&s.defVoice)||DEF_VOICE,voices:Object.assign({},DEF_VOICES,mine)})}
 function saveSettings(s){localStorage.setItem(SKEY,JSON.stringify(s))}
 
-/* ---------- 試玩代碼 ---------- */
+/* ---------- 帳號（邀請連結註冊，帳號名稱＋密碼登入） ---------- */
 const CFG=window.FW_CONFIG||{};
 const FN=CFG.supabaseUrl?CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/':'';
-const CKEY='fw-code';
+const CKEY='fw-session';
 const normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-function codeInfo(){for(const st of [localStorage,sessionStorage]){try{const j=JSON.parse(st.getItem(CKEY)||'null');if(j&&j.code)return j}catch(e){}}return null}
-function getCode(){const j=codeInfo();return j?j.code:''}
+/* 舊版的「代碼登入」和存在這台電腦上的進度都不再使用：存檔、對話紀錄只放在帳號裡 */
+const LOCAL_GAME=['fernwood-v2','fernwood-chats-v2'];
+try{localStorage.removeItem('fw-code');sessionStorage.removeItem('fw-code')}catch(e){}
+function codeInfo(){for(const st of [localStorage,sessionStorage]){try{const j=JSON.parse(st.getItem(CKEY)||'null');if(j&&j.token)return j}catch(e){}}return null}
+function getCode(){const j=codeInfo();return j?j.token:''}
 function setCode(info,remember){clearCode();(remember===false?sessionStorage:localStorage).setItem(CKEY,JSON.stringify(info))}
-function clearCode(){localStorage.removeItem(CKEY);sessionStorage.removeItem(CKEY)}
+function clearCode(){localStorage.removeItem(CKEY);sessionStorage.removeItem(CKEY);LOCAL_GAME.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}})}
 function gemMode(s){s=s||settings();const c=!!getCode()&&!!FN;if(s.gemSrc==='own')return s.gemKey?'own':(c?'code':null);return c?'code':(s.gemKey?'own':null)}
 function elMode(s){s=s||settings();const c=!!getCode()&&!!FN;if(s.elSrc==='own')return s.elKey?'own':(c?'code':null);return c?'code':(s.elKey?'own':null)}
 const hasGemini=()=>!!gemMode();
 const hasEleven=()=>!!elMode();
 const onGate=()=>/code\.html$|settings\.html$|admin\.html$/.test(location.pathname);
-function kicked(why){clearCode();if(!onGate())location.replace('code.html?r='+(why==='revoked'?'1':'2'))}
-/* 送到 fw-play；raw=true 時回傳原始 Response（語音串流用） */
-async function play(action,body,{raw=false,signal,code}={}){
+function kicked(why){clearCode();if(!onGate())location.replace('code.html?r='+(why==='revoked'?'1':'3'))}
+async function call(body,{raw=false,signal}={}){
  if(!FN)throw{code:'no_server',message:'這個網站還沒接上伺服器'};
- const c=code||getCode();if(!c)throw{code:'no_code',message:'還沒輸入試玩代碼'};
- const res=await fetch(FN+'fw-play',{method:'POST',signal,headers:{'Content-Type':'application/json',apikey:CFG.supabaseKey},body:JSON.stringify(Object.assign({},body,{code:c,action}))});
+ const res=await fetch(FN+'fw-play',{method:'POST',signal,headers:{'Content-Type':'application/json',apikey:CFG.supabaseKey},body:JSON.stringify(body)});
  if(res.ok)return raw?res:res.json();
  let j={};try{j=await res.json()}catch(e){}
- if(res.status===403&&!code&&(j.error==='revoked'||j.error==='invalid'))kicked(j.error);
  throw{code:j.error||('http_'+res.status),message:j.message||('HTTP '+res.status),status:res.status}}
-/* 用新代碼登入：成功就記住，回傳代碼資訊 */
-async function tryCode(raw,remember){const c=normCode(raw);if(c.length!==16)throw{code:'format',message:'代碼要 16 個英文字母或數字'};
- const r=await play('verify',{},{code:c});const info={code:c,label:r.label,tail:r.tail};setCode(info,remember);return Object.assign({},info,r)}
-async function codeStatus(){return play('verify',{})}
+/* 登入後的請求都帶著登入憑證；憑證失效或連結被停用就回到登入頁 */
+async function play(action,body,{raw=false,signal}={}){
+ const t=getCode();if(!t)throw{code:'need_login',message:'請先登入'};
+ try{return await call(Object.assign({},body,{session:t,action}),{raw,signal})}
+ catch(e){if(e.code==='need_login'||e.code==='revoked')kicked(e.code);throw e}}
+const linkInfo=code=>call({action:'link_info',code:normCode(code)});
+async function login(name,pass,remember){const r=await call({action:'login',name,pass});setCode({token:r.token,name:r.name,label:r.label},remember);return r}
+async function register(code,name,pass,remember){const r=await call({action:'register',code:normCode(code),name,pass});setCode({token:r.token,name:r.name,label:r.label},remember);return r}
+async function logout(){const t=getCode();clearCode();if(t)try{await call({action:'logout',session:t})}catch(e){}}
+const passwd=(o,n)=>play('passwd',{old:o,new:n});
+async function codeStatus(){return play('me',{})}
 
-/* ---------- 雲端存檔（跟著試玩代碼） ---------- */
+/* ---------- 雲端存檔（跟著帳號） ---------- */
 const LIFE=/^data\/users\/([^/]+)\/life$/,CHAT=/^data\/users\/([^/]+)\/lists\/chat-([^/]+)\/(\d+)$/,CHATS=/^data\/users\/([^/]+)\/lists\/chat-([^/]+)$/;
 const snap=(d)=>({exists:d!=null,data:()=>d==null?undefined:d,metadata:{fromCache:false}});
 const db={
@@ -65,7 +72,7 @@ const db={
    async get(){const r=await play('chats_query',Object.assign({npc},q));
     return{docs:(r.rows||[]).map(x=>({id:String(x.at),data:()=>x.data})),metadata:{fromCache:false}}}};
   return b}};
-const user={id:async()=>{const j=codeInfo();return j?'code-'+(j.tail||'x'):null}};
+const user={id:async()=>{const j=codeInfo();return j?'acct-'+j.name:null}};
 
 /* ---------- Gemini（AI 文字） ---------- */
 const GAPI='https://generativelanguage.googleapis.com/v1beta';
@@ -184,8 +191,8 @@ const FONTS={
 function loadFont(k){const f=FONTS[k];if(!f||!f.g||document.getElementById('fwfont-'+k))return;const l=document.createElement('link');l.id='fwfont-'+k;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.g+'&display=swap';document.head.appendChild(l)}
 function applyFont(k){k=FONTS[k]?k:'pixel';loadFont(k);if(k==='pixel')document.documentElement.style.removeProperty('--f');else document.documentElement.style.setProperty('--f',FONTS[k].css+',"Noto Sans TC",system-ui,sans-serif')}
 applyFont(settings().font);
-window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,gemMode,elMode,getCode,codeInfo,setCode,clearCode,tryCode,codeStatus,play,FN,warm,warmAll,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
+window.FW={FONTS,loadFont,applyFont,NPCS,DEF_VOICES,DEF_VOICE,VOICE_NAMES,settings,saveSettings,hasGemini,hasEleven,gemMode,elMode,getCode,codeInfo,clearCode,linkInfo,login,register,logout,passwd,codeStatus,play,normCode,FN,warm,warmAll,gemini,listGeminiModels,rankModel,speakEl,stopVoice:()=>stopCur('viewer_stopped'),voiceFor,EAPI};
 if(hasEleven())setTimeout(warmAll,1500);
-/* 每次開網頁確認代碼還能用；被停用就請玩家重新輸入 */
+/* 每次開網頁確認還在登入狀態；憑證失效或連結被停用就回到登入頁 */
 if(getCode()&&FN&&!onGate())codeStatus().catch(()=>{});
 })();

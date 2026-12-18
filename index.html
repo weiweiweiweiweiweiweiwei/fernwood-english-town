@@ -13,7 +13,7 @@
 <script src="config.js"></script>
 <script src="platform.js"></script>
 <script src="events.js"></script>
-<script>/* 邀請連結（網址後面的 #k=代碼）跟這台電腦記住的不同時，先到代碼頁確認；沒有代碼、也沒填自己的金鑰時，也先到代碼頁 */(function(){if(!window.FW||!FW.FN)return;const m=location.hash.match(/[#&]k=([A-Za-z0-9-]{16,24})/),k=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,''):'';if(k){if(k!==FW.getCode()){location.replace('code.html#k='+k);return}history.replaceState(null,'',location.pathname+location.search)}if(!FW.getCode()&&!FW.settings().gemKey)location.replace('code.html')})();</script>
+<script>/* 邀請連結（網址後面的 #k=代碼）先到登入頁建立帳號；沒有登入、也沒填自己的金鑰時，也先到登入頁 */(function(){if(!window.FW||!FW.FN)return;const m=location.hash.match(/[#&]k=([A-Za-z0-9-]{16,24})/),k=m?m[1].toUpperCase().replace(/[^A-Z0-9]/g,''):'';if(k){location.replace('code.html#k='+k);return}if(!FW.getCode()&&!FW.settings().gemKey)location.replace('code.html')})();</script>
 <style>
 :root{color-scheme:light;--bg:#b9c4b8;--ink:#3f332e;--lite:#d6ded2;--deep:#2a211d;--acc:#c9553a;--f:"Pixelify Sans","Noto Sans TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -759,7 +759,9 @@ const PLACE_SA=[['Hi! Nice to meet you. Can you tell me a little about yourself?
 /* ---------- state ---------- */
 const KEY='fernwood-v2';
 const fresh=()=>({v:2,pv:0,rev:0,day:1,dk:'',money:0,age:0,passed:[],inv:{frame:3,rehearse:3},tasks:[],hist:[],tc:{},skips:{},sk:{},mem:{},own:[],log:[],notes:[],vu:{},ud:[],asks:[],pg:{unit:0,small:0,tut:0,mid:0},voice:1,scene:'street',x:60,done:0});
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===2)return Object.assign(fresh(),j)}catch(e){}return fresh()}
+/* 登入帳號時，進度只存在帳號裡（雲端），不讀也不寫這台電腦；用自己金鑰玩的才存在這台電腦 */
+const ACCT=!!(window.FW&&FW.FN&&FW.getCode());
+function loadLocal(){if(ACCT)return fresh();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===2)return Object.assign(fresh(),j)}catch(e){}return fresh()}
 /* 舊存檔（10/14/18 三階）轉成每一歲一階；街上咖啡店以後的店都往右移了 150 */
 function migrate(){
  if((S.pv||0)>=3)return;
@@ -779,7 +781,7 @@ function applyPrefs(){const d=window.FW?FW.settings():{};if(d.voice!=null)S.voic
 function setPref(k,v){S[k]=v;if(window.FW){const d=FW.settings();d[k]=v;FW.saveSettings(d)}}
 applyPrefs();
 let dbRef=null,dbOk=false,saveT=0,saving=false,dirty=false;
-function save(){S.rev=(S.rev||0)+1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbOk){clearTimeout(saveT);saveT=setTimeout(flush,1200)}}
+function save(){S.rev=(S.rev||0)+1;if(!ACCT)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbOk){clearTimeout(saveT);saveT=setTimeout(flush,1200)}}
 async function flush(){if(!dbOk||!dbRef)return;if(saving){dirty=true;return}saving=true;try{await dbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){}saving=false;if(dirty){dirty=false;flush()}}
 const owns=id=>S.own.includes(id);
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1754,6 +1756,7 @@ async function initDesktop(){
 $('#bi').addEventListener('click',async()=>{const ins=DESK&&DESK.install;if(!ins)return;try{if((await ins.state())==='installed'){if(ins.open)await ins.open()}else{await ins.request();toast('已安裝！之後可以從桌面或開始選單直接開啟');initDesktop()}}catch(e){toast('這裡無法安裝，請在 Claude 桌面版裡開啟這個遊戲')}});
 $('#mic').addEventListener('click',()=>{if(!DICT)return;if(listening){DICT.stop().catch(()=>{});return}const v=$('#din').value.trim();dBase=v?v+' ':'';DICT.start().catch(e=>{if(e&&e.code==='not_granted'){$('#mic').hidden=true;sysLine('麥克風權限沒有開啟，改用打字吧。')}})});
 let DB=null,UID=null;
+let dbDone;const dbReady=new Promise(r=>dbDone=r);
 async function initDb(){
  try{
   const [db,user]=await Promise.all([cap('db'),cap('user')]);if(!db||!user)return;
@@ -1762,11 +1765,14 @@ async function initDb(){
   let tm;const snap=await Promise.race([dbRef.get(),new Promise((_,rj)=>{tm=setTimeout(()=>rj(new Error('timeout')),10000)})]);clearTimeout(tm);
   if(snap.exists){const d=snap.data();if(d&&d.v===2&&(d.rev||0)>=(S.rev||0)){S=Object.assign(fresh(),JSON.parse(JSON.stringify(d)));applyState()}dbOk=true;if((S.rev||0)>((d&&d.rev)||0))flush()}
   else if(!(snap.metadata&&snap.metadata.fromCache)){dbOk=true;flush()}
- }catch(e){}
+ }catch(e){}finally{
+ dbDone(dbOk);
+ if(ACCT&&!dbOk)modal('<h2>連不上伺服器</h2><p>讀不到你帳號裡的遊戲進度。為了不蓋掉你的存檔，現在先不能玩。</p><p>請檢查網路，再重新整理頁面。</p>',[{label:'重新整理',cls:'pri',fn:()=>{location.reload();return false}}],{sticky:true});
+ }
 }
 function applyState(){
  if(convo||EX||ACC)return;migrate();migrate4();migrate5();applyPrefs();cur=SC[S.scene]?S.scene:'street';P.x=clamp(S.x||60,10,SC[cur].w-10);for(const k in LAY)delete LAY[k];
- if(S.age){refill();checkDay()}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(S.age){refill();checkDay()}if(!ACCT)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  hud();if(drawerOpen)renderDrawer();if(dictOpen)renderDict();
  if(S.age&&!$('#modal').hidden&&$('#mc').dataset.intro){QZ=null;closeModal()}
 }
@@ -2050,12 +2056,12 @@ function keepMemory(r,c){
 }
 /* transcripts: one record per conversation, kept forever (db) with a local copy of the latest ones */
 const CHATKEY='fernwood-chats-v2';
-function localChats(){try{return JSON.parse(localStorage.getItem(CHATKEY))||{}}catch(e){return{}}}
+function localChats(){if(ACCT)return{};try{return JSON.parse(localStorage.getItem(CHATKEY))||{}}catch(e){return{}}}
 function saveSession(c,now){
  if(!c.turns)return;
  const rec={npc:c.id,at:c.at,day:S.day,age:S.age,lines:c.lines.slice(-300).map(l=>({w:l.who==='npc'?'n':'m',t:String(l.t).slice(0,400)}))};
  const L=localChats();L[c.id]=[...(L[c.id]||[]).filter(x=>x.at!==c.at),rec].slice(-8);
- try{localStorage.setItem(CHATKEY,JSON.stringify(L))}catch(e){}
+ if(!ACCT)try{localStorage.setItem(CHATKEY,JSON.stringify(L))}catch(e){}
  if(!DB||!UID)return;
  clearTimeout(c.svT);const go=()=>DB.doc('data/users/'+UID+'/lists/chat-'+c.id+'/'+c.at).set(rec).catch(()=>{});
  if(now)go();else c.svT=setTimeout(go,700);
@@ -2148,7 +2154,7 @@ function placementIntro(){
  modal(`<h2>歡迎來到 Fernwood</h2><p>在這個小鎮，你會從小長大。角色的<b>年齡</b>就代表你的英文程度：小時候跟媽媽、老師、好朋友說話，長大後打工、面試、上班、出差。</p>
  <h3>怎麼長大</h3><ul class="howto"><li>每一歲有 3 個單元。每個單元：做 ${SMALL_N} 個小任務 → 到隔壁上家教補習 → 完成 1 個中任務</li><li>3 個單元都完成後，到學校考期中考，通過就長大一歲</li><li>家教 Nina 會用你自己說錯的句子幫你補習，也可以隨時問她問題</li></ul>
  <h3>卡住的時候</h3><ul class="howto"><li>可以直接打中文，對方會用英文接回來，你再用英文說一次</li><li>右邊的「詞典」可以查句型、單字和翻譯，都是免費的</li><li>考試時不能用任何輔助</li></ul>
- <p>先花 5 分鐘做個程度測驗，決定你從幾歲開始。</p>`,[{label:'開始測驗',cls:'pri',fn:()=>{modalAfter=placeMC}}],{sticky:true});
+ <h3>要不要做英文程度測驗？</h3><p>大約 5 分鐘，大部分是簡單的選擇題。系統會依結果決定你的角色從幾歲開始（也就是你的英文程度）。不想考試也沒關係，按「跳過」就從 <b>10 歲</b>開始，馬上去跟鎮上的人聊天。</p>`,[{label:'跳過，從 10 歲開始',fn:()=>startLife(10)},{label:'做程度測驗',cls:'pri',fn:()=>{modalAfter=placeMC}}],{sticky:true});
  $('#mc').dataset.intro='1';
 }
 /* 測驗畫面被別的視窗蓋掉時，從「任務」或走到人旁邊都能接著做 */
@@ -2547,8 +2553,8 @@ function myErrQs(age){
 if(S.age){refill();checkDay()}
 $('#place').textContent=placeZh(cur);
 hud();resize();requestAnimationFrame(loop);
-if(!S.age)placementIntro();
 initCaps();
+if(ACCT)dbReady.then(ok=>{if(ok&&!S.age)placementIntro()});else if(!S.age)placementIntro();
 window.fernwood={initCaps,state:()=>S,
  /* 測試用：檢查作息與時段 */
  debug:{here:()=>HERE,loc,sched,greet,timeCtx,period,momShiftDay,canEnter,walkTo:x=>{P.x=x},go:sc=>go(sc),talk:id=>openTalk(id),say:()=>SAY,cur:()=>cur,peek:()=>({P,TL,ACC,ROUTE,ACARS,RCARS,keys,hold}),mood:moodOf,aff:affOf,police:callPolice,evNext,evToday,state:()=>S,step:(n,dt=0.05)=>{for(let i=0;i<n;i++)update(dt)}}};

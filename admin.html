@@ -48,7 +48,8 @@ input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{ou
 .chip{display:inline-block;white-space:nowrap;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:600}
 .chip.on{background:#dcebd9;color:#1f4a2b}.chip.off{background:#ece7e4;color:var(--sub)}
 .ex td{background:#faf6f2;padding:12px 14px}.ex .acts{align-items:flex-end}.ex label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.ex input{font:inherit;width:9em;min-height:38px;padding:4px 8px;border:1px solid var(--ink);border-radius:8px}.ex p{margin:0 0 10px}
-.acts{display:flex;gap:6px;flex-wrap:wrap}.acts button{min-height:38px;padding:4px 10px;font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acn{min-height:38px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}.acts button{min-height:38px;padding:4px 10px;font-size:14px}
 #login{max-width:440px;margin:60px auto 0}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 [hidden]{display:none!important}
@@ -89,7 +90,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 
 <div id="app" hidden>
 <header><h1>試玩連結管理</h1><span class="sub" id="who"></span><a href="./" class="sub">回到遊戲</a><button id="chpw">改密碼</button><button id="out">登出</button></header>
-<p class="sub">每個朋友一個專屬連結，點了就能直接玩，不用輸入代碼。停用後連結立刻失效：朋友下一句話就送不出去，重新點連結也進不來。</p>
+<p class="sub">連結是「邀請」：對方點開後自己取帳號名稱、設密碼，之後用帳號登入玩。每條連結可以限制能建立幾個帳號：給一個人用填 1，公開分享就選不限。停用連結，用它建立的所有帳號都會立刻不能玩；刪除連結，這些帳號和進度也會一起刪掉。</p>
 
 <div class="cards">
  <div class="card"><div class="k">使用中的連結</div><div class="v" id="cActive">–</div><div class="s" id="cAll"></div></div>
@@ -103,6 +104,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <label class="f" style="flex:2 1 220px">給誰用<input id="lab" maxlength="40" placeholder="例如：表弟、班上同學 Amy"></label>
   <label class="f">每天 AI 對話上限（次）<input id="dc" type="number" min="0" value="300" inputmode="numeric"></label>
   <label class="f">每天語音上限（字）<input id="dch" type="number" min="0" value="20000" inputmode="numeric"></label>
+  <label class="f">能建立幾個帳號<select id="ma"><option value="1">1 個（給一個人）</option><option value="5">5 個</option><option value="30">30 個（一個班）</option><option value="0">不限（公開連結）</option></select></label>
   <button class="pri" type="submit">建立連結</button>
  </form>
  <div id="nc" class="newcode" role="status" hidden>
@@ -117,19 +119,20 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
  <div class="wrap">
  <table class="t">
   <thead><tr>
-   <th scope="col" style="width:15%">給誰用</th>
-   <th scope="col" style="width:9%">末四碼</th>
-   <th scope="col" style="width:10%">建立日期</th>
-   <th scope="col" style="width:12%">最後使用</th>
-   <th scope="col" style="width:13%" class="n">今天對話</th>
-   <th scope="col" style="width:15%" class="n">今天語音字數</th>
-   <th scope="col" style="width:8%">狀態</th>
-   <th scope="col" style="width:18%">動作</th>
+   <th scope="col" style="width:13%">給誰用</th>
+   <th scope="col" style="width:7%">末四碼</th>
+   <th scope="col" style="width:13%">帳號</th>
+   <th scope="col" style="width:8%">建立日期</th>
+   <th scope="col" style="width:10%">最後使用</th>
+   <th scope="col" style="width:11%" class="n">今天對話</th>
+   <th scope="col" style="width:12%" class="n">今天語音字數</th>
+   <th scope="col" style="width:7%">狀態</th>
+   <th scope="col" style="width:19%">動作</th>
   </tr></thead>
-  <tbody id="rows"><tr><td colspan="8">讀取中…</td></tr></tbody>
+  <tbody id="rows"><tr><td colspan="9">讀取中…</td></tr></tbody>
  </table>
  </div>
- <p class="sub">為了安全，伺服器只存代碼的指紋，看不到完整連結；連結建立後會記在<b>這台電腦</b>，之後可以隨時按「複製連結」。換了電腦、或朋友弄丟連結，就按「換新連結」：舊連結立刻失效，遊戲進度保留。停用後才會出現「刪除」。</p>
+ <p class="sub">按「帳號」欄的數字可以看每個帳號的名稱、建立時間和最後上線時間。為了安全，伺服器只存連結代碼的指紋，看不到完整連結；連結建立後會記在<b>這台電腦</b>，之後可以隨時按「複製連結」。連結外流了就按「換新連結」：舊連結不能再建立新帳號，已經建立的帳號照常能玩。停用後才會出現「刪除」。玩家的密碼伺服器也只存指紋，你看不到，也沒辦法幫忙找回。</p>
  <div class="msg" id="tm"></div>
 </section>
 
@@ -206,11 +209,12 @@ const when=t=>{if(!t)return '還沒用過';const d=(Date.now()-new Date(t))/1000
 async function loadCodes(){try{CODES=(await api('list')).codes;renderCodes()}catch(e){msg('tm','讀取失敗：'+e.message,'bad')}}
 function renderCodes(){
  $('cActive').textContent=CODES.filter(c=>c.active).length;$('cAll').textContent='全部 '+CODES.length+' 組';
- if(!CODES.length){$('rows').innerHTML='<tr><td colspan="8">還沒有連結。用上面的表單建立第一個。</td></tr>';return}
+ if(!CODES.length){$('rows').innerHTML='<tr><td colspan="9">還沒有連結。用上面的表單建立第一個。</td></tr>';return}
  const LM=links();
  $('rows').innerHTML=CODES.map(c=>`<tr>
   <th scope="row">${esc(c.label)}</th>
   <td class="mono">${esc(c.tail)}</td>
+  <td><button type="button" class="acn" data-accts="${c.id}" aria-expanded="${PEND&&PEND.id==c.id&&PEND.m==='acct'}" aria-label="看 ${esc(c.label)} 的帳號">${c.accounts.length} / ${c.max_accounts==null?'不限':c.max_accounts}</button></td>
   <td>${new Date(c.created_at).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric'})}</td>
   <td>${when(c.last_used_at)}</td>
   <td class="n">${fmt(c.today.calls)} / ${fmt(c.daily_calls)}</td>
@@ -218,12 +222,16 @@ function renderCodes(){
   <td><span class="chip ${c.active?'on':'off'}">${c.active?'使用中':'已停用'}</span></td>
   <td><div class="acts">${c.active&&LM[c.id]?`<button type="button" class="pri" data-copy="${c.id}" aria-label="複製 ${esc(c.label)} 的連結">複製連結</button>`:''}${c.active?`<button type="button" data-relink="${c.id}" aria-label="幫 ${esc(c.label)} 換新連結">換新連結</button>`:''}<button type="button" data-flip="${c.id}" class="${c.active?'warn':''}" aria-label="${c.active?'停用':'恢復'} ${esc(c.label)} 的連結">${c.active?'停用':'恢復'}</button><button type="button" data-edit="${c.id}" aria-label="修改 ${esc(c.label)} 的上限">改上限</button>${c.active?'':`<button type="button" class="warn" data-del="${c.id}" aria-label="刪除 ${esc(c.label)} 的連結">刪除</button>`}</div></td>
  </tr>${PEND&&PEND.id==c.id?exRow(c):''}`).join('');
- const f=$('rows').querySelector('.ex input,.ex button.warn');if(f)f.focus()}
+ const f=$('rows').querySelector('.ex input,.ex button.warn[data-ok],.ex button.warn[data-delacct]');if(f)f.focus()}
+function acctRows(c){
+ if(!c.accounts.length)return '<p>還沒有人用這條連結建立帳號。</p>';
+ return `<table class="t" style="min-width:0;max-width:720px"><thead><tr><th scope="col">帳號名稱</th><th scope="col">建立時間</th><th scope="col">最後上線</th><th scope="col">動作</th></tr></thead><tbody>${c.accounts.map(a=>`<tr><th scope="row" class="mono">${esc(a.name)}</th><td>${new Date(a.created_at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${when(a.last_seen_at)}</td><td>${PEND.del==a.id?`<div class="acts"><span>連同他的進度永久刪除，無法復原？</span><button type="button" class="warn" data-delacct="${a.id}">確定刪除</button><button type="button" data-nodel>取消</button></div>`:`<button type="button" class="warn" data-askdel="${a.id}" aria-label="刪除帳號 ${esc(a.name)}">刪除帳號</button>`}</td></tr>`).join('')}</tbody></table>`}
 function exRow(c){
- if(PEND.m==='relink')return `<tr class="ex"><td colspan="8"><p>要幫「${esc(c.label)}」換新連結嗎？舊的連結會立刻失效，對方要點新連結才能繼續玩；遊戲進度和對話紀錄都會保留。</p><div class="acts"><button type="button" class="pri" data-ok="relink">確定換新</button><button type="button" data-cancel>取消</button></div></td></tr>`;
- if(PEND.m==='del')return `<tr class="ex"><td colspan="8"><p>要永久刪除「${esc(c.label)}」的連結嗎？這個連結的遊戲存檔、對話紀錄和用量紀錄會一起刪掉，<b>無法復原</b>；本月的 Gemini 費用估算也會少掉這組用過的部分。</p><div class="acts"><button type="button" class="warn" data-ok="del">確定刪除</button><button type="button" data-cancel>取消</button></div></td></tr>`;
- if(PEND.m==='off')return `<tr class="ex"><td colspan="8"><p>要停用「${esc(c.label)}」的連結嗎？對方會立刻不能玩，之後可以再按「恢復」。</p><div class="acts"><button type="button" class="warn" data-ok="off">確定停用</button><button type="button" data-cancel>取消</button></div></td></tr>`;
- return `<tr class="ex"><td colspan="8"><div class="acts"><label>每天 AI 對話上限（次）<input type="number" min="0" step="1" id="eCalls" value="${c.daily_calls}"></label><label>每天語音上限（字）<input type="number" min="0" step="100" id="eChars" value="${c.daily_chars}"></label><button type="button" class="pri" data-ok="edit">儲存</button><button type="button" data-cancel>取消</button></div></td></tr>`}
+ if(PEND.m==='acct')return `<tr class="ex"><td colspan="9"><p><b>「${esc(c.label)}」建立的帳號</b>（${c.accounts.length} 個${c.max_accounts==null?'，不限名額':'，名額 '+c.max_accounts+' 個'}）</p>${acctRows(c)}<div class="acts" style="margin-top:10px"><button type="button" data-cancel>收起</button></div></td></tr>`;
+ if(PEND.m==='relink')return `<tr class="ex"><td colspan="9"><p>要幫「${esc(c.label)}」換新連結嗎？舊的連結立刻不能再建立新帳號；已經建立的帳號照常能玩，進度都保留。</p><div class="acts"><button type="button" class="pri" data-ok="relink">確定換新</button><button type="button" data-cancel>取消</button></div></td></tr>`;
+ if(PEND.m==='del')return `<tr class="ex"><td colspan="9"><p>要永久刪除「${esc(c.label)}」的連結嗎？用它建立的 <b>${c.accounts.length} 個帳號</b>、遊戲存檔、對話紀錄和用量紀錄會一起刪掉，<b>無法復原</b>；本月的 Gemini 費用估算也會少掉這組用過的部分。</p><div class="acts"><button type="button" class="warn" data-ok="del">確定刪除</button><button type="button" data-cancel>取消</button></div></td></tr>`;
+ if(PEND.m==='off')return `<tr class="ex"><td colspan="9"><p>要停用「${esc(c.label)}」的連結嗎？用它建立的 ${c.accounts.length} 個帳號會立刻不能玩，也不能再建立新帳號；之後可以再按「恢復」。</p><div class="acts"><button type="button" class="warn" data-ok="off">確定停用</button><button type="button" data-cancel>取消</button></div></td></tr>`;
+ return `<tr class="ex"><td colspan="9"><div class="acts"><label>每天 AI 對話上限（次）<input type="number" min="0" step="1" id="eCalls" value="${c.daily_calls}"></label><label>每天語音上限（字）<input type="number" min="0" step="100" id="eChars" value="${c.daily_chars}"></label><label>帳號名額（0 = 不限）<input type="number" min="0" step="1" id="eMax" value="${c.max_accounts==null?0:c.max_accounts}"></label><button type="button" class="pri" data-ok="edit">儲存</button><button type="button" data-cancel>取消</button></div></td></tr>`}
 $('rows').addEventListener('click',async e=>{const btn=e.target.closest('button');if(!btn)return;
  if(btn.dataset.flip){const c=CODES.find(x=>x.id==btn.dataset.flip);
   if(c.active){PEND={id:c.id,m:'off'};renderCodes();return}
@@ -232,24 +240,29 @@ $('rows').addEventListener('click',async e=>{const btn=e.target.closest('button'
  if(btn.dataset.relink){PEND={id:CODES.find(x=>x.id==btn.dataset.relink).id,m:'relink'};renderCodes();return}
  if(btn.dataset.del){PEND={id:CODES.find(x=>x.id==btn.dataset.del).id,m:'del'};renderCodes();return}
  if(btn.dataset.edit){PEND={id:CODES.find(x=>x.id==btn.dataset.edit).id,m:'edit'};renderCodes();return}
+ if(btn.dataset.accts){const id=CODES.find(x=>x.id==btn.dataset.accts).id;PEND=PEND&&PEND.id==id&&PEND.m==='acct'?null:{id,m:'acct'};renderCodes();return}
+ if(btn.dataset.askdel){PEND.del=+btn.dataset.askdel;renderCodes();return}
+ if(btn.hasAttribute('data-nodel')){delete PEND.del;renderCodes();return}
+ if(btn.dataset.delacct){const c=CODES.find(x=>x.id==PEND.id),a=c.accounts.find(x=>x.id==btn.dataset.delacct);btn.disabled=true;
+  try{await api('delete_account',{id:a.id});delete PEND.del;msg('tm','已刪除帳號「'+a.name+'」。','ok');loadCodes()}catch(er){btn.disabled=false;msg('tm','失敗：'+er.message,'bad')}return}
  if(btn.hasAttribute('data-cancel')){PEND=null;renderCodes();return}
  if(btn.dataset.ok&&PEND){const c=CODES.find(x=>x.id==PEND.id);btn.disabled=true;
   try{if(PEND.m==='del'){await api('delete',{id:c.id});keepLink(c.id,null);msg('tm','已刪除「'+c.label+'」的連結。','ok')}
    else if(PEND.m==='off'){await api('update',{id:c.id,active:false});msg('tm','已停用「'+c.label+'」的連結。','ok')}
    else if(PEND.m==='relink'){const r=await api('relink',{id:c.id});keepLink(c.id,r.code);showLink(c.label,r.code,true);msg('tm','已幫「'+c.label+'」換新連結，請把上面的新連結傳給對方。','ok')}
-   else{const a=Math.round(+$('eCalls').value),b=Math.round(+$('eChars').value);if(!(a>=0&&b>=0)){btn.disabled=false;msg('tm','上限要填 0 以上的數字。','bad');return}
-    await api('update',{id:c.id,daily_calls:a,daily_chars:b});msg('tm','已更新「'+c.label+'」的上限。','ok')}
+   else{const a=Math.round(+$('eCalls').value),b=Math.round(+$('eChars').value),mx=Math.round(+$('eMax').value);if(!(a>=0&&b>=0&&mx>=0)){btn.disabled=false;msg('tm','上限要填 0 以上的數字。','bad');return}
+    await api('update',{id:c.id,daily_calls:a,daily_chars:b,max_accounts:mx||null});msg('tm','已更新「'+c.label+'」的上限。','ok')}
    PEND=null;loadCodes()}catch(er){btn.disabled=false;msg('tm','失敗：'+er.message,'bad')}}});
 $('rows').addEventListener('keydown',e=>{if(!PEND)return;if(e.key==='Escape'){PEND=null;renderCodes()}else if(e.key==='Enter'&&e.target.matches('.ex input')){e.preventDefault();$('rows').querySelector('[data-ok]').click()}});
 $('cf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter||$('cf').querySelector('button');btn.disabled=true;msg('nm','建立中…');
- try{const r=await api('create',{label:$('lab').value,daily_calls:+$('dc').value,daily_chars:+$('dch').value});
+ try{const r=await api('create',{label:$('lab').value,daily_calls:+$('dc').value,daily_chars:+$('dch').value,max_accounts:+$('ma').value||null});
   if(r.id!=null)keepLink(r.id,r.code);showLink($('lab').value.trim()||'未命名',r.code);msg('nm','');$('lab').value='';loadCodes()}
  catch(er){msg('nm','建立失敗：'+er.message,'bad')}btn.disabled=false});
 /* 連結 = 遊戲網址 + #k=代碼（# 後面不會傳到伺服器）。完整代碼只有建立或換新時拿得到，所以記在這台電腦的瀏覽器裡 */
 const LK='fw-admin-links',links=()=>{try{return JSON.parse(localStorage.getItem(LK)||'{}')||{}}catch(e){return{}}};
 function keepLink(id,code){const m=links();if(code)m[id]=code;else delete m[id];try{localStorage.setItem(LK,JSON.stringify(m))}catch(e){}}
 const linkOf=code=>new URL('./',location.href).href+'#k='+String(code).replace(/[^A-Za-z0-9]/g,'');
-function showLink(label,code,renew){$('nct').textContent=renew?'「'+label+'」的新連結：請現在複製，傳給對方':'新連結：請現在複製，傳給對方';$('ncv').textContent=linkOf(code);$('ncl').textContent='給：'+label+'。對方點這個連結就能直接玩，不用輸入代碼。連結就像鑰匙，請只傳給他本人。（代碼 '+code+' 也可以在遊戲的代碼頁手動輸入）';$('nc').hidden=false;$('nc').scrollIntoView({block:'center',behavior:'smooth'})}
+function showLink(label,code,renew){$('nct').textContent=renew?'「'+label+'」的新連結：請現在複製，傳給對方':'新連結：請現在複製，傳給對方';$('ncv').textContent=linkOf(code);$('ncl').textContent='給：'+label+'。對方點這個連結，取一個帳號名稱、設定密碼就能開始玩。（邀請代碼 '+code+' 也可以在登入頁手動輸入）';$('nc').hidden=false;$('nc').scrollIntoView({block:'center',behavior:'smooth'})}
 /* 先用新的剪貼簿介面；瀏覽器不允許時（例如內嵌瀏覽器、沒有權限），改用舊方法；都不行就幫你把連結選起來 */
 function copyOld(t){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}
 function selectCode(){const r=document.createRange();r.selectNodeContents($('ncv'));const s=getSelection();s.removeAllRanges();s.addRange(r)}

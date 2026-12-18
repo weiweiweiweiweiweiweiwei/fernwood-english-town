@@ -1,4 +1,4 @@
-// Fernwood 英語小鎮：主辦人的代碼管理後台。只有 fw_admins 裡的帳號能用。
+// Fernwood 英語小鎮：主辦人的連結與帳號管理後台。只有 fw_admins 裡的帳號能用。
 // 建立／停用代碼、看用量、設定 Gemini 與 ElevenLabs 金鑰（存進 Supabase Vault，寫進去之後誰都讀不回來）。
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -32,6 +32,8 @@ const intIn = (v: unknown, lo: number, hi: number, d: number) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
 };
+/* 帳號名額：null／0／空白 = 不限 */
+const maxIn = (v: unknown) => (v == null || v === "" || Number(v) <= 0 ? null : intIn(v, 1, 100000, 1));
 async function cfg() {
   const { data } = await sb.from("fw_config").select("key,value");
   return Object.fromEntries((data || []).map((r) => [r.key, r.value])) as Record<string, string>;
@@ -88,11 +90,15 @@ Deno.serve(async (req) => {
 
     if (a === "list") {
       const { data: codes, error } = await sb.from("fw_codes")
-        .select("id,tail,label,daily_calls,daily_chars,active,created_at,last_used_at").order("created_at", { ascending: false });
+        .select("id,tail,label,daily_calls,daily_chars,max_accounts,active,created_at,last_used_at").order("created_at", { ascending: false });
       if (error) return fail(500, "db", error.message);
       const { data: use } = await sb.from("fw_usage").select("code_id,calls,chars").eq("day", today());
       const m = new Map((use || []).map((x) => [x.code_id, x]));
-      return json({ codes: (codes || []).map((c) => ({ ...c, today: m.get(c.id) || { calls: 0, chars: 0 } })) });
+      const { data: accts, error: e2 } = await sb.from("fw_accounts").select("id,code_id,name,created_at,last_seen_at").order("created_at");
+      if (e2) return fail(500, "db", e2.message);
+      const by = new Map<number, any[]>();
+      for (const x of accts || []) { const l = by.get(x.code_id) || []; l.push({ id: x.id, name: x.name, created_at: x.created_at, last_seen_at: x.last_seen_at }); by.set(x.code_id, l); }
+      return json({ codes: (codes || []).map((c) => ({ ...c, today: m.get(c.id) || { calls: 0, chars: 0 }, accounts: by.get(c.id) || [] })) });
     }
     if (a === "create") {
       const c = await cfg();
@@ -103,6 +109,7 @@ Deno.serve(async (req) => {
         label: String(b.label || "").trim().slice(0, 40) || "未命名",
         daily_calls: intIn(b.daily_calls, 0, 100000, 300),
         daily_chars: intIn(b.daily_chars, 0, 10000000, 20000),
+        max_accounts: maxIn(b.max_accounts),
       };
       const { data: ins, error } = await sb.from("fw_codes").insert(row).select("id").single();
       if (error) return fail(500, "db", error.message);
@@ -126,11 +133,12 @@ Deno.serve(async (req) => {
       if (b.label != null) p.label = String(b.label).trim().slice(0, 40) || "未命名";
       if (b.daily_calls != null) p.daily_calls = intIn(b.daily_calls, 0, 100000, 300);
       if (b.daily_chars != null) p.daily_chars = intIn(b.daily_chars, 0, 10000000, 20000);
+      if ("max_accounts" in b) p.max_accounts = maxIn(b.max_accounts);
       const { error } = await sb.from("fw_codes").update(p).eq("id", Number(b.id));
       return error ? fail(500, "db", error.message) : json({ ok: true });
     }
     if (a === "delete") {
-      /* 只能刪已停用的代碼；存檔、對話、用量紀錄會一起刪掉（外鍵 on delete cascade） */
+      /* 只能刪已停用的連結；底下的帳號、存檔、對話、用量紀錄會一起刪掉（外鍵 on delete cascade） */
       const id = Number(b.id);
       const { data: row, error: e1 } = await sb.from("fw_codes").select("active").eq("id", id).maybeSingle();
       if (e1) return fail(500, "db", e1.message);
@@ -138,6 +146,12 @@ Deno.serve(async (req) => {
       if (row.active) return fail(400, "still_active", "請先停用再刪除");
       const { error } = await sb.from("fw_codes").delete().eq("id", id);
       return error ? fail(500, "db", error.message) : json({ ok: true });
+    }
+    if (a === "delete_account") {
+      /* 刪除一個玩家帳號：他的存檔和對話紀錄一起刪掉（外鍵 on delete cascade） */
+      const { data: gone, error } = await sb.from("fw_accounts").delete().eq("id", Number(b.id)).select("id").maybeSingle();
+      if (error) return fail(500, "db", error.message);
+      return gone ? json({ ok: true }) : fail(404, "not_found", "找不到這個帳號");
     }
     if (a === "set_key") {
       const which = b.which === "gemini" ? "fw_gemini_key" : b.which === "eleven" ? "fw_eleven_key" : "";
